@@ -206,15 +206,16 @@ Across all 50,000 steps, V4 yields $J = 0.9950$, with individual station deliver
 All experiments and figures in this report can be reproduced with:
 
 ```bash
-# Run the standard BEB baseline
-python main.py baseline --nodes 10 --steps 50000
+# Launch the interactive menu:
+python main.py
 
-# Train the cooperative V4 agent
-python main.py train --version v4 --episodes 300 --steps 1000
+# Or execute all methods sequentially in order:
+python main.py --all
 
-# Evaluate comparative benchmark across all models
-python main.py evaluate --all
-
-# Generate high-resolution Pareto frontier plots
-python main.py plot --v4-tx 19100 --v4-coll 8.5
+# Or run specific methods directly:
+python main.py --run 0        # Baseline (Standard BEB)
+python main.py --run 4        # Method 4 (Cooperative MARL & Real CSMA Physics)
+python main.py --evaluate     # Multi-model comparative benchmark table
+python main.py --plot         # Multi-objective Pareto frontier figure
+python main.py --test         # Automated unit test suite
 ```

@@ -70,18 +70,14 @@ CSMA-CA-Project/
 ├── pyproject.toml                 # Package configuration & metadata
 ├── requirements.txt               # Pinned dependencies
 ├── .gitignore                     # Git exclusion rules
-├── main.py                        # Master unified CLI entrypoint
+├── main.py                        # Master unified interactive & CLI runner
 │
 ├── src/
 │   └── csma_rl/                   # Core modular package
 │       ├── __init__.py            # Package exports
-│       ├── envs/                  # Gymnasium network environments
+│       ├── envs/                  # Unified Gymnasium network environment
 │       │   ├── __init__.py
-│       │   ├── base_env.py        # Dynamic environment factory (make_env)
-│       │   ├── csma_v1.py         # V1: Conservative RL environment
-│       │   ├── csma_v2.py         # V2: Aggressive reward shaping environment
-│       │   ├── csma_v3.py         # V3: Expanded state space with channel history
-│       │   └── csma_v4.py         # V4: Cooperative MARL + Real Carrier Sense Physics
+│       │   └── csma_env.py        # Unified CSMAEnv (supports v1, v2, v3, v4 & make_env)
 │       ├── agents/                # Protocol and learning agents
 │       │   ├── __init__.py
 │       │   ├── baseline.py        # Standard IEEE 802.11 BEB heuristic agent
@@ -139,33 +135,37 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 2. Run the IEEE 802.11 BEB Baseline
-Run standard CSMA/CA without reinforcement learning:
+### 2. Execution Modes (Interactive & CLI)
 
+The project includes an all-in-one controller in `main.py`:
+
+#### Option A: Interactive Menu (Recommended)
+Simply launch `main.py` without arguments:
 ```bash
-python main.py baseline --nodes 10 --steps 50000
+python main.py
 ```
+This displays an interactive terminal menu allowing you to choose any method (0, 1, 2, 3, 4), run all methods in order, evaluate checkpoints, generate Pareto plots, or run tests.
 
-### 3. Train the Cooperative MARL Agent (V4)
-Train the Deep Q-Network on the cooperative environment with real carrier sense physics:
-
+#### Option B: Direct CLI Commands
+You can also run specific tasks directly:
 ```bash
-python main.py train --version v4 --episodes 300 --steps 1000 --eval-steps 50000
-```
-*Trained weights are automatically saved to `models/dqn_csma_v4.pth` and training curves to `results/learning_curves_v4.png`.*
+# Run everything sequentially in order (Baseline -> V1 -> V2 -> V3 -> V4 -> Evaluation Table -> Pareto Plot)
+python main.py --all
 
-### 4. Evaluate and Benchmark Models
-Run a comprehensive side-by-side benchmark comparing baseline against all trained models:
+# Run a specific method (e.g. Method 4 - Cooperative MARL)
+python main.py --run 4
 
-```bash
-python main.py evaluate --all
-```
+# Run standard IEEE 802.11 BEB baseline
+python main.py --run 0
 
-### 5. Generate Pareto Frontier Trade-Off Figures
-Generate the high-resolution multi-objective Pareto analysis plot:
+# Evaluate all existing checkpoints against baseline
+python main.py --evaluate
 
-```bash
-python main.py plot --v4-tx 19100 --v4-coll 8.5 --save-path results/pareto_front_v4.png
+# Generate high-resolution Pareto frontier plots
+python main.py --plot
+
+# Run the automated unit test suite
+python main.py --test
 ```
 
 ---
