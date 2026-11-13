@@ -65,8 +65,6 @@ The codebase is organized following modern Python engineering and research stand
 ```text
 CSMA-CA-Project/
 ├── README.md                      # Primary project documentation & quickstart
-├── REPORT.md                      # Comprehensive academic & technical report
-├── IMPROVEMENTS.md                # Roadmap of suggested future improvements
 ├── pyproject.toml                 # Package configuration & metadata
 ├── requirements.txt               # Pinned dependencies
 ├── .gitignore                     # Git exclusion rules
