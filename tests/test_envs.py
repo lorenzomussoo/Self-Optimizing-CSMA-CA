@@ -9,7 +9,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.csma_rl.envs import make_env, CSMAEnv, CSMAEnvV2, CSMAEnvV3, CSMAEnvV4
+from src.csma_rl.envs import make_env, CSMAEnv, CSMAEnvV1, CSMAEnvV2, CSMAEnvV3, CSMAEnvV4
 
 
 class TestCSMAEnvironments(unittest.TestCase):
@@ -53,7 +53,7 @@ class TestCSMAEnvironments(unittest.TestCase):
 
     def test_carrier_sense_counter_freeze_v4(self):
         """Verifies that in V4, busy channel freezes backoff counters for waiting stations."""
-        env = CSMAEnvV4(num_nodes=3, max_steps=100)
+        env = CSMAEnv(version="v4", num_nodes=3, max_steps=100)
         env.reset()
 
         # Artificially set node 0 to transmit (counter = 0), nodes 1 and 2 waiting (counter = 5)

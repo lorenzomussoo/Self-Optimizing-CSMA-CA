@@ -3,10 +3,13 @@
 Autonomous Networking - Sapienza University of Rome.
 """
 
-from src.csma_rl.envs.csma_v1 import CSMAEnv
-from src.csma_rl.envs.csma_v2 import CSMAEnvV2
-from src.csma_rl.envs.csma_v3 import CSMAEnvV3
-from src.csma_rl.envs.csma_v4 import CSMAEnvV4
+from src.csma_rl.envs.csma_env import (
+    CSMAEnv,
+    CSMAEnvV1,
+    CSMAEnvV2,
+    CSMAEnvV3,
+    CSMAEnvV4,
+)
 from src.csma_rl.envs.base_env import make_env
 from src.csma_rl.agents.baseline import StandardCSMAAgent
 from src.csma_rl.agents.dqn_agent import DQNAgent
@@ -21,6 +24,7 @@ __version__ = "1.0.0"
 
 __all__ = [
     "CSMAEnv",
+    "CSMAEnvV1",
     "CSMAEnvV2",
     "CSMAEnvV3",
     "CSMAEnvV4",
