@@ -169,10 +169,10 @@ def evaluate_all(
     )
 
     checkpoints = [
-        ("V1 (RL Conservativo)", "v1", "models/dqn_csma.pth"),
-        ("V2 (RL Aggressivo)", "v2", "models/dqn_csma_v2.pth"),
+        ("V1 (Conservative RL)", "v1", "models/dqn_csma.pth"),
+        ("V2 (Aggressive RL)", "v2", "models/dqn_csma_v2.pth"),
         ("V3 (RL + History)", "v3", "models/dqn_csma_v3.pth"),
-        ("V4 (RL Cooperativo & CSMA Reale)", "v4", "models/dqn_csma_v4.pth"),
+        ("V4 (Cooperative MARL & Real CSMA)", "v4", "models/dqn_csma_v4.pth"),
     ]
 
     for label, ver, path in checkpoints:
@@ -201,3 +201,21 @@ def evaluate_all(
     print(f"Benchmark metrics saved to '{save_json_path}'")
 
     return results
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Evaluate trained CSMA/CA models against BEB and Bianchi bounds.")
+    parser.add_argument("--nodes", type=int, default=10, help="Number of wireless stations (default: 10)")
+    parser.add_argument("--steps", type=int, default=50000, help="Evaluation virtual slots (default: 50000)")
+    parser.add_argument("--seed", type=int, default=42, help="Random seed (default: 42)")
+    parser.add_argument("--save-json", type=str, default="results/benchmark_results.json", help="Output JSON path")
+    return parser.parse_args()
+
+
+if __name__ == "__main__":
+    args = parse_args()
+    evaluate_all(
+        eval_steps=args.steps,
+        num_nodes=args.nodes,
+        seed=args.seed,
+        save_json_path=args.save_json,
+    )

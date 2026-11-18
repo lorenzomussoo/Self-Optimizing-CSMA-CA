@@ -5,7 +5,6 @@ from src.csma_rl.utils.config import (
     RLConfig,
     IEEE80211Timing,
     MODEL_STYLES,
-    BENCHMARK_RESULTS,
     set_global_seed,
 )
 from src.csma_rl.utils.metrics import (

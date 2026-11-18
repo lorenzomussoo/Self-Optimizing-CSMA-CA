@@ -113,93 +113,93 @@ class CSMAEnv(gym.Env):
     def step(
         self, actions: np.ndarray
     ) -> Tuple[np.ndarray, np.ndarray, bool, bool, Dict[str, Any]]:
-            self.current_step += 1
-            rewards = np.zeros(self.num_nodes, dtype=np.float32)
-            # MAC-layer outcome per station: 0 = waiting/deferring, 1 = ACK received, -1 = ACK timeout (collision)
-            tx_outcomes = np.zeros(self.num_nodes, dtype=np.int8)
-            current_channel_status = 0
-            slot_duration = self.timing.sigma
+        self.current_step += 1
+        rewards = np.zeros(self.num_nodes, dtype=np.float32)
+        # MAC-layer outcome per station: 0 = waiting/deferring, 1 = ACK received, -1 = ACK timeout (collision)
+        tx_outcomes = np.zeros(self.num_nodes, dtype=np.int8)
+        current_channel_status = 0
+        slot_duration = self.timing.sigma
 
-            transmitting_nodes = np.where(self.backoff_counters == 0)[0]
-            waiting_nodes = np.where(self.backoff_counters > 0)[0]
+        transmitting_nodes = np.where(self.backoff_counters == 0)[0]
+        waiting_nodes = np.where(self.backoff_counters > 0)[0]
 
-            if len(transmitting_nodes) == 1:
-                # --- SUCCESSFUL TRANSMISSION (MAC ACK RECEIVED) ---
-                winner = transmitting_nodes[0]
-                tx_outcomes[winner] = 1
-                self.successful_transmissions[winner] += 1
-                self.consecutive_collisions[winner] = 0
-                current_channel_status = 1
-                slot_duration = self.timing.t_success
-                self.useful_airtime += self.timing.t_payload
+        if len(transmitting_nodes) == 1:
+            # --- SUCCESSFUL TRANSMISSION (MAC ACK RECEIVED) ---
+            winner = transmitting_nodes[0]
+            tx_outcomes[winner] = 1
+            self.successful_transmissions[winner] += 1
+            self.consecutive_collisions[winner] = 0
+            current_channel_status = 1
+            slot_duration = self.timing.t_success
+            self.useful_airtime += self.timing.t_payload
 
-                cw = 16 * (2 ** int(actions[winner]))
-                self.backoff_counters[winner] = self._sample_backoff(cw)
+            cw = 16 * (2 ** int(actions[winner]))
+            self.backoff_counters[winner] = self._sample_backoff(cw)
 
-                if self.version == "v4":
-                    rewards[winner] = 5.0
-                    rewards[waiting_nodes] = 2.0
-                elif self.version == "v2":
-                    rewards[winner] = 10.0
-                elif self.version == "v3":
-                    rewards[winner] = 5.0
-                else:  # v1
-                    rewards[winner] = 1.0
+            if self.version == "v4":
+                rewards[winner] = 5.0
+                rewards[waiting_nodes] = 2.0
+            elif self.version == "v2":
+                rewards[winner] = 10.0
+            elif self.version == "v3":
+                rewards[winner] = 5.0
+            else:  # v1
+                rewards[winner] = 1.0
 
-            elif len(transmitting_nodes) > 1:
-                # --- COLLISION EVENT (MAC ACK TIMEOUT) ---
-                self.total_collisions += 1
-                current_channel_status = 1
-                slot_duration = self.timing.t_collision
+        elif len(transmitting_nodes) > 1:
+            # --- COLLISION EVENT (MAC ACK TIMEOUT) ---
+            self.total_collisions += 1
+            current_channel_status = 1
+            slot_duration = self.timing.t_collision
 
-                for node in transmitting_nodes:
-                    tx_outcomes[node] = -1
-                    self.consecutive_collisions[node] += 1
-                    cw = 16 * (2 ** int(actions[node]))
-                    self.backoff_counters[node] = self._sample_backoff(cw)
+            for node in transmitting_nodes:
+                tx_outcomes[node] = -1
+                self.consecutive_collisions[node] += 1
+                cw = 16 * (2 ** int(actions[node]))
+                self.backoff_counters[node] = self._sample_backoff(cw)
 
-                    if self.version in ("v4", "v3"):
-                        rewards[node] = -2.0
-                    else:  # v1, v2
-                        rewards[node] = -1.0
+                if self.version in ("v4", "v3"):
+                    rewards[node] = -2.0
+                else:  # v1, v2
+                    rewards[node] = -1.0
 
-                if self.version == "v4":
-                    rewards[waiting_nodes] = 0.0
+            if self.version == "v4":
+                rewards[waiting_nodes] = 0.0
 
-            # --- CARRIER SENSING & BACKOFF DECREMENTATION ---
-            if self.carrier_sense_freeze:
-                if current_channel_status == 0:
-                    self.backoff_counters[waiting_nodes] -= 1
-                    if self.version in ("v4", "v3"):
-                        rewards[waiting_nodes] -= 0.05
-                    elif self.version == "v2":
-                        rewards[waiting_nodes] -= 0.1
-                else:
-                    # Medium busy: waiting stations freeze backoff timers
-                    pass
-            else:
+        # --- CARRIER SENSING & BACKOFF DECREMENTATION ---
+        if self.carrier_sense_freeze:
+            if current_channel_status == 0:
                 self.backoff_counters[waiting_nodes] -= 1
-                if self.version == "v2":
-                    rewards[waiting_nodes] -= 0.1
-                elif self.version == "v3":
+                if self.version in ("v4", "v3"):
                     rewards[waiting_nodes] -= 0.05
+                elif self.version == "v2":
+                    rewards[waiting_nodes] -= 0.1
+            else:
+                # Medium busy: waiting stations freeze backoff timers
+                pass
+        else:
+            self.backoff_counters[waiting_nodes] -= 1
+            if self.version == "v2":
+                rewards[waiting_nodes] -= 0.1
+            elif self.version == "v3":
+                rewards[waiting_nodes] -= 0.05
 
-            self.elapsed_slots += slot_duration
+        self.elapsed_slots += slot_duration
 
-            if self.version in ("v3", "v4"):
-                self.channel_history = np.roll(self.channel_history, -1)
-                self.channel_history[-1] = current_channel_status
+        if self.version in ("v3", "v4"):
+            self.channel_history = np.roll(self.channel_history, -1)
+            self.channel_history[-1] = current_channel_status
 
-            terminated = self.current_step >= self.max_steps
-            truncated = False
+        terminated = self.current_step >= self.max_steps
+        truncated = False
 
-            info: Dict[str, Any] = {
-                "tx_outcomes": tx_outcomes,
-                "channel_busy": bool(current_channel_status),
-                "slot_duration": float(slot_duration),
-            }
+        info: Dict[str, Any] = {
+            "tx_outcomes": tx_outcomes,
+            "channel_busy": bool(current_channel_status),
+            "slot_duration": float(slot_duration),
+        }
 
-            return self._get_obs(current_channel_status), rewards, terminated, truncated, info
+        return self._get_obs(current_channel_status), rewards, terminated, truncated, info
 
 
 def make_env(

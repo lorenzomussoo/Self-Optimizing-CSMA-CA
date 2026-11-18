@@ -2,7 +2,7 @@
 
 from collections import deque
 import random
-from typing import Optional, Tuple, Union
+from typing import Optional, Tuple
 import numpy as np
 import torch
 import torch.nn as nn

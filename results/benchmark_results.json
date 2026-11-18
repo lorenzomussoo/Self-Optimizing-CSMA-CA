@@ -16,18 +16,18 @@
       "color": "#555555"
     },
     "Bandit (Adaptive UCB1)": {
-      "throughput": 11983.0,
-      "collisions": 4450.0,
-      "collision_rate_pct": 27.0796567881685,
-      "jain_fairness": 0.9979582387648783,
-      "channel_efficiency": 0.23966,
-      "normalized_throughput": 0.4710696855276684,
-      "avg_delay_slots": 42.45656346490862,
+      "throughput": 10154.0,
+      "collisions": 1987.0,
+      "collision_rate_pct": 16.366032452020725,
+      "jain_fairness": 0.9979802614168796,
+      "channel_efficiency": 0.20308,
+      "normalized_throughput": 0.5152470816281483,
+      "avg_delay_slots": 38.81632854047666,
       "total_steps": 50000.0,
       "marker": "P",
       "color": "#ff7f0e"
     },
-    "V1 (RL Conservativo)": {
+    "V1 (Conservative RL)": {
       "throughput": 5885.0,
       "collisions": 424.0,
       "collision_rate_pct": 6.720557933110362,
@@ -39,7 +39,7 @@
       "marker": "o",
       "color": "#1f77b4"
     },
-    "V2 (RL Aggressivo)": {
+    "V2 (Aggressive RL)": {
       "throughput": 11134.0,
       "collisions": 9699.0,
       "collision_rate_pct": 46.555944895116085,
@@ -63,7 +63,7 @@
       "marker": "D",
       "color": "#2ca02c"
     },
-    "V4 (RL Cooperativo & CSMA Reale)": {
+    "V4 (Cooperative MARL & Real CSMA)": {
       "throughput": 11033.0,
       "collisions": 2823.0,
       "collision_rate_pct": 20.37384526558744,

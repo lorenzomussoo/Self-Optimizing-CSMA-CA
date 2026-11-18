@@ -67,10 +67,8 @@ class MABConfig:
 MODEL_STYLES: Dict[str, Dict[str, str]] = {
     "Baseline (BEB Standard)": {"marker": "s", "color": "#555555"},
     "Bandit (Adaptive UCB1)": {"marker": "P", "color": "#ff7f0e"},
-    "V1 (RL Conservativo)": {"marker": "o", "color": "#1f77b4"},
-    "V2 (RL Aggressivo)": {"marker": "^", "color": "#d62728"},
+    "V1 (Conservative RL)": {"marker": "o", "color": "#1f77b4"},
+    "V2 (Aggressive RL)": {"marker": "^", "color": "#d62728"},
     "V3 (RL + History)": {"marker": "D", "color": "#2ca02c"},
-    "V4 (RL Cooperativo & CSMA Reale)": {"marker": "*", "color": "#d4af37"},
+    "V4 (Cooperative MARL & Real CSMA)": {"marker": "*", "color": "#d4af37"},
 }
-
-BENCHMARK_RESULTS = MODEL_STYLES
