@@ -22,7 +22,7 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
 2. **Decentralized Multi-Armed Bandit (Adaptive D-UCB1):** Adaptive arm selection without temporal history.
 3. **Deep Q-Networks (IDQN with Parameter Sharing - V1 to V4):**
    * **V1 (Conservative RL):** Suffers from the risk-aversion collapse.
-   * **V2 (Aggressive RL):** Severe tragedy of the commons ($27.3\%$ collisions).
+   * **V2 (Aggressive RL):** Severe tragedy of the commons ($46.6\%$ collisions, packet jamming).
    * **V3 (History-Augmented RL):** Expanded state space, constrained by selfish incentives.
    * **V4 (Cooperative MARL & Real CSMA Physics):** **The Breakthrough.** Combines realistic carrier sense countdown freezing with cooperative social-welfare reward shaping.
 4. **Analytical Validation (Bianchi, 2000):** Exact 2D Markov chain model predictions and theoretical optimal channel capacity $S^*$.
@@ -36,31 +36,24 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
 
 | Protocol / Model Variant | Throughput (Packets) | Total Collisions | Collision Rate (%) | Norm. Throughput $S$ | Avg Delay (slots) | Jain's Fairness |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Baseline (BEB Standard)** | 17,254 | 5,984 | 25.75% | 0.3802 | 52.60 | 0.9920 |
-| **Bandit (Adaptive UCB1)** | 16,840 | 3,120 | 15.63% | 0.4150 | 48.19 | 0.9935 |
-| **V1 (RL Conservative)** | 6,895 | 511 | 6.90% | 0.1740 | 114.94 | 0.9850 |
-| **V2 (RL Aggressive)** | 17,608 | 6,628 | 27.33% | 0.3710 | 53.91 | 0.9910 |
-| **V3 (RL + History)** | 6,786 | 496 | 6.81% | 0.1715 | 116.62 | 0.9870 |
-| **V4 (Cooperative MARL)** | **19,100** | **1,774** | **8.50%** | **0.4680** | **42.74** | **0.9950** |
-| *Bianchi Analytical BEB (Theory)* | *---* | *---* | *25.75%* | *0.3802* | *---* | *1.0000* |
-| *Bianchi Theoretical Optimal $S^*$* | *---* | *---* | *10.82%* | *0.8407* | *---* | *1.0000* |
+| **Baseline (BEB Standard)** | 11,570 | 3,925 | 25.33% | 0.4784 | 41.80 | 0.9979 |
+| **Bandit (Adaptive UCB1)** | 11,983 | 4,450 | 27.08% | 0.4711 | 42.46 | 0.9980 |
+| **V1 (RL Conservative)** | 5,885 | 424 | **6.72%** | 0.5089 | **39.30** | **0.9993** |
+| **V2 (RL Aggressive)** | 11,134 | 9,699 | 46.56% | 0.3619 | 55.27 | 0.9991 |
+| **V3 (RL + History)** | **11,988** | 5,552 | 31.65% | 0.4469 | 44.75 | 0.9997 |
+| **V4 (Cooperative MARL)** | 11,033 | **2,823** | **20.37%** | **0.5009** | **39.93** | **0.9984** |
+| *Bianchi Analytical BEB (Theory)* | *---* | *---* | *24.96%* | *0.4969* | *---* | *1.0000* |
+| *Bianchi Theoretical Optimal $S^*$* | *---* | *---* | *11.64%* | *0.5391* | *---* | *1.0000* |
 
-```
-    Normalized Throughput S
-         ^
-   0.84 -| - - - - - - - - - - - - - - - - - - - - - - - - - - - Bianchi Optimal S*
-         |
-   0.48 -|                              ★ V4 Cooperative Breakthrough (S=0.468, 8.5% coll.)
-   0.42 -|                              P Bandit UCB1 (S=0.415, 15.6% coll.)
-   0.38 -|                              ■ Baseline BEB (S=0.380, 25.8% coll.)
-   0.37 -|                                           ▲ V2 Aggressive (S=0.371, 27.3% coll.)
-         |
-   0.17 -|   ● V1 Conservative (S=0.174, 6.9% coll.)
-         |   ◆ V3 History (S=0.172, 6.8% coll.)
-         +------------------------------------------------------------>
-         0%        5%        10%       15%       20%       25%       30%
-                                Collision Rate (%) [Lower is Better]
-```
+<p align="center">
+  <img src="results/pareto_front_v4.png" alt="Multi-Objective Pareto Frontier" width="800"/>
+</p>
+
+### Scalability Stress-Test (5 to 50 Contending Stations)
+
+<p align="center">
+  <img src="results/scalability_analysis.png" alt="Scalability Stress-Test" width="950"/>
+</p>
 
 ---
 
