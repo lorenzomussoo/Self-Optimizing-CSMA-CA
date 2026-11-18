@@ -5,7 +5,8 @@ Sapienza University of Rome — Master's Degree in Computer Science.
 
 This single script provides an all-in-one controller to:
 - Run individual methods (0: Baseline BEB, B: Bandit UCB1, 1: V1, 2: V2, 3: V3, 4: V4)
-- Run the full experimental pipeline in sequence (0 -> B -> 1 -> 2 -> 3 -> 4 -> Evaluation -> Pareto Plot)
+- Compare all 4 Stateless Multi-Armed Bandit strategies (Greedy, Eps-Greedy, Optimistic, UCB1)
+- Run the full experimental pipeline in sequence (0 -> B -> 1 -> 2 -> 3 -> 4 -> Evaluation -> Pareto -> Bandits)
 - Evaluate trained models in a comparative table with analytical Bianchi bounds
 - Run scalability and generalization stress-tests across station densities (5 to 50 nodes)
 - Generate Pareto multi-objective trade-off plots
@@ -13,7 +14,6 @@ This single script provides an all-in-one controller to:
 """
 
 import argparse
-import os
 import sys
 import unittest
 from pathlib import Path
@@ -23,15 +23,12 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.csma_rl.utils.metrics import calculate_jain_fairness, summarize_metrics
-from src.csma_rl.envs import CSMAEnv, make_env
-from src.csma_rl.agents import StandardCSMAAgent, DQNAgent, UCBBanditAgent
 from scripts.run_baseline import run_baseline
 from scripts.train import train_csma_agent
 from scripts.evaluate import evaluate_all, evaluate_single_agent, print_table
 from scripts.plot_pareto import generate_pareto_plots
 from scripts.scalability import run_scalability_benchmark
-
+from scripts.compare_bandits import run_bandit_comparison
 
 BANNER = r"""
 ================================================================================
@@ -68,40 +65,44 @@ def execute_method(method: str, nodes: int = 10, episodes: int = 300, steps: int
 
 
 def run_all_in_order(nodes: int = 10, episodes: int = 300, steps: int = 1000, eval_steps: int = 50000, seed: int = 42):
-    """Runs all methods sequentially from Baseline to V4, then benchmarks and plots."""
+    """Runs all methods sequentially from Baseline to V4, then benchmarks, Pareto plot, and MAB ablation."""
     print("\n" + "=" * 70)
     print("STARTING FULL SEQUENTIAL EXPERIMENT PIPELINE (ALL METHODS IN ORDER)")
     print(f"Nodes: {nodes} | Training Episodes: {episodes} | Evaluation Steps: {eval_steps}")
     print("=" * 70)
 
     # 1. Baseline
-    print("\n[STEP 1/7] Running Standard BEB Baseline...")
+    print("\n[STEP 1/8] Running Standard BEB Baseline...")
     run_baseline(num_nodes=nodes, max_steps=eval_steps, env_version="v4", carrier_sense_freeze=True, seed=seed)
 
     # 2. Multi-Armed Bandit
-    print("\n[STEP 2/7] Running Decentralized UCB1 Bandit...")
+    print("\n[STEP 2/8] Running Decentralized UCB1 Bandit...")
     execute_method("b", nodes=nodes, eval_steps=eval_steps, seed=seed)
 
     # 3. V1 Conservative
-    print("\n[STEP 3/7] Training & Evaluating V1 (Conservative RL)...")
+    print("\n[STEP 3/8] Training & Evaluating V1 (Conservative RL)...")
     train_csma_agent(version="v1", num_nodes=nodes, episodes=episodes, steps_per_episode=steps, eval_steps=eval_steps, seed=seed)
 
     # 4. V2 Aggressive
-    print("\n[STEP 4/7] Training & Evaluating V2 (Aggressive Reward Shaping)...")
+    print("\n[STEP 4/8] Training & Evaluating V2 (Aggressive Reward Shaping)...")
     train_csma_agent(version="v2", num_nodes=nodes, episodes=episodes, steps_per_episode=steps, eval_steps=eval_steps, seed=seed)
 
     # 5. V3 History
-    print("\n[STEP 5/7] Training & Evaluating V3 (Channel History State)...")
+    print("\n[STEP 5/8] Training & Evaluating V3 (Channel History State)...")
     train_csma_agent(version="v3", num_nodes=nodes, episodes=episodes, steps_per_episode=steps, eval_steps=eval_steps, seed=seed)
 
     # 6. V4 Cooperative & Real CSMA
-    print("\n[STEP 6/7] Training & Evaluating V4 (Cooperative MARL & Real CSMA Physics)...")
+    print("\n[STEP 6/8] Training & Evaluating V4 (Cooperative MARL & Real CSMA Physics)...")
     train_csma_agent(version="v4", num_nodes=nodes, episodes=episodes, steps_per_episode=steps, eval_steps=eval_steps, seed=seed)
 
     # 7. Comparative Benchmark & Pareto Plot
-    print("\n[STEP 7/7] Generating Comprehensive Multi-Model Benchmark & Pareto Plots...")
+    print("\n[STEP 7/8] Generating Comprehensive Multi-Model Benchmark & Pareto Plots...")
     results = evaluate_all(eval_steps=eval_steps, num_nodes=nodes, seed=seed)
     generate_pareto_plots(results=results, num_nodes=nodes, save_path="results/pareto_front_v4.png")
+
+    # 8. Multi-Seed Stateless Bandit Comparison
+    print("\n[STEP 8/8] Running Multi-Seed Multi-Armed Bandit Comparison...")
+    run_bandit_comparison(num_nodes=nodes, eval_steps=eval_steps)
 
     print("\n" + "=" * 70)
     print("PIPELINE COMPLETED SUCCESSFULLY! All models, results, and plots are up to date.")
@@ -129,7 +130,8 @@ def interactive_menu(nodes: int = 10, episodes: int = 300, steps: int = 1000, ev
   [2] Train & Evaluate Method 2 (Aggressive Reward Shaping)
   [3] Train & Evaluate Method 3 (Channel History Observation)
   [4] Train & Evaluate Method 4 (Cooperative MARL & Real CSMA Physics — Breakthrough)
-  [A] Run All in Sequence (Baseline -> Bandit -> V1 -> V2 -> V3 -> V4 -> Evaluation Table -> Pareto Plot)
+  [M] Multi-Armed Bandit Comparison (Greedy vs Eps-Greedy vs Optimistic vs UCB1)
+  [A] Run All in Sequence (Baseline -> Bandit -> V1..V4 -> Evaluation -> Pareto -> MABs)
   [E] Multi-Model Evaluation Table (Compare Checkpoints vs Baseline & Bianchi Theory)
   [S] Run Scalability Stress-Test (5 to 50 Contending Stations)
   [P] Generate Pareto Frontier Analysis Plot
@@ -137,13 +139,15 @@ def interactive_menu(nodes: int = 10, episodes: int = 300, steps: int = 1000, ev
   [Q] Exit
 """)
         try:
-            choice = input("Enter choice [0/B/1/2/3/4/A/E/S/P/T/Q]: ").strip().upper()
+            choice = input("Enter choice [0/B/1/2/3/4/M/A/E/S/P/T/Q]: ").strip().upper()
         except (KeyboardInterrupt, EOFError):
             print("\nExiting.")
             break
 
         if choice in ("0", "B", "1", "2", "3", "4"):
             execute_method(choice, nodes=nodes, episodes=episodes, steps=steps, eval_steps=eval_steps, seed=seed)
+        elif choice == "M":
+            run_bandit_comparison(num_nodes=nodes, eval_steps=eval_steps)
         elif choice == "A":
             run_all_in_order(nodes=nodes, episodes=episodes, steps=steps, eval_steps=eval_steps, seed=seed)
         elif choice == "E":
@@ -172,7 +176,8 @@ def parse_args():
   python main.py --run 4          # Trains and evaluates Method 4 (recommended)
   python main.py --run b          # Evaluates Adaptive UCB1 Bandit baseline
   python main.py --run 0          # Runs standard BEB baseline
-  python main.py --all            # Runs full pipeline sequentially (0 -> B -> 1 -> 2 -> 3 -> 4 -> Plot)
+  python main.py --bandits        # Runs multi-seed comparison of all 4 MAB strategies
+  python main.py --all            # Runs full pipeline sequentially (0 -> B -> 1..4 -> Plot -> MABs)
   python main.py --scalability    # Runs scalability stress-test across N=[5, 10, 20, 30, 50]
   python main.py --scalability --retrain  # Scalability with dedicated retraining for each N
   python main.py --evaluate       # Prints comparative evaluation table for all models
@@ -188,9 +193,14 @@ def parse_args():
         help="Execute a specific method: 0 (Baseline), B (Bandit), 1 (V1), 2 (V2), 3 (V3), 4 (V4)",
     )
     parser.add_argument(
+        "--bandits",
+        action="store_true",
+        help="Run multi-seed comparison of all 4 Multi-Armed Bandit strategies",
+    )
+    parser.add_argument(
         "--all",
         action="store_true",
-        help="Execute all methods in order (Baseline -> Bandit -> V1 -> V2 -> V3 -> V4 -> Evaluation -> Plot)",
+        help="Execute all methods in order (Baseline -> Bandit -> V1..V4 -> Evaluation -> Plot -> MABs)",
     )
     parser.add_argument(
         "--scalability",
@@ -238,6 +248,8 @@ def main():
 
     if args.all:
         run_all_in_order(nodes=args.nodes, episodes=args.episodes, steps=args.steps, eval_steps=args.eval_steps, seed=args.seed)
+    elif args.bandits:
+        run_bandit_comparison(num_nodes=args.nodes, eval_steps=args.eval_steps)
     elif args.scalability:
         run_scalability_benchmark(
             node_counts=args.nodes_list,

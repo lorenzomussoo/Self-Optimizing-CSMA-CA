@@ -13,13 +13,22 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.csma_rl.envs import make_env
-from src.csma_rl.agents import StandardCSMAAgent, DQNAgent, UCBBanditAgent
 from src.csma_rl.utils.metrics import (
     summarize_metrics,
     calculate_bianchi_beb_theoretical,
     calculate_bianchi_optimal_limit,
 )
-from src.csma_rl.utils.config import MODEL_STYLES, set_global_seed
+from src.csma_rl.agents import (
+    StandardCSMAAgent,
+    DQNAgent,
+    MultiArmedBanditAgent,
+    GreedyBanditAgent,
+    EpsilonGreedyBanditAgent,
+    OptimisticBanditAgent,
+    UCBBanditAgent,
+)
+from src.csma_rl.utils.config import MABConfig, MODEL_STYLES, set_global_seed
+
 
 
 def evaluate_single_agent(
@@ -42,8 +51,34 @@ def evaluate_single_agent(
         carrier_sense_freeze=carrier_sense_freeze,
     )
 
-    if agent_type == "bandit":
-        agent = UCBBanditAgent(num_nodes=num_nodes)
+    mab_cfg = MABConfig()
+    if agent_type in ("bandit", "mab_ucb1"):
+        agent = UCBBanditAgent(
+            num_nodes=num_nodes,
+            exploration_c=mab_cfg.exploration_c,
+            discount=mab_cfg.discount,
+            delay_penalty=mab_cfg.delay_penalty,
+        )
+    elif agent_type == "mab_greedy":
+        agent = GreedyBanditAgent(
+            num_nodes=num_nodes,
+            discount=mab_cfg.discount,
+            delay_penalty=mab_cfg.delay_penalty,
+        )
+    elif agent_type == "mab_eps_greedy":
+        agent = EpsilonGreedyBanditAgent(
+            num_nodes=num_nodes,
+            epsilon=mab_cfg.epsilon,
+            discount=mab_cfg.discount,
+            delay_penalty=mab_cfg.delay_penalty,
+        )
+    elif agent_type == "mab_optimistic":
+        agent = OptimisticBanditAgent(
+            num_nodes=num_nodes,
+            optimistic_init=mab_cfg.optimistic_init,
+            discount=mab_cfg.discount,
+            delay_penalty=mab_cfg.delay_penalty,
+        )
     elif weights_path is None:
         agent = StandardCSMAAgent(num_nodes=num_nodes)
     else:
@@ -56,9 +91,9 @@ def evaluate_single_agent(
 
     while not terminated:
         actions = agent.get_actions(obs)
-        obs, rewards, terminated, truncated, _ = env.step(actions)
-        if isinstance(agent, UCBBanditAgent):
-            agent.update(rewards)
+        obs, rewards, terminated, truncated, info = env.step(actions)
+        if isinstance(agent, MultiArmedBanditAgent):
+            agent.update(info)
 
     return summarize_metrics(
         env.successful_transmissions,
@@ -67,7 +102,7 @@ def evaluate_single_agent(
         elapsed_time=env.elapsed_slots,
         useful_airtime=env.useful_airtime,
     )
-
+    
 
 def print_table(results: Dict[str, Dict[str, float]], num_nodes: int = 10) -> None:
     """Prints a formatted Markdown comparative evaluation table including Bianchi bounds."""

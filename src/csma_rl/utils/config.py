@@ -55,6 +55,14 @@ class RLConfig:
     train_frequency: int = 4           # gradient step every N slots
     hidden_dim: int = 64
 
+@dataclass
+class MABConfig:
+    """Multi-Armed Bandit (stateless adaptive MAC) hyperparameters."""
+    epsilon: float = 0.1
+    optimistic_init: float = 2.0
+    exploration_c: float = 1.4
+    discount: float = 0.985
+    delay_penalty: float = 0.02
 
 MODEL_STYLES: Dict[str, Dict[str, str]] = {
     "Baseline (BEB Standard)": {"marker": "s", "color": "#555555"},

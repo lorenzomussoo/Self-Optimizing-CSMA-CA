@@ -45,7 +45,7 @@ class TestAgents(unittest.TestCase):
         np.testing.assert_array_equal(actions, np.array([0, 2, 3]))
 
     def test_ucb_bandit_agent_initialization_and_update(self):
-        """Verifies Discounted UCB1 bandit arm selection, bounds, and reward feedback."""
+        """Verifies Discounted UCB1 bandit arm selection, bounds, and MAC outcome feedback."""
         num_nodes = 4
         action_dim = 4
         bandit = UCBBanditAgent(num_nodes=num_nodes, action_dim=action_dim)
@@ -55,14 +55,39 @@ class TestAgents(unittest.TestCase):
         self.assertEqual(len(actions), num_nodes)
         self.assertTrue(np.all(actions >= 0) and np.all(actions < action_dim))
 
-        # Reward feedback simulation: node 0 successful (+5), node 1 collision (-2), others idle
-        rewards = np.array([5.0, -2.0, 0.0, 0.0], dtype=np.float32)
-        bandit.update(rewards)
+        # MAC feedback simulation: node 0 ACK (1), node 1 ACK timeout (-1), others waiting (0)
+        info = {"tx_outcomes": np.array([1, -1, 0, 0], dtype=np.int8), "slot_duration": 30.0}
+        bandit.update(info)
 
         # Ensure node 0 and node 1 counts were updated
         self.assertGreater(bandit.counts[0, actions[0]], 0.0)
         self.assertGreater(bandit.counts[1, actions[1]], 0.0)
 
+
+    def test_mab_strategies_mac_outcome_updates(self):
+        """Verifies Greedy, Epsilon-Greedy, Optimistic Init, and UCB1 MAC outcome updates."""
+        from src.csma_rl.agents import (
+            GreedyBanditAgent,
+            EpsilonGreedyBanditAgent,
+            OptimisticBanditAgent,
+            UCBBanditAgent,
+        )
+
+        agents = [
+            GreedyBanditAgent(num_nodes=4),
+            EpsilonGreedyBanditAgent(num_nodes=4, epsilon=0.1),
+            OptimisticBanditAgent(num_nodes=4, optimistic_init=2.0),
+            UCBBanditAgent(num_nodes=4),
+        ]
+        dummy_obs = np.zeros((4, 6), dtype=np.float32)
+
+        for agent in agents:
+            actions = agent.get_actions(dummy_obs)
+            self.assertEqual(actions.shape, (4,))
+            # Simulate ACK for node 0, ACK timeout for nodes 1 & 2, waiting for node 3
+            info = {"tx_outcomes": np.array([1, -1, -1, 0], dtype=np.int8), "slot_duration": 30.0}
+            agent.update(info)
+            self.assertAlmostEqual(np.sum(agent.get_action_distribution()), 100.0, places=4)
 
 if __name__ == "__main__":
     unittest.main()
