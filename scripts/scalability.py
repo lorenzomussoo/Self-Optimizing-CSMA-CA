@@ -101,7 +101,7 @@ def plot_scalability_results(
 
 def run_scalability_benchmark(
     node_counts: List[int] = [5, 10, 20, 30, 50],
-    eval_steps: int = 30000,
+    eval_steps: int = 50000,
     base_weights_path: str = "models/dqn_csma_v4.pth",
     retrain_each_n: bool = False,
     episodes: int = 300,
@@ -192,7 +192,7 @@ def run_scalability_benchmark(
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run CSMA/CA scalability & generalization benchmark.")
     parser.add_argument("--nodes-list", type=int, nargs="+", default=[5, 10, 20, 30, 50])
-    parser.add_argument("--eval-steps", type=int, default=30000)
+    parser.add_argument("--eval-steps", type=int, default=50000)
     parser.add_argument("--retrain", action="store_true", help="Also retrain V4 separately for each N")
     parser.add_argument("--episodes", type=int, default=300)
     parser.add_argument("--seed", type=int, default=42)

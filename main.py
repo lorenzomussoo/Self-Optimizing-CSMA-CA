@@ -29,6 +29,7 @@ from scripts.evaluate import evaluate_all, evaluate_single_agent, print_table
 from scripts.plot_pareto import generate_pareto_plots
 from scripts.scalability import run_scalability_benchmark
 from scripts.compare_bandits import run_bandit_comparison
+from scripts.plot_head_to_head import run_multiseed_and_head_to_head
 
 BANNER = r"""
 ================================================================================
@@ -104,6 +105,10 @@ def run_all_in_order(nodes: int = 10, episodes: int = 300, steps: int = 1000, ev
     print("\n[STEP 8/8] Running Multi-Seed Multi-Armed Bandit Comparison...")
     run_bandit_comparison(num_nodes=nodes, eval_steps=eval_steps)
 
+    # 9. Multi-Seed Full Benchmark & Head-to-Head BEB vs. V4 Plot
+    print("\n[STEP 9/9] Running 5-Seed Statistical Benchmark & Head-to-Head BEB vs. V4 Plot...")
+    run_multiseed_and_head_to_head(num_nodes=nodes, eval_steps=eval_steps)
+
     print("\n" + "=" * 70)
     print("PIPELINE COMPLETED SUCCESSFULLY! All models, results, and plots are up to date.")
     print("=" * 70 + "\n")
@@ -133,13 +138,14 @@ def interactive_menu(nodes: int = 10, episodes: int = 300, steps: int = 1000, ev
   [M] Multi-Armed Bandit Comparison (Greedy vs Eps-Greedy vs Optimistic vs UCB1)
   [A] Run All in Sequence (Baseline -> Bandit -> V1..V4 -> Evaluation -> Pareto -> MABs)
   [E] Multi-Model Evaluation Table (Compare Checkpoints vs Baseline & Bianchi Theory)
+  [H] Head-to-Head Multi-Seed Benchmark (BEB vs. V4 + All Models Mean +/- Std)
   [S] Run Scalability Stress-Test (5 to 50 Contending Stations)
   [P] Generate Pareto Frontier Analysis Plot
   [T] Run Automated Unit Tests (pytest / unittest)
   [Q] Exit
 """)
         try:
-            choice = input("Enter choice [0/B/1/2/3/4/M/A/E/S/P/T/Q]: ").strip().upper()
+            choice = input("Enter choice [0/B/1/2/3/4/M/A/E/H/S/P/T/Q]: ").strip().upper()
         except (KeyboardInterrupt, EOFError):
             print("\nExiting.")
             break
@@ -152,8 +158,10 @@ def interactive_menu(nodes: int = 10, episodes: int = 300, steps: int = 1000, ev
             run_all_in_order(nodes=nodes, episodes=episodes, steps=steps, eval_steps=eval_steps, seed=seed)
         elif choice == "E":
             evaluate_all(eval_steps=eval_steps, num_nodes=nodes, seed=seed)
+        elif choice == "H":
+            run_multiseed_and_head_to_head(num_nodes=nodes, eval_steps=eval_steps)
         elif choice == "S":
-            run_scalability_benchmark(node_counts=[5, 10, 20, 30, 50], eval_steps=30000, retrain_each_n=False, seed=seed)
+            run_scalability_benchmark(node_counts=[5, 10, 20, 30, 50], eval_steps=eval_steps, retrain_each_n=False, seed=seed)
         elif choice == "P":
             generate_pareto_plots(num_nodes=nodes, save_path="results/pareto_front_v4.png")
         elif choice == "T":
@@ -180,6 +188,7 @@ def parse_args():
   python main.py --all            # Runs full pipeline sequentially (0 -> B -> 1..4 -> Plot -> MABs)
   python main.py --scalability    # Runs scalability stress-test across N=[5, 10, 20, 30, 50]
   python main.py --scalability --retrain  # Scalability with dedicated retraining for each N
+  python main.py --head-to-head   # Runs 5-seed benchmark across all models & plots BEB vs. V4
   python main.py --evaluate       # Prints comparative evaluation table for all models
   python main.py --plot           # Generates Pareto trade-off curve figure
   python main.py --test           # Runs test suite
@@ -234,6 +243,7 @@ def parse_args():
         action="store_true",
         help="Run unit tests",
     )
+    parser.add_argument("--head-to-head", action="store_true", help="Run 5-seed benchmark across all models and plot BEB vs. V4")
     parser.add_argument("--nodes", type=int, default=10, help="Number of wireless stations (default: 10)")
     parser.add_argument("--episodes", type=int, default=300, help="Training episodes (default: 300)")
     parser.add_argument("--steps", type=int, default=1000, help="Steps per training episode (default: 1000)")
@@ -250,10 +260,12 @@ def main():
         run_all_in_order(nodes=args.nodes, episodes=args.episodes, steps=args.steps, eval_steps=args.eval_steps, seed=args.seed)
     elif args.bandits:
         run_bandit_comparison(num_nodes=args.nodes, eval_steps=args.eval_steps)
+    elif args.head_to_head:
+        run_multiseed_and_head_to_head(num_nodes=args.nodes, eval_steps=args.eval_steps)
     elif args.scalability:
         run_scalability_benchmark(
             node_counts=args.nodes_list,
-            eval_steps=30000,
+            eval_steps=args.eval_steps,
             retrain_each_n=args.retrain,
             episodes=args.episodes,
             seed=args.seed,
