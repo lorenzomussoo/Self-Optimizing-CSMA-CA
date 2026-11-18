@@ -2,22 +2,24 @@
 """Comprehensive evaluation script for CSMA/CA baseline and Deep RL models."""
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
 from typing import Dict, Optional
 
-# Add project root to sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-import numpy as np
-import torch
 from src.csma_rl.envs import make_env
 from src.csma_rl.agents import StandardCSMAAgent, DQNAgent
-from src.csma_rl.utils.metrics import summarize_metrics
-from src.csma_rl.utils.config import BENCHMARK_RESULTS
+from src.csma_rl.utils.metrics import (
+    summarize_metrics,
+    calculate_bianchi_beb_theoretical,
+    calculate_bianchi_optimal_limit,
+)
+from src.csma_rl.utils.config import MODEL_STYLES, set_global_seed
 
 
 def evaluate_single_agent(
@@ -26,24 +28,27 @@ def evaluate_single_agent(
     num_nodes: int = 10,
     eval_steps: int = 50000,
     history_length: int = 5,
+    carrier_sense_freeze: bool = True,
+    seed: int = 42,
 ) -> Dict[str, float]:
-    """Runs a simulated evaluation of a given model or baseline."""
+    """Runs a simulated evaluation of a given model or baseline on unified 802.11 physics."""
+    set_global_seed(seed)
     env = make_env(
         version=version,
         num_nodes=num_nodes,
         max_steps=eval_steps,
         history_length=history_length,
+        carrier_sense_freeze=carrier_sense_freeze,
     )
 
     if weights_path is None:
-        # Evaluate standard heuristic baseline
         agent = StandardCSMAAgent(num_nodes=num_nodes)
     else:
         state_dim = (history_length + 1) if version in ("v3", "v4") else 2
         agent = DQNAgent(num_nodes=num_nodes, state_dim=state_dim)
         agent.load(weights_path, eval_mode=True)
 
-    obs, _ = env.reset()
+    obs, _ = env.reset(seed=seed)
     terminated = False
 
     while not terminated:
@@ -51,14 +56,21 @@ def evaluate_single_agent(
         obs, rewards, terminated, truncated, _ = env.step(actions)
 
     return summarize_metrics(
-        env.successful_transmissions, env.total_collisions, eval_steps
+        env.successful_transmissions,
+        env.total_collisions,
+        eval_steps,
+        elapsed_time=env.elapsed_slots,
+        useful_airtime=env.useful_airtime,
     )
 
 
-def print_table(results: Dict[str, Dict[str, float]]) -> None:
-    """Prints a formatted ASCII/Markdown comparative evaluation table."""
-    header = f"| {'Model / Protocol':<32} | {'Throughput':>10} | {'Collisions':>10} | {'Collision %':>11} | {'Fairness':>8} | {'Efficiency':>10} |"
-    sep = f"|{'-'*34}|{'-'*12}|{'-'*12}|{'-'*13}|{'-'*10}|{'-'*12}|"
+def print_table(results: Dict[str, Dict[str, float]], num_nodes: int = 10) -> None:
+    """Prints a formatted Markdown comparative evaluation table including Bianchi bounds."""
+    header = (
+        f"| {'Model / Protocol':<32} | {'Throughput':>10} | {'Collisions':>10} | "
+        f"{'Collision %':>11} | {'Norm. S':>8} | {'Delay (sl)':>10} | {'Fairness':>8} |"
+    )
+    sep = f"|{'-'*34}|{'-'*12}|{'-'*12}|{'-'*13}|{'-'*10}|{'-'*12}|{'-'*10}|"
 
     print("\n" + sep)
     print(header)
@@ -69,26 +81,48 @@ def print_table(results: Dict[str, Dict[str, float]]) -> None:
             f"| {name:<32} "
             f"| {int(m['throughput']):>10d} "
             f"| {int(m.get('collisions', 0)):>10d} "
-            f"| {m.get('collision_rate_pct', m.get('collision_rate', 0.0)):>10.2f}% "
-            f"| {m.get('jain_fairness', m.get('fairness', 0.0)):>8.4f} "
-            f"| {m.get('channel_efficiency', m.get('throughput', 0.0) / 50000.0):>10.4f} |"
+            f"| {m.get('collision_rate_pct', 0.0):>10.2f}% "
+            f"| {m.get('normalized_throughput', 0.0):>8.4f} "
+            f"| {m.get('avg_delay_slots', 0.0):>10.2f} "
+            f"| {m.get('jain_fairness', 0.0):>8.4f} |"
         )
         print(row)
+
+    bianchi_beb = calculate_bianchi_beb_theoretical(num_nodes=num_nodes)
+    bianchi_opt = calculate_bianchi_optimal_limit(num_nodes=num_nodes)
+    print(sep)
+    print(
+        f"| {'Bianchi Analytical BEB (Theory)':<32} "
+        f"| {'---':>10} | {'---':>10} "
+        f"| {bianchi_beb['event_collision_rate_pct']:>10.2f}% "
+        f"| {bianchi_beb['normalized_throughput']:>8.4f} "
+        f"| {'---':>10} | {'1.0000':>8} |"
+    )
+    print(
+        f"| {'Bianchi Theoretical Optimal S*':<32} "
+        f"| {'---':>10} | {'---':>10} "
+        f"| {bianchi_opt['optimal_collision_rate_pct']:>10.2f}% "
+        f"| {bianchi_opt['max_normalized_throughput']:>8.4f} "
+        f"| {'---':>10} | {'1.0000':>8} |"
+    )
     print(sep + "\n")
 
 
-def evaluate_all(eval_steps: int = 50000, num_nodes: int = 10) -> None:
-    """Runs comparative evaluation across all models and baseline."""
-    print(f"\nRunning comparative benchmark on {num_nodes} nodes over {eval_steps} steps...")
-    results = {}
+def evaluate_all(
+    eval_steps: int = 50000,
+    num_nodes: int = 10,
+    seed: int = 42,
+    save_json_path: str = "results/benchmark_results.json",
+) -> Dict[str, Dict[str, float]]:
+    """Runs fair comparative evaluation across all models on identical 802.11 MAC physics."""
+    print(f"\nRunning unified IEEE 802.11 DCF benchmark on {num_nodes} nodes over {eval_steps} virtual slots...")
+    results: Dict[str, Dict[str, float]] = {}
 
-    # 1. Baseline
     print("Evaluating Baseline (BEB Standard)...")
     results["Baseline (BEB Standard)"] = evaluate_single_agent(
-        version="v1", weights_path=None, num_nodes=num_nodes, eval_steps=eval_steps
+        version="v4", weights_path=None, num_nodes=num_nodes, eval_steps=eval_steps, carrier_sense_freeze=True, seed=seed
     )
 
-    # 2. V1, V2, V3, V4 Checkpoints
     checkpoints = [
         ("V1 (RL Conservativo)", "v1", "models/dqn_csma.pth"),
         ("V2 (RL Aggressivo)", "v2", "models/dqn_csma_v2.pth"),
@@ -99,64 +133,28 @@ def evaluate_all(eval_steps: int = 50000, num_nodes: int = 10) -> None:
     for label, ver, path in checkpoints:
         if os.path.exists(path):
             print(f"Evaluating {label} from {path}...")
-            results[label] = evaluate_single_agent(
+            metrics = evaluate_single_agent(
                 version=ver,
                 weights_path=path,
                 num_nodes=num_nodes,
                 eval_steps=eval_steps,
+                carrier_sense_freeze=True,
+                seed=seed,
             )
-        elif label in BENCHMARK_RESULTS:
-            print(f"Note: Checkpoint {path} not found. Using reference benchmark data for {label}.")
-            results[label] = {
-                "throughput": BENCHMARK_RESULTS[label]["throughput"],
-                "collisions": int(
-                    BENCHMARK_RESULTS[label]["throughput"]
-                    * (BENCHMARK_RESULTS[label]["collision_rate"] / 100.0)
-                    / (1.0 - BENCHMARK_RESULTS[label]["collision_rate"] / 100.0)
-                ),
-                "collision_rate_pct": BENCHMARK_RESULTS[label]["collision_rate"],
-                "jain_fairness": BENCHMARK_RESULTS[label]["fairness"],
-                "channel_efficiency": BENCHMARK_RESULTS[label]["throughput"] / eval_steps,
-            }
+            metrics["marker"] = MODEL_STYLES[label]["marker"]
+            metrics["color"] = MODEL_STYLES[label]["color"]
+            results[label] = metrics
+        else:
+            print(f"Skipping {label}: checkpoint '{path}' not found.")
 
-    print_table(results)
+    results["Baseline (BEB Standard)"]["marker"] = MODEL_STYLES["Baseline (BEB Standard)"]["marker"]
+    results["Baseline (BEB Standard)"]["color"] = MODEL_STYLES["Baseline (BEB Standard)"]["color"]
 
+    print_table(results, num_nodes=num_nodes)
 
-def parse_args():
-    parser = argparse.ArgumentParser(description="Evaluate CSMA/CA protocol variants.")
-    parser.add_argument("--all", action="store_true", help="Run comparative benchmark for all models")
-    parser.add_argument(
-        "--version",
-        type=str,
-        default="v4",
-        choices=["v1", "v2", "v3", "v4"],
-        help="Model version to evaluate",
-    )
-    parser.add_argument("--model-path", type=str, default=None, help="Path to .pth checkpoint")
-    parser.add_argument("--nodes", type=int, default=10, help="Number of nodes")
-    parser.add_argument("--steps", type=int, default=50000, help="Evaluation steps")
-    return parser.parse_args()
+    Path(save_json_path).parent.mkdir(parents=True, exist_ok=True)
+    with open(save_json_path, "w", encoding="utf-8") as f:
+        json.dump({"num_nodes": num_nodes, "eval_steps": eval_steps, "seed": seed, "models": results}, f, indent=2)
+    print(f"Benchmark metrics saved to '{save_json_path}'")
 
-
-if __name__ == "__main__":
-    args = parse_args()
-    if args.all or (args.model_path is None and args.version == "v4" and not os.path.exists("models/dqn_csma_v4.pth")):
-        evaluate_all(eval_steps=args.steps, num_nodes=args.nodes)
-    else:
-        path = args.model_path
-        if path is None:
-            default_map = {
-                "v1": "models/dqn_csma.pth",
-                "v2": "models/dqn_csma_v2.pth",
-                "v3": "models/dqn_csma_v3.pth",
-                "v4": "models/dqn_csma_v4.pth",
-            }
-            path = default_map.get(args.version)
-        print(f"Evaluating {args.version} using weights from: {path}")
-        metrics = evaluate_single_agent(
-            version=args.version,
-            weights_path=path,
-            num_nodes=args.nodes,
-            eval_steps=args.steps,
-        )
-        print_table({f"{args.version.upper()} Model": metrics})
+    return results

@@ -70,7 +70,7 @@ def run_all_in_order(nodes: int = 10, episodes: int = 300, steps: int = 1000, ev
 
     # 1. Baseline
     print("\n[STEP 1/6] Running Standard BEB Baseline...")
-    run_baseline(num_nodes=nodes, max_steps=eval_steps, env_version="v1")
+    run_baseline(num_nodes=nodes, max_steps=eval_steps, env_version="v4", carrier_sense_freeze=True)
 
     # 2. V1 Conservative
     print("\n[STEP 2/6] Training & Evaluating V1 (Conservative RL)...")
@@ -90,7 +90,8 @@ def run_all_in_order(nodes: int = 10, episodes: int = 300, steps: int = 1000, ev
 
     # 6. Comparative Benchmark & Pareto Plot
     print("\n[STEP 6/6] Generating Comprehensive Multi-Model Benchmark & Pareto Plots...")
-    evaluate_all(eval_steps=eval_steps, num_nodes=nodes)
+    results = evaluate_all(eval_steps=eval_steps, num_nodes=nodes)
+    generate_pareto_plots(results=results, num_nodes=nodes, save_path="results/pareto_front_v4.png")
 
     v4_tx = v4_metrics.get("throughput", 19100)
     v4_coll = v4_metrics.get("collision_rate_pct", 8.5)
@@ -134,7 +135,7 @@ def interactive_menu(nodes: int = 10, episodes: int = 300, steps: int = 1000, ev
             break
 
         if choice in ("0", "1", "2", "3", "4"):
-            execute_method(choice, nodes=nodes, episodes=episodes, steps=steps, eval_steps=eval_steps)
+            run_baseline(num_nodes=nodes, max_steps=eval_steps, env_version="v4", carrier_sense_freeze=True)
         elif choice == "A":
             run_all_in_order(nodes=nodes, episodes=episodes, steps=steps, eval_steps=eval_steps)
         elif choice == "E":

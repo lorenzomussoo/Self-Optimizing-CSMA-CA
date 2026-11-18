@@ -1,27 +1,26 @@
-"""Unified CSMA/CA Gymnasium Environment supporting all protocol & RL variants (V1 - V4).
-
-This single file unifies all experimental versions of the CSMA/CA simulation:
-- V1 (Conservative RL): Binary rewards (+1 / -1), 2D observation.
-- V2 (Aggressive RL): Heavy success incentive (+10), idle penalty (-0.1), 2D observation.
-- V3 (History-augmented RL): 6D observation with 5-slot channel history, balanced rewards.
-- V4 (Cooperative MARL & Real CSMA Physics): Realistic carrier sense freezing on busy channel,
-  sensing slot (DIFS) lower bound, and cooperative social-welfare reward shaping.
-"""
+"""Unified IEEE 802.11 DCF CSMA/CA Gymnasium Environment (V1 - V4 + Fair Physical MAC)."""
 
 from typing import Any, Dict, Optional, Tuple
 import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 
+from src.csma_rl.utils.config import IEEE80211Timing
+
 
 class CSMAEnv(gym.Env):
-    """Unified Discrete-Time Slotted CSMA/CA Simulation Environment.
+    """Discrete-Time Slotted IEEE 802.11 DCF CSMA/CA Simulation Environment.
 
     Parameters:
-        version (str): Protocol variant to simulate: 'v1', 'v2', 'v3', or 'v4'.
+        version (str): Protocol/reward variant: 'v1', 'v2', 'v3', or 'v4'.
         num_nodes (int): Number of competing wireless stations (default: 10).
-        max_steps (int): Total discrete time slots per simulation episode (default: 10000).
-        history_length (int): Past channel observation window slots for v3/v4 (default: 5).
+        max_steps (int): Total virtual MAC decision slots per episode (default: 10000).
+        history_length (int): Past channel observation window for v3/v4 (default: 5).
+        carrier_sense_freeze (Optional[bool]): If True, enforces realistic 802.11 carrier sense
+            freezing (waiting stations freeze backoff timers while medium is busy) and DIFS
+            lower bound [1, CW]. Defaults to True for 'v4' and False for legacy 'v1'..'v3'
+            unless explicitly overridden.
+        timing (Optional[IEEE80211Timing]): Physical layer slot durations (sigma, Ts, Tc, T_payload).
     """
 
     metadata = {"render_modes": []}
@@ -32,6 +31,8 @@ class CSMAEnv(gym.Env):
         num_nodes: int = 10,
         max_steps: int = 10000,
         history_length: int = 5,
+        carrier_sense_freeze: Optional[bool] = None,
+        timing: Optional[IEEE80211Timing] = None,
     ):
         super().__init__()
         self.version = version.lower().strip()
@@ -43,12 +44,17 @@ class CSMAEnv(gym.Env):
         self.history_length = history_length
         self.current_step = 0
 
+        # Default: v4 always freezes; v1..v3 freeze if explicitly requested (e.g., fair benchmark)
+        if carrier_sense_freeze is None:
+            self.carrier_sense_freeze = (self.version == "v4")
+        else:
+            self.carrier_sense_freeze = bool(carrier_sense_freeze)
+
+        self.timing = timing or IEEE80211Timing()
+
         # Actions: 0 -> CW=16, 1 -> CW=32, 2 -> CW=64, 3 -> CW=128
         self.action_space = spaces.Discrete(4)
 
-        # Observation dimensions:
-        # V1 & V2: [channel_status, consecutive_collisions] (dim 2)
-        # V3 & V4: [history_0, ..., history_H-1, consecutive_collisions] (dim H + 1)
         self.obs_dim = (self.history_length + 1) if self.version in ("v3", "v4") else 2
         self.observation_space = spaces.Box(
             low=0, high=np.inf, shape=(self.obs_dim,), dtype=np.float32
@@ -58,9 +64,17 @@ class CSMAEnv(gym.Env):
         self.consecutive_collisions = np.zeros(self.num_nodes, dtype=int)
         self.channel_history = np.zeros(self.history_length, dtype=np.float32)
 
-        # Metrics
+        # Packet-level and physical airtime metrics
         self.successful_transmissions = np.zeros(self.num_nodes, dtype=int)
         self.total_collisions = 0
+        self.elapsed_slots = 0.0
+        self.useful_airtime = 0.0
+
+    def _sample_backoff(self, cw: int) -> int:
+        """Samples a new backoff counter according to physical MAC rules."""
+        if self.carrier_sense_freeze:
+            return int(np.random.randint(1, cw + 1))
+        return int(np.random.randint(0, cw))
 
     def reset(
         self, seed: Optional[int] = None, options: Optional[Dict[str, Any]] = None
@@ -73,10 +87,11 @@ class CSMAEnv(gym.Env):
         self.consecutive_collisions.fill(0)
         self.successful_transmissions.fill(0)
         self.total_collisions = 0
+        self.elapsed_slots = 0.0
+        self.useful_airtime = 0.0
         self.channel_history.fill(0)
 
-        if self.version == "v4":
-            # Real CSMA DIFS initial sensing slot: [1, 16]
+        if self.carrier_sense_freeze:
             self.backoff_counters = np.random.randint(1, 17, size=self.num_nodes)
         else:
             self.backoff_counters = np.random.randint(0, 16, size=self.num_nodes)
@@ -101,6 +116,7 @@ class CSMAEnv(gym.Env):
         self.current_step += 1
         rewards = np.zeros(self.num_nodes, dtype=np.float32)
         current_channel_status = 0
+        slot_duration = self.timing.sigma
 
         transmitting_nodes = np.where(self.backoff_counters == 0)[0]
         waiting_nodes = np.where(self.backoff_counters > 0)[0]
@@ -111,60 +127,62 @@ class CSMAEnv(gym.Env):
             self.successful_transmissions[winner] += 1
             self.consecutive_collisions[winner] = 0
             current_channel_status = 1
+            slot_duration = self.timing.t_success
+            self.useful_airtime += self.timing.t_payload
 
             cw = 16 * (2 ** int(actions[winner]))
+            self.backoff_counters[winner] = self._sample_backoff(cw)
+
             if self.version == "v4":
-                self.backoff_counters[winner] = np.random.randint(1, cw + 1)
                 rewards[winner] = 5.0
-                rewards[waiting_nodes] = 2.0  # Cooperative yield reward
+                rewards[waiting_nodes] = 2.0
             elif self.version == "v2":
-                self.backoff_counters[winner] = np.random.randint(0, cw)
                 rewards[winner] = 10.0
             elif self.version == "v3":
-                self.backoff_counters[winner] = np.random.randint(0, cw)
                 rewards[winner] = 5.0
             else:  # v1
-                self.backoff_counters[winner] = np.random.randint(0, cw)
                 rewards[winner] = 1.0
 
         elif len(transmitting_nodes) > 1:
             # --- COLLISION EVENT ---
             self.total_collisions += 1
             current_channel_status = 1
+            slot_duration = self.timing.t_collision
 
             for node in transmitting_nodes:
                 self.consecutive_collisions[node] += 1
                 cw = 16 * (2 ** int(actions[node]))
-                if self.version == "v4":
-                    self.backoff_counters[node] = np.random.randint(1, cw + 1)
+                self.backoff_counters[node] = self._sample_backoff(cw)
+
+                if self.version in ("v4", "v3"):
                     rewards[node] = -2.0
-                elif self.version in ("v2", "v1"):
-                    self.backoff_counters[node] = np.random.randint(0, cw)
+                else:  # v1, v2
                     rewards[node] = -1.0
-                else:  # v3
-                    self.backoff_counters[node] = np.random.randint(0, cw)
-                    rewards[node] = -2.0
 
             if self.version == "v4":
-                rewards[waiting_nodes] = 0.0  # No penalty for polite listeners
+                rewards[waiting_nodes] = 0.0
 
         # --- CARRIER SENSING & BACKOFF DECREMENTATION ---
-        if self.version == "v4":
-            # Realistic 802.11 CSMA: Counters freeze while channel is busy!
+        if self.carrier_sense_freeze:
             if current_channel_status == 0:
                 self.backoff_counters[waiting_nodes] -= 1
-                rewards[waiting_nodes] -= 0.05  # Idle channel micro-penalty
+                if self.version in ("v4", "v3"):
+                    rewards[waiting_nodes] -= 0.05
+                elif self.version == "v2":
+                    rewards[waiting_nodes] -= 0.1
             else:
-                pass  # Carrier sense freezes timers; stations defer
+                # Medium busy: waiting stations freeze backoff timers
+                pass
         else:
-            # Legacy uncoordinated countdown: Always decrements regardless of channel status
+            # Legacy uncoordinated countdown (kept only for backward-compatible ablation tests)
             self.backoff_counters[waiting_nodes] -= 1
             if self.version == "v2":
                 rewards[waiting_nodes] -= 0.1
             elif self.version == "v3":
                 rewards[waiting_nodes] -= 0.05
 
-        # Update rolling channel history buffer (v3/v4)
+        self.elapsed_slots += slot_duration
+
         if self.version in ("v3", "v4"):
             self.channel_history = np.roll(self.channel_history, -1)
             self.channel_history[-1] = current_channel_status
@@ -180,6 +198,8 @@ def make_env(
     num_nodes: int = 10,
     max_steps: int = 10000,
     history_length: int = 5,
+    carrier_sense_freeze: Optional[bool] = None,
+    timing: Optional[IEEE80211Timing] = None,
 ) -> gym.Env:
     """Factory helper to instantiate any CSMA/CA environment version."""
     return CSMAEnv(
@@ -187,25 +207,26 @@ def make_env(
         num_nodes=num_nodes,
         max_steps=max_steps,
         history_length=history_length,
+        carrier_sense_freeze=carrier_sense_freeze,
+        timing=timing,
     )
 
 
-# Convenience subclass aliases for explicit academic references
 class CSMAEnvV1(CSMAEnv):
-    def __init__(self, num_nodes: int = 10, max_steps: int = 10000):
-        super().__init__(version="v1", num_nodes=num_nodes, max_steps=max_steps)
+    def __init__(self, num_nodes: int = 10, max_steps: int = 10000, carrier_sense_freeze: Optional[bool] = None):
+        super().__init__(version="v1", num_nodes=num_nodes, max_steps=max_steps, carrier_sense_freeze=carrier_sense_freeze)
 
 
 class CSMAEnvV2(CSMAEnv):
-    def __init__(self, num_nodes: int = 10, max_steps: int = 10000):
-        super().__init__(version="v2", num_nodes=num_nodes, max_steps=max_steps)
+    def __init__(self, num_nodes: int = 10, max_steps: int = 10000, carrier_sense_freeze: Optional[bool] = None):
+        super().__init__(version="v2", num_nodes=num_nodes, max_steps=max_steps, carrier_sense_freeze=carrier_sense_freeze)
 
 
 class CSMAEnvV3(CSMAEnv):
-    def __init__(self, num_nodes: int = 10, max_steps: int = 10000, history_length: int = 5):
-        super().__init__(version="v3", num_nodes=num_nodes, max_steps=max_steps, history_length=history_length)
+    def __init__(self, num_nodes: int = 10, max_steps: int = 10000, history_length: int = 5, carrier_sense_freeze: Optional[bool] = None):
+        super().__init__(version="v3", num_nodes=num_nodes, max_steps=max_steps, history_length=history_length, carrier_sense_freeze=carrier_sense_freeze)
 
 
 class CSMAEnvV4(CSMAEnv):
-    def __init__(self, num_nodes: int = 10, max_steps: int = 10000, history_length: int = 5):
-        super().__init__(version="v4", num_nodes=num_nodes, max_steps=max_steps, history_length=history_length)
+    def __init__(self, num_nodes: int = 10, max_steps: int = 10000, history_length: int = 5, carrier_sense_freeze: Optional[bool] = None):
+        super().__init__(version="v4", num_nodes=num_nodes, max_steps=max_steps, history_length=history_length, carrier_sense_freeze=carrier_sense_freeze)

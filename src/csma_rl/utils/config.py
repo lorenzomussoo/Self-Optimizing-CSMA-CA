@@ -63,3 +63,7 @@ MODEL_STYLES: Dict[str, Dict[str, str]] = {
     "V3 (RL + History)": {"marker": "D", "color": "#2ca02c"},
     "V4 (RL Cooperativo & CSMA Reale)": {"marker": "*", "color": "#d4af37"},
 }
+
+# Backward-compatible alias
+BENCHMARK_RESULTS = MODEL_STYLES
+
