@@ -1,12 +1,36 @@
-"""Centralized configuration and default parameters for CSMA/CA RL simulations."""
+"""Centralized configuration, reproducibility seeding, and default parameters."""
 
 from dataclasses import dataclass
-from typing import Tuple
+import os
+import random
+from typing import Dict, Tuple
+import numpy as np
+import torch
+
+
+def set_global_seed(seed: int = 42) -> None:
+    """Sets deterministic random seeds across Python, NumPy, and PyTorch."""
+    os.environ["PYTHONHASHSEED"] = str(seed)
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+@dataclass
+class IEEE80211Timing:
+    """Standard IEEE 802.11a/g DCF timing parameters normalized in backoff slots (sigma = 1)."""
+    sigma: float = 1.0          # Idle slot time (e.g., 9 us)
+    t_payload: float = 20.0     # Useful DATA payload airtime in slots
+    t_success: float = 30.0     # Ts = DIFS + Header + Payload + SIFS + ACK
+    t_collision: float = 26.0   # Tc = DIFS + Header + Payload (no ACK timeout)
 
 
 @dataclass
 class SimulationConfig:
     """Network simulation parameters."""
+    seed: int = 42
     num_nodes: int = 10
     max_steps_eval: int = 50000
     max_steps_train: int = 1000
@@ -14,6 +38,7 @@ class SimulationConfig:
     history_length: int = 5
     contention_window_base: int = 16
     action_cw_multipliers: Tuple[int, ...] = (1, 2, 4, 8)  # CW: 16, 32, 64, 128
+    enforce_real_csma: bool = True
 
 
 @dataclass
@@ -30,41 +55,11 @@ class RLConfig:
     hidden_dim: int = 64
 
 
-# Known empirical benchmarks for evaluation comparisons across iterations
-BENCHMARK_RESULTS = {
-    "Baseline (BEB Standard)": {
-        "throughput": 17254,
-        "collision_rate": 25.75,
-        "fairness": 0.9920,
-        "marker": "s",
-        "color": "gray",
-    },
-    "V1 (RL Conservativo)": {
-        "throughput": 6895,
-        "collision_rate": 6.90,
-        "fairness": 0.9850,
-        "marker": "o",
-        "color": "#1f77b4",
-    },
-    "V2 (RL Aggressivo)": {
-        "throughput": 17608,
-        "collision_rate": 27.33,
-        "fairness": 0.9910,
-        "marker": "^",
-        "color": "#d62728",
-    },
-    "V3 (RL + History)": {
-        "throughput": 6786,
-        "collision_rate": 6.81,
-        "fairness": 0.9870,
-        "marker": "D",
-        "color": "#2ca02c",
-    },
-    "V4 (RL Cooperativo & CSMA Reale)": {
-        "throughput": 19100,
-        "collision_rate": 8.50,
-        "fairness": 0.9950,
-        "marker": "*",
-        "color": "#d4af37",
-    },
+# Visual styling metadata for plots (actual metrics are always loaded dynamically)
+MODEL_STYLES: Dict[str, Dict[str, str]] = {
+    "Baseline (BEB Standard)": {"marker": "s", "color": "#555555"},
+    "V1 (RL Conservativo)": {"marker": "o", "color": "#1f77b4"},
+    "V2 (RL Aggressivo)": {"marker": "^", "color": "#d62728"},
+    "V3 (RL + History)": {"marker": "D", "color": "#2ca02c"},
+    "V4 (RL Cooperativo & CSMA Reale)": {"marker": "*", "color": "#d4af37"},
 }

@@ -9,8 +9,8 @@ from src.csma_rl.envs.csma_env import (
     CSMAEnvV2,
     CSMAEnvV3,
     CSMAEnvV4,
+    make_env,
 )
-from src.csma_rl.envs.base_env import make_env
 from src.csma_rl.agents.baseline import StandardCSMAAgent
 from src.csma_rl.agents.dqn_agent import DQNAgent
 from src.csma_rl.utils.metrics import (
