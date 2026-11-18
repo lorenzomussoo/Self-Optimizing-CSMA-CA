@@ -22,7 +22,7 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
 2. **Decentralized Stateless Multi-Armed Bandits (MAC-Layer ACK/Timeout Feedback):** Four canonical exploration-exploitation strategies (*Pure Greedy*, *Constant $\epsilon$-Greedy*, *Optimistic Initial Values*, and *Discounted UCB1*) evaluated across multiple random seeds without channel history.
 3. **Deep Q-Networks (IDQN with Parameter Sharing — V1 to V4):**
    * **V1 (Conservative RL):** Suffers from risk-aversion collapse ($CW=128$, underutilizing channel bandwidth).
-   * **V2 (Aggressive RL):** Severe tragedy of the commons ($46.56\%$ collisions, packet jamming).
+   * **V2 (Aggressive RL):** Severe tragedy of the commons ($46.64\%$ collisions, packet jamming).
    * **V3 (History-Augmented RL):** Expanded 6D state space with channel history, constrained by selfish incentives.
    * **V4 (Cooperative MARL & Real CSMA Physics):** **The Breakthrough.** Combines realistic carrier sense countdown freezing with cooperative social-welfare reward shaping.
 4. **Analytical Validation (Bianchi, 2000):** Exact 2D Markov chain fixed-point solver and theoretical optimal channel capacity $S^*$.
@@ -32,24 +32,30 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
 
 ## 📊 Performance Benchmarks & Analysis
 
-### 1. Multi-Objective Benchmark (10 Contending Stations, Unified 802.11 PHY)
+### 1. Multi-Seed Statistical Benchmark ($N = 10$, 5 Seeds: Mean $\pm$ Std)
 
-| Protocol / Model Variant | Throughput (Packets) | Total Collisions | Collision Rate (%) | Norm. Throughput $S$ | Avg Delay (slots) | Jain's Fairness |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Baseline (BEB Standard)** | 11,570 | 3,925 | 25.33% | 0.4784 | 41.80 | 0.9979 |
-| **Bandit (Adaptive UCB1)** | 10,154 | 1,992 | 16.40% | **0.5151** | **38.83** | 0.9971 |
-| **V1 (Conservative RL)** | 5,885 | 424 | **6.72%** | 0.5089 | **39.30** | **0.9993** |
-| **V2 (Aggressive RL)** | 11,134 | 9,699 | 46.56% | 0.3619 | 55.27 | 0.9991 |
-| **V3 (RL + History)** | **11,988** | 5,552 | 31.65% | 0.4469 | 44.75 | 0.9997 |
-| **V4 (Cooperative MARL & Real CSMA)** | 11,033 | **2,823** | **20.37%** | **0.5009** | **39.93** | **0.9984** |
-| *Bianchi Analytical BEB (Theory)* | *---* | *---* | *24.96%* | *0.4969* | *---* | *1.0000* |
-| *Bianchi Theoretical Optimal $S^*$* | *---* | *---* | *11.64%* | *0.5391* | *---* | *1.0000* |
+| Protocol / Model Variant | Packets (TX) | Collision Rate (%) | Norm. Throughput $S$ | Avg Delay (slots) | Jain's Fairness |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Baseline (BEB Standard)** | $11,733 \pm 137$ | $24.99\% \pm 0.30\%$ | $0.4809 \pm 0.0021$ | $41.59 \pm 0.18$ | $0.9983 \pm 0.0005$ |
+| **Bandit (Adaptive UCB1)** | $10,200 \pm 100$ | $16.81\% \pm 0.35\%$ | **$0.5134 \pm 0.0020$** | **$38.96 \pm 0.15$** | $0.9970 \pm 0.0006$ |
+| **V1 (Conservative RL)** | $5,918 \pm 52$ | **$6.70\% \pm 0.19\%$** | $0.5096 \pm 0.0014$ | $39.25 \pm 0.11$ | $0.9993 \pm 0.0005$ |
+| **V2 (Aggressive RL)** | $11,115 \pm 53$ | $46.64\% \pm 0.21\%$ | $0.3613 \pm 0.0013$ | $55.35 \pm 0.20$ | $0.9992 \pm 0.0002$ |
+| **V3 (RL + History)** | **$12,012 \pm 69$** | $31.77\% \pm 0.48\%$ | $0.4464 \pm 0.0028$ | $44.81 \pm 0.28$ | **$0.9997 \pm 0.0001$** |
+| **V4 (Cooperative MARL & Real CSMA)** | $11,055 \pm 33$ | **$19.95\% \pm 0.40\%$** | **$0.5031 \pm 0.0022$** | **$39.76 \pm 0.17$** | **$0.9982 \pm 0.0008$** |
+| *Bianchi Analytical BEB (Theory)* | *---* | *24.96%* | *0.4969* | *---* | *1.0000* |
+| *Bianchi Theoretical Optimal $S^*$* | *---* | *11.64%* | *0.5391* | *---* | *1.0000* |
 
 <p align="center">
-  <img src="results/pareto_front_v4.png" alt="Multi-Objective Pareto Frontier" width="800"/>
+  <img src="results/head_to_head_beb_vs_v4.png" alt="Head-to-Head Protocol Benchmark: BEB vs V4" width="950"/>
 </p>
 
-### 2. Stateless Multi-Armed Bandit Ablation ($N = 10$, Mean $\pm$ Std over 5 Seeds)
+### 2. Multi-Objective Pareto Trade-Off ($N = 10$, Seed = 42, 50,000 Slots)
+
+<p align="center">
+  <img src="results/pareto_front_v4.png" alt="Multi-Objective Pareto Frontier" width="850"/>
+</p>
+
+### 3. Stateless Multi-Armed Bandit Ablation ($N = 10$, Mean $\pm$ Std over 5 Seeds)
 
 | Protocol / Bandit Strategy | Norm. Throughput $S$ | Collision Rate (%) | Avg Delay (slots) | Jain's Fairness | Learned CW Mix ($16 / 32 / 64 / 128$) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -64,7 +70,7 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
   <img src="results/bandit_comparison.png" alt="Stateless Multi-Armed Bandit Comparison" width="950"/>
 </p>
 
-### 3. Scalability Stress-Test (5 to 50 Contending Stations)
+### 4. Scalability & Zero-Shot Generalization Stress-Test (5 to 50 Contending Stations)
 
 <p align="center">
   <img src="results/scalability_analysis.png" alt="Scalability Stress-Test" width="950"/>
@@ -76,59 +82,62 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
 
 ```text
 CSMA-CA-Project/
-├── README.md                      # Primary documentation & quickstart
-├── pyproject.toml                 # Modern package configuration & metadata
-├── requirements.txt               # Pinned dependencies
-├── .gitignore                     # Git exclusion rules
-├── main.py                        # Master unified interactive & CLI runner
+├── README.md                        # Primary documentation & quickstart
+├── pyproject.toml                   # Modern package configuration & metadata
+├── requirements.txt                 # Pinned dependencies
+├── .gitignore                       # Git exclusion rules
+├── main.py                          # Master unified interactive & CLI runner
 │
 ├── src/
-│   └── csma_rl/                   # Core modular package
-│       ├── __init__.py            # Package exports
-│       ├── envs/                  # Gymnasium network environments
+│   └── csma_rl/                     # Core modular package
+│       ├── __init__.py              # Package exports
+│       ├── envs/                    # Gymnasium network environments
 │       │   ├── __init__.py
-│       │   └── csma_env.py        # Unified IEEE 802.11 DCF CSMAEnv (V1-V4 + MAC ACK info)
-│       ├── agents/                # Protocol and learning agents
+│       │   └── csma_env.py          # Unified IEEE 802.11 DCF CSMAEnv (V1-V4 + MAC ACK info)
+│       ├── agents/                  # Protocol and learning agents
 │       │   ├── __init__.py
-│       │   ├── baseline.py        # Standard IEEE 802.11 BEB heuristic agent
-│       │   ├── mab_agent.py       # Stateless MABs: Greedy, Eps-Greedy, Optimistic, D-UCB1
-│       │   └── dqn_agent.py       # Deep Q-Network with parameter sharing & multi-device
-│       └── utils/                 # Utilities and helper modules
+│       │   ├── baseline.py          # Standard IEEE 802.11 BEB heuristic agent
+│       │   ├── mab_agent.py         # Stateless MABs: Greedy, Eps-Greedy, Optimistic, D-UCB1
+│       │   └── dqn_agent.py         # Deep Q-Network with parameter sharing & multi-device
+│       └── utils/                   # Utilities and helper modules
 │           ├── __init__.py
-│           ├── metrics.py         # Bianchi (2000) solver, Jain's fairness, airtime metrics
-│           ├── plotting.py        # High-DPI Pareto and learning curve visualizers
-│           └── config.py          # Centralized physical layer timing & hyperparameters
+│           ├── metrics.py           # Bianchi (2000) solver, Jain's fairness, airtime metrics
+│           ├── plotting.py          # High-DPI Pareto and learning curve visualizers
+│           └── config.py            # Centralized physical layer timing & hyperparameters
 │
-├── scripts/                       # Command-line execution scripts
-│   ├── run_baseline.py            # Standalone standard BEB simulation runner
-│   ├── train.py                   # Unified CLI training script (v1, v2, v3, v4)
-│   ├── evaluate.py                # Comparative benchmark evaluator with Bianchi bounds
-│   ├── plot_pareto.py             # Script to generate Pareto frontier analysis plots
-│   ├── scalability.py             # Scalability and generalization stress-test across N stations
-│   └── compare_bandits.py         # Multi-seed MAB ablation & CW action distribution script
+├── scripts/                         # Command-line execution scripts
+│   ├── run_baseline.py              # Standalone standard BEB simulation runner
+│   ├── train.py                     # Unified CLI training script (v1, v2, v3, v4)
+│   ├── evaluate.py                  # Comparative benchmark evaluator with Bianchi bounds
+│   ├── plot_pareto.py               # Script to generate Pareto frontier analysis plots
+│   ├── plot_head_to_head.py         # 5-seed statistical benchmark & BEB vs. V4 plot
+│   ├── scalability.py               # Scalability and generalization stress-test across N stations
+│   └── compare_bandits.py           # Multi-seed MAB ablation & CW action distribution script
 │
-├── models/                        # Pre-trained neural network checkpoints
-│   ├── dqn_csma.pth               # V1 checkpoint
-│   ├── dqn_csma_v2.pth            # V2 checkpoint
-│   ├── dqn_csma_v3.pth            # V3 checkpoint
-│   └── dqn_csma_v4.pth            # V4 checkpoint
+├── models/                          # Pre-trained neural network checkpoints & metadata
+│   ├── dqn_csma.pth                 # V1 checkpoint (+ .json metadata)
+│   ├── dqn_csma_v2.pth              # V2 checkpoint (+ .json metadata)
+│   ├── dqn_csma_v3.pth              # V3 checkpoint (+ .json metadata)
+│   └── dqn_csma_v4.pth              # V4 checkpoint (+ .json metadata)
 │
-├── results/                       # Generated publication plots and JSON metrics
-│   ├── learning_curves_v*.png     # Training dynamics across V1-V4
-│   ├── pareto_front_v4.png        # Multi-objective Pareto front
-│   ├── scalability_analysis.png   # 3-panel scalability curve across N stations
-│   ├── bandit_comparison.png      # 2-panel MAB action distribution & density scaling
-│   └── *.json                     # Exported benchmark metrics
+├── results/                         # Generated publication plots and JSON metrics
+│   ├── learning_curves_v*.png       # Training dynamics across V1-V4
+│   ├── pareto_front_v4.png          # Multi-objective Pareto front
+│   ├── head_to_head_beb_vs_v4.png   # 3-panel 5-seed statistical comparison: BEB vs. V4
+│   ├── scalability_analysis.png     # 3-panel scalability curve across N stations
+│   ├── bandit_comparison.png        # 2-panel MAB action distribution & density scaling
+│   └── *.json                       # Exported benchmark metrics
 │
-├── docs/                          # Detailed academic documentation
-│   ├── REPORT.md                  # Master report with Bianchi theory, math, & findings
-│   └── IMPROVEMENTS.md            # SOTA extensions (MAPPO, Contextual Bandits, Wi-Fi 6/7)
+├── docs/                            # Detailed academic documentation
+│   ├── REPORT.md                    # Master report with Bianchi theory, math, & findings
+│   ├── PROJECT_GUIDE.md             # Comprehensive Italian study & oral defense guide
+│   └── IMPROVEMENTS.md              # SOTA extensions (MAPPO, Contextual Bandits, Wi-Fi 6/7)
 │
-└── tests/                         # Automated unit testing suite (16 unit tests)
+└── tests/                           # Automated unit testing suite (16 unit tests)
     ├── __init__.py
-    ├── test_metrics.py            # Validation of Jain's fairness and Bianchi analytical solvers
-    ├── test_envs.py               # Gymnasium reset/step and carrier sense freezing tests
-    └── test_agents.py             # Baseline BEB mapping, 4 MAB strategies, and DQN tests
+    ├── test_metrics.py              # Validation of Jain's fairness and Bianchi analytical solvers
+    ├── test_envs.py                 # Gymnasium reset/step and carrier sense freezing tests
+    └── test_agents.py               # Baseline BEB mapping, 4 MAB strategies, and DQN tests
 ```
 
 ---
@@ -154,8 +163,9 @@ Available interactive options:
 * `[B]` Run Bandit Baseline (Stateless Adaptive UCB1)
 * `[1]`–`[4]` Train & Evaluate Method 1 to Method 4 (V4 Recommended)
 * `[M]` Multi-Armed Bandit Comparison (Greedy vs. $\epsilon$-Greedy vs. Optimistic Init vs. UCB1)
-* `[A]` Run All in Sequence (Baseline $\rightarrow$ Bandit $\rightarrow$ V1..V4 $\rightarrow$ Evaluation $\rightarrow$ Pareto $\rightarrow$ MABs)
+* `[A]` Run All in Sequence (Baseline $\rightarrow$ Bandit $\rightarrow$ V1..V4 $\rightarrow$ Evaluation $\rightarrow$ Pareto $\rightarrow$ MABs $\rightarrow$ Head-to-Head)
 * `[E]` Multi-Model Evaluation Table (with Bianchi bounds)
+* `[H]` Head-to-Head Multi-Seed Benchmark (`BEB` vs. `V4` + All Models Mean $\pm$ Std)
 * `[S]` Run Scalability & Generalization Stress-Test ($N=5..50$)
 * `[P]` Generate Pareto Frontier Analysis Plot
 * `[T]` Run Automated Unit Tests
@@ -167,6 +177,9 @@ python main.py --all
 
 # Run Method 4 (Cooperative MARL & Real CSMA Physics)
 python main.py --run 4
+
+# Run 5-seed statistical benchmark across all models & BEB vs. V4 plot
+python main.py --head-to-head
 
 # Run multi-seed comparison of all 4 Multi-Armed Bandit strategies
 python main.py --bandits

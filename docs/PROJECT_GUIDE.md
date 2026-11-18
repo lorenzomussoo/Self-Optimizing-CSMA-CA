@@ -53,7 +53,7 @@ Nel Wi-Fi reale, gli eventi non durano tutti lo stesso tempo:
 
 ### Validazione Matematica con il Modello di Bianchi (2000)
 Giuseppe Bianchi (2000) ha formulato il modello matematico esatto (basato su catene di Markov bidimensionali) per calcolare throughput e collisioni di una rete IEEE 802.11 satura. Nel file `src/csma_rl/utils/metrics.py` abbiamo implementato il risolutore numerico delle equazioni di Bianchi:
-* Confrontando il nostro simulatore standard con le formule teoriche di Bianchi su 10 nodi, otteniamo **$24.99\%$ di collisioni empiriche contro il $24.96\%$ teorico**. Questo certifica che la fisica del simulatore è fedele allo standard.
+* Confrontando il nostro simulatore standard con le formule teoriche di Bianchi su 10 nodi (media su 5 seed), otteniamo **$24.99\% \pm 0.30\%$ di collisioni empiriche contro il $24.96\%$ teorico**. Questo certifica che la fisica del simulatore è fedele allo standard.
 * Calcoliamo anche il **limite teorico massimo assoluto ($S^* = 0.5391$ per $N=10$)**, che rappresenta il tetto fisico oltre il quale nessun protocollo ad accesso casuale può andare.
 
 ### Astrazioni consapevoli del simulatore (da conoscere per l'orale)
@@ -79,18 +79,25 @@ I Multi-Armed Bandit sono algoritmi leggeri che **non osservano lo stato del can
 4. **Discounted UCB1 ($c = 1.4, \gamma = 0.985$):** Aggiunge alla stima media un bonus di incertezza $\sqrt{\ln t / N_t}$, esplorando le finestre usate meno di recente e dimenticando gradualmente il passato remoto per adattarsi agli altri nodi.
 
 ### Livello 3: Adattamento *Context-Aware* — Deep Q-Networks (`dqn_agent.py`, V1–V4)
-A differenza dei Bandit, gli agenti **DQN** utilizzano una rete neurale che osserva lo **stato locale del canale** prima di scegliere la $CW$. Tutti gli $N$ nodi condividono gli stessi pesi della rete neurale (*Parameter Sharing*), ma prendono decisioni in modo **completamente decentralizzato** in base a ciò che osservano localmente. Documentiamo quattro iterazioni progettuali:
+A differenza dei Bandit, gli agenti **DQN** utilizzano una rete neurale (`input -> 64 -> 64 -> 4`) che osserva lo **stato locale del canale** prima di scegliere la $CW$. Tutti gli $N$ nodi condividono gli stessi pesi della rete neurale (*Parameter Sharing*), ma prendono decisioni in modo **completamente decentralizzato** in base a ciò che osservano localmente. Documentiamo quattro iterazioni progettuali:
 
-* **V1 (Conservative RL):** Stato 2D `[canale_occupato, collisioni_consecutive]`. Reward: $+1$ successo, $-1$ collisione. *Risultato:* i nodi diventano iper-prudenti e scelgono quasi sempre $CW=128$. Le collisioni crollano al $6.72\%$, ma i pacchetti inviati si dimezzano ($5,885$).
-* **V2 (Aggressive Reward Shaping):** Stesso stato 2D, ma reward $+10$ sul successo e $-0.1$ per ogni slot di attesa. *Risultato:* **Tragedia dei Beni Comuni**. Tutti i nodi scelgono sempre $CW=16$ per non pagare l'attesa, facendo esplodere le collisioni al **$46.56\%$**.
-* **V3 (Channel History State):** Lo stato diventa 6D aggiungendo una finestra mobile degli **ultimi 5 slot del canale** ($H_5$) più le collisioni consecutive. I nodi ora "vedono" quanto è trafficato il canale, ma avendo ancora un reward egoistico ($+5$ successo, $-2$ collisione) continuano a competere troppo ($31.65\%$ collisioni).
+* **V1 (Conservative RL):** Stato 2D `[canale_occupato, collisioni_consecutive]`. Reward: $+1$ successo, $-1$ collisione. *Risultato:* i nodi diventano iper-prudenti e scelgono quasi sempre $CW=128$. Le collisioni crollano al $6.70\%$, ma i pacchetti inviati si dimezzano ($5,918$).
+* **V2 (Aggressive Reward Shaping):** Stesso stato 2D, ma reward $+10$ sul successo e $-0.1$ per ogni slot di attesa. *Risultato:* **Tragedia dei Beni Comuni**. Tutti i nodi scelgono sempre $CW=16$ per non pagare l'attesa, facendo esplodere le collisioni al **$46.64\%$**.
+* **V3 (Channel History State):** Lo stato diventa 6D aggiungendo una finestra mobile degli **ultimi 5 slot del canale** ($H_5$) più le collisioni consecutive. I nodi ora "vedono" quanto è trafficato il canale, ma avendo ancora un reward egoistico ($+5$ successo, $-2$ collisione) si sincronizzano dopo gli slot liberi ($31.77\%$ collisioni).
 * **V4 (Cooperative MARL & Real CSMA Physics — La Soluzione Ottimale):** Combina lo stato 6D con storico del canale ($H_5$) e una **ricompensa cooperativa (*Social Welfare*)**:
   * $+5.0$ al nodo che trasmette con successo;
   * **$+2.0$ ai nodi in attesa che hanno ceduto il passo senza interferire** durante una trasmissione riuscita;
   * $-2.0$ ai nodi che collidono;
+  * $0.0$ ai nodi in attesa durante una collisione;
   * $-0.05$ se il canale resta completamente vuoto.
-  
-  Premiando la "cortesia" (*polite deferral*), i nodi imparano spontaneamente a turnarsi senza scambiarsi alcun messaggio di coordinamento.
+
+### Come giustificare all'orale le Learning Curves (`V1`–`V4`) e i Reward di V4
+* **Perché nelle curve (`learning_curves_v*.png`) ci sono oscillazioni ogni episodio?** Ogni episodio dura `1.000` virtual slot ($\approx 180\text{--}230$ pacchetti) con backoff casuali e 10 agenti che esplorano contemporaneamente ($\epsilon$-greedy); il vero trend va letto sulla linea scura della media mobile `MA(15)`.
+* **V1:** la media mobile del throughput scende da $\approx 195$ a $\approx 170$ pacchetti/episodio perché gli agenti imparano a rifugiarsi su $CW=128$.
+* **V2:** throughput e collisioni salgono insieme fino al $34\%$ in training (e $46.64\%$ a $\epsilon=0$) perché tutti scelgono $CW=16$.
+* **V3:** mostra picchi ciclici di collisione ($25\text{--}33\%$) perché gli agenti riconoscono lo slot libero dopo una trasmissione e si sincronizzano (*herd effect*).
+* **V4 (punto chiave per la professoressa):** il throughput `MA(15)` cresce regolarmente da $\approx 188$ a $\approx 225$ pacchetti/episodio. Le collisioni in training restano intorno al $\approx 28\%$ **solo perché resta attiva l'esplorazione casuale $\epsilon_{\min} = 0.05$** (su 10 nodi, a ogni slot c'è il $1 - 0.95^{10} \approx 40\%$ di probabilità che almeno un nodo esplori a caso); quando in valutazione spegniamo $\epsilon = 0$, le collisioni scendono subito al **$19.95\% \pm 0.40\%$**.
+* **Perché i pesi $+5.0 / +2.0 / -2.0 / -0.05$?** Trasmettere da soli ($+5.0$) resta più conveniente che aspettare ($+2.0$), ma aspettare quando un altro trasmette con successo dà un premio positivo ($+2.0$) invece che zero o negativo: questo elimina il dilemma del prigioniero senza paralizzare la rete, mentre il $-0.05$ sugli slot vuoti evita che tutti scelgano $CW=128$.
 
 ---
 
@@ -98,59 +105,60 @@ A differenza dei Bandit, gli agenti **DQN** utilizzano una rete neurale che osse
 
 ```text
 CSMA-CA-Project/
-├── main.py                      # Punto d'ingresso unico (Menu interattivo + CLI)
+├── main.py                        # Punto d'ingresso unico (Menu interattivo + CLI)
 ├── src/csma_rl/
-│   ├── envs/csma_env.py         # Simulatore Gymnasium IEEE 802.11 DCF (fisica MAC/PHY)
+│   ├── envs/csma_env.py           # Simulatore Gymnasium IEEE 802.11 DCF (fisica MAC/PHY)
 │   ├── agents/
-│   │   ├── baseline.py          # Protocollo standard IEEE 802.11 BEB
-│   │   ├── mab_agent.py         # I 4 Multi-Armed Bandit (Greedy, Eps-Greedy, Optimistic, UCB1)
-│   │   └── dqn_agent.py         # Rete neurale DQN, Experience Replay e Parameter Sharing
+│   │   ├── baseline.py            # Protocollo standard IEEE 802.11 BEB
+│   │   ├── mab_agent.py           # I 4 Multi-Armed Bandit (Greedy, Eps-Greedy, Optimistic, UCB1)
+│   │   └── dqn_agent.py           # Rete neurale DQN, Experience Replay e Parameter Sharing
 │   └── utils/
-│       ├── config.py            # Parametri fisici 802.11 (sigma, Ts, Tc, T_payload) e iperparametri
-│       ├── metrics.py           # Risolutore analitico di Bianchi (2000) e Jain's Fairness
-│       └── plotting.py          # Generazione grafici di Pareto e curve di apprendimento
+│       ├── config.py              # Parametri fisici 802.11 (sigma, Ts, Tc, T_payload) e iperparametri
+│       ├── metrics.py             # Risolutore analitico di Bianchi (2000) e Jain's Fairness
+│       └── plotting.py            # Generazione grafici di Pareto e curve di apprendimento
 ├── scripts/
-│   ├── run_baseline.py          # Esecuzione singola della Baseline BEB
-│   ├── train.py                 # Addestramento modelli DQN (V1-V4)
-│   ├── evaluate.py              # Tabella comparativa unificata
-│   ├── plot_pareto.py           # Grafico del Fronte di Pareto
-│   ├── compare_bandits.py       # Benchmark multi-seed dei 4 Multi-Armed Bandit
-│   └── scalability.py           # Stress-test di scalabilità da 5 a 50 nodi
-├── models/                      # Pesi salvati (.pth) delle reti addestrate su N=10
-├── results/                     # Grafici PNG ad alta risoluzione e metriche JSON
-└── tests/                       # 16 test unitari automatici (fisica, agenti, formule Bianchi)
+│   ├── run_baseline.py            # Esecuzione singola della Baseline BEB
+│   ├── train.py                   # Addestramento modelli DQN (V1-V4)
+│   ├── evaluate.py                # Tabella comparativa su singolo seed
+│   ├── plot_pareto.py             # Grafico del Fronte di Pareto
+│   ├── plot_head_to_head.py       # Benchmark statistico su 5 seed + grafico BEB vs. V4
+│   ├── compare_bandits.py         # Benchmark multi-seed dei 4 Multi-Armed Bandit
+│   └── scalability.py             # Stress-test di scalabilità da 5 a 50 nodi (50.000 slot)
+├── models/                        # Pesi salvati (.pth) e metadati (.json) addestrati su N=10
+├── results/                       # Grafici PNG ad alta risoluzione e metriche JSON
+└── tests/                         # 16 test unitari automatici (fisica, agenti, formule Bianchi)
 ```
 
 ---
 
 ## 5. Risultati Principali e Cosa Dimostrano
 
-### Scoperta 1: Perché V4 batte il BEB standard ($N = 10$ nodi)
-Sulla rete standard a 10 nodi:
-* **Baseline BEB:** $25.33\%$ collisioni, Throughput Normalizzato **$S = 0.4784$**, ritardo $41.80$ slot.
-* **DQN V4 (Cooperativo):** **$20.37\%$ collisioni**, Throughput Normalizzato **$S = 0.5009$**, ritardo **$39.93$ slot**, Fairness **$0.9984$**.
+### Scoperta 1: Confronto Statistico su 5 Seed ($N = 10$ nodi, 50.000 slot)
+Valutando tutti i modelli su **5 seed indipendenti** (`[42, 100, 2026, 777, 999]`):
+* **Baseline BEB:** $24.99\% \pm 0.30\%$ collisioni, Throughput Normalizzato **$S = 0.4809 \pm 0.0021$**, ritardo $41.59 \pm 0.18$ slot.
+* **DQN V4 (Cooperativo):** **$19.95\% \pm 0.40\%$ collisioni** (**$-20.1\%$ relativo**), Throughput Normalizzato **$S = 0.5031 \pm 0.0022$** (**$+4.6\%$**), ritardo **$39.76 \pm 0.17$ slot** (**$-4.4\%$**), Fairness **$0.9982 \pm 0.0008$**.
 
-V4 supera persino il limite teorico analitico del BEB ($S = 0.4969$) perché riduce gli sprechi di tempo dovuti alle collisioni ($T_c = 26\,\sigma$) senza lasciare il canale inutilmente vuoto.
+V4 supera il limite teorico analitico del BEB ($S = 0.4969$) con deviazioni standard minime, dimostrando che il miglioramento è statisticamente robusto.
 
 ### Scoperta 2: Il confronto tra i 4 Multi-Armed Bandit (*Stateless*)
 Testando i 4 Bandit su 5 seed indipendenti a $N = 10$ nodi emerge chiaramente il ruolo dell'esplorazione in ambienti multi-agente non stazionari:
 * **Pure Greedy:** Fairness crolla a **$0.7752$** per effetto della cattura del canale.
 * **Optimistic Initial Values:** Converge sulle finestre piccole ($48.5\%$ su $CW=16$), causando **$28.42\%$** di collisioni.
 * **$\epsilon$-Greedy ($\epsilon=0.10$):** Ristabilisce l'equità ($0.9736$) e batte il BEB ($S = 0.4950$).
-* **Discounted UCB1:** Distribuisce le scelte su tutte e 4 le finestre ($32.2\% / 27.6\% / 23.0\% / 17.2\%$) e raggiunge **$S = 0.5134$** a densità fissa $N=10$.
+* **Discounted UCB1:** Distribuisce le scelte su tutte e 4 le finestre ($32.2\% / 27.6\% / 23.0\% / 17.2\%$) e raggiunge **$S = 0.5134 \pm 0.0020$** a densità fissa $N=10$.
 
-### Scoperta 3: Il Trionfo della Generalizzazione *Zero-Shot* fino a 50 nodi
-Il risultato più importante emerge quando prendiamo il modello **DQN V4 addestrato solo su 10 nodi** e lo testiamo senza alcun riaddestramento su reti da **5, 10, 20, 30 e 50 stazioni**:
+### Scoperta 3: Il Trionfo della Generalizzazione *Zero-Shot* fino a 50 nodi (50.000 slot)
+Prendendo il modello **DQN V4 addestrato solo su 10 nodi** e testandolo senza alcun riaddestramento su reti da **5, 10, 20, 30 e 50 stazioni**:
 
 | Stazioni ($N$) | Baseline BEB ($S$ / Coll. %) | Bandit UCB1 ($S$ / Coll. %) | **DQN V4 Zero-Shot ($S$ / Coll. %)** |
 | :---: | :---: | :---: | :---: |
-| **5** | $0.5216$ / $15.72\%$ | $0.5251$ / $13.24\%$ | **$0.5307$ / $12.48\%$** |
-| **10** | $0.4779$ / $25.42\%$ | $0.4752$ / $26.31\%$ | **$0.5031$ / $20.00\%$** |
-| **20** | $0.4233$ / $35.90\%$ | $0.3346$ / $50.95\%$ | **$0.4517$ / $30.47\%$** |
-| **30** | $0.3809$ / $43.25\%$ | $0.2134$ / $69.76\%$ | **$0.4205$ / $36.38\%$** |
-| **50** | $0.3199$ / $53.30\%$ | $0.0785$ / $89.22\%$ | **$0.3545$ / $47.65\%$** |
+| **5** | $0.5185$ / $16.14\%$ | $0.5183$ / $6.63\%$ | **$0.5303$ / $12.54\%$** |
+| **10** | $0.4784$ / $25.33\%$ | $0.5152$ / $16.37\%$ | **$0.5009$ / $20.37\%$** |
+| **20** | $0.4228$ / $35.96\%$ | $0.4343$ / $33.93\%$ | **$0.4507$ / $30.64\%$** |
+| **30** | $0.3825$ / $43.00\%$ | $0.3569$ / $47.34\%$ | **$0.4193$ / $36.56\%$** |
+| **50** | $0.3187$ / $53.49\%$ | $0.2374$ / $66.13\%$ | **$0.3593$ / $46.88\%$** |
 
-* **Perché i Bandit crollano a $N=50$ ($89.22\%$ collisioni, $S=0.0785$)?** Perché sono *stateless*: non vedono lo stato istantaneo del canale e continuano a esplorare finestre piccole anche quando la rete è satura.
+* **Perché i Bandit calano a $N=30$ e $N=50$ ($66.13\%$ collisioni, $S=0.2374$)?** Perché sono *stateless*: non vedono lo stato istantaneo del canale e continuano a esplorare finestre piccole anche quando la rete è satura.
 * **Perché DQN V4 scala senza conoscere $N$?** Perché l'input della rete neurale non contiene il numero di nodi $N$, ma lo **storico locale degli ultimi 5 slot del canale ($H_5$)**. Quando la rete passa a 50 nodi, il canale risulta quasi sempre occupato (`[1, 1, 1, 1, 1]`): la rete neurale riconosce questo segnale fisico di congestione (già visto durante il training su $N=10$) e allarga automaticamente la Contention Window.
 
 ---
@@ -163,6 +171,9 @@ python main.py
 
 # Esegue tutta la pipeline sperimentale dall'inizio alla fine
 python main.py --all
+
+# Benchmark statistico su 5 seed per tutti i modelli + grafico BEB vs. V4
+python main.py --head-to-head
 
 # Confronto multi-seed tra i 4 Multi-Armed Bandit
 python main.py --bandits

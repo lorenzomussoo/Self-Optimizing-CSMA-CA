@@ -9,34 +9,34 @@
       "collision_rate_pct": 11.044720301361277
     },
     "Baseline (BEB Standard)": {
-      "throughput": 6409.0,
-      "collisions": 1195.0,
-      "collision_rate_pct": 15.715412940555535,
-      "jain_fairness": 0.9987032386089344,
-      "channel_efficiency": 0.21363333333333334,
-      "normalized_throughput": 0.5216166943386399,
-      "avg_delay_slots": 38.342331096894995,
-      "total_steps": 30000.0
+      "throughput": 10506.0,
+      "collisions": 2022.0,
+      "collision_rate_pct": 16.13984674329373,
+      "jain_fairness": 0.9985616866039378,
+      "channel_efficiency": 0.21012,
+      "normalized_throughput": 0.5185280240064755,
+      "avg_delay_slots": 38.57072149248049,
+      "total_steps": 50000.0
     },
     "Bandit (Adaptive UCB1)": {
-      "throughput": 5688.0,
-      "collisions": 868.0,
-      "collision_rate_pct": 13.239780353872293,
-      "jain_fairness": 0.9989762401000417,
-      "channel_efficiency": 0.1896,
-      "normalized_throughput": 0.5250816978380075,
-      "avg_delay_slots": 38.08931082981716,
-      "total_steps": 30000.0
+      "throughput": 6397.0,
+      "collisions": 454.0,
+      "collision_rate_pct": 6.626769814624635,
+      "jain_fairness": 0.9985489399680219,
+      "channel_efficiency": 0.12794,
+      "normalized_throughput": 0.518263166209598,
+      "avg_delay_slots": 38.590433015476,
+      "total_steps": 50000.0
     },
     "V4 Zero-Shot (Trained N=10)": {
-      "throughput": 5855.0,
-      "collisions": 835.0,
-      "collision_rate_pct": 12.481315396111736,
-      "jain_fairness": 0.999057801255517,
-      "channel_efficiency": 0.19516666666666665,
-      "normalized_throughput": 0.5306566366066978,
-      "avg_delay_slots": 37.68915456874466,
-      "total_steps": 30000.0
+      "throughput": 9746.0,
+      "collisions": 1397.0,
+      "collision_rate_pct": 12.537018756168667,
+      "jain_fairness": 0.9990538574656267,
+      "channel_efficiency": 0.19492,
+      "normalized_throughput": 0.5303094197122095,
+      "avg_delay_slots": 37.713831315411454,
+      "total_steps": 50000.0
     }
   },
   "10": {
@@ -49,34 +49,34 @@
       "collision_rate_pct": 11.639847548495164
     },
     "Baseline (BEB Standard)": {
-      "throughput": 6938.0,
-      "collisions": 2365.0,
-      "collision_rate_pct": 25.421906911746163,
-      "jain_fairness": 0.9966335144571957,
-      "channel_efficiency": 0.23126666666666668,
-      "normalized_throughput": 0.4779438357438337,
-      "avg_delay_slots": 41.845921014701645,
-      "total_steps": 30000.0
+      "throughput": 11570.0,
+      "collisions": 3925.0,
+      "collision_rate_pct": 25.3307518554356,
+      "jain_fairness": 0.9979051170546223,
+      "channel_efficiency": 0.2314,
+      "normalized_throughput": 0.4784402104806112,
+      "avg_delay_slots": 41.802506482281764,
+      "total_steps": 50000.0
     },
     "Bandit (Adaptive UCB1)": {
-      "throughput": 7207.0,
-      "collisions": 2573.0,
-      "collision_rate_pct": 26.308793456030028,
-      "jain_fairness": 0.996009488206378,
-      "channel_efficiency": 0.24023333333333333,
-      "normalized_throughput": 0.4751951682666948,
-      "avg_delay_slots": 42.08797002913834,
-      "total_steps": 30000.0
+      "throughput": 10154.0,
+      "collisions": 1987.0,
+      "collision_rate_pct": 16.366032452020725,
+      "jain_fairness": 0.9979802614168796,
+      "channel_efficiency": 0.20308,
+      "normalized_throughput": 0.5152470816281483,
+      "avg_delay_slots": 38.81632854047666,
+      "total_steps": 50000.0
     },
     "V4 Zero-Shot (Trained N=10)": {
-      "throughput": 6662.0,
-      "collisions": 1665.0,
-      "collision_rate_pct": 19.99519634922301,
-      "jain_fairness": 0.9958620188275271,
-      "channel_efficiency": 0.22206666666666666,
-      "normalized_throughput": 0.5031285046993652,
-      "avg_delay_slots": 39.75127589312519,
-      "total_steps": 30000.0
+      "throughput": 11033.0,
+      "collisions": 2823.0,
+      "collision_rate_pct": 20.37384526558744,
+      "jain_fairness": 0.9984196082390904,
+      "channel_efficiency": 0.22066,
+      "normalized_throughput": 0.500894373166989,
+      "avg_delay_slots": 39.92857790265567,
+      "total_steps": 50000.0
     }
   },
   "20": {
@@ -89,34 +89,34 @@
       "collision_rate_pct": 11.921759241150564
     },
     "Baseline (BEB Standard)": {
-      "throughput": 7066.0,
-      "collisions": 3957.0,
-      "collision_rate_pct": 35.89766851129131,
-      "jain_fairness": 0.9916848272985481,
-      "channel_efficiency": 0.23553333333333334,
-      "normalized_throughput": 0.4233178268566585,
-      "avg_delay_slots": 47.24582507783753,
-      "total_steps": 30000.0
+      "throughput": 11717.0,
+      "collisions": 6579.0,
+      "collision_rate_pct": 35.95867949278334,
+      "jain_fairness": 0.9939614966869178,
+      "channel_efficiency": 0.23434,
+      "normalized_throughput": 0.4227918624203454,
+      "avg_delay_slots": 47.30460015362294,
+      "total_steps": 50000.0
     },
     "Bandit (Adaptive UCB1)": {
-      "throughput": 6235.0,
-      "collisions": 6476.0,
-      "collision_rate_pct": 50.94799779717953,
-      "jain_fairness": 0.9946323425189497,
-      "channel_efficiency": 0.20783333333333334,
-      "normalized_throughput": 0.3345719920046148,
-      "avg_delay_slots": 59.77786688051323,
-      "total_steps": 30000.0
+      "throughput": 11882.0,
+      "collisions": 6103.0,
+      "collision_rate_pct": 33.93383375034563,
+      "jain_fairness": 0.9961433591488855,
+      "channel_efficiency": 0.23764,
+      "normalized_throughput": 0.43432093034306674,
+      "avg_delay_slots": 46.04889749200471,
+      "total_steps": 50000.0
     },
     "V4 Zero-Shot (Trained N=10)": {
-      "throughput": 6944.0,
-      "collisions": 3043.0,
-      "collision_rate_pct": 30.469610493638683,
-      "jain_fairness": 0.9961363595046581,
-      "channel_efficiency": 0.23146666666666665,
-      "normalized_throughput": 0.4517142569059785,
-      "avg_delay_slots": 44.27577764976959,
-      "total_steps": 30000.0
+      "throughput": 11542.0,
+      "collisions": 5098.0,
+      "collision_rate_pct": 30.637019230767386,
+      "jain_fairness": 0.9983920237615594,
+      "channel_efficiency": 0.23084,
+      "normalized_throughput": 0.45071148529388794,
+      "avg_delay_slots": 44.37428521919944,
+      "total_steps": 50000.0
     }
   },
   "30": {
@@ -129,34 +129,34 @@
       "collision_rate_pct": 11.99529196809246
     },
     "Baseline (BEB Standard)": {
-      "throughput": 6740.0,
-      "collisions": 5137.0,
-      "collision_rate_pct": 43.25166287782746,
-      "jain_fairness": 0.988324406832613,
-      "channel_efficiency": 0.22466666666666665,
-      "normalized_throughput": 0.38091470392924254,
-      "avg_delay_slots": 52.50519287833828,
-      "total_steps": 30000.0
+      "throughput": 11280.0,
+      "collisions": 8508.0,
+      "collision_rate_pct": 42.99575500302997,
+      "jain_fairness": 0.9922835801829649,
+      "channel_efficiency": 0.2256,
+      "normalized_throughput": 0.3824895730900953,
+      "avg_delay_slots": 52.28900709219858,
+      "total_steps": 50000.0
     },
     "Bandit (Adaptive UCB1)": {
-      "throughput": 4238.0,
-      "collisions": 9775.0,
-      "collision_rate_pct": 69.7566545350696,
-      "jain_fairness": 0.9919248284904174,
-      "channel_efficiency": 0.14126666666666668,
-      "normalized_throughput": 0.21335239643875684,
-      "avg_delay_slots": 93.74162340726758,
-      "total_steps": 30000.0
+      "throughput": 10943.0,
+      "collisions": 9836.0,
+      "collision_rate_pct": 47.336252947685296,
+      "jain_fairness": 0.9957160989802057,
+      "channel_efficiency": 0.21886,
+      "normalized_throughput": 0.3568871922732602,
+      "avg_delay_slots": 56.040116969752354,
+      "total_steps": 50000.0
     },
     "V4 Zero-Shot (Trained N=10)": {
-      "throughput": 7028.0,
-      "collisions": 4018.0,
-      "collision_rate_pct": 36.375158428387074,
-      "jain_fairness": 0.9966320215820516,
-      "channel_efficiency": 0.23426666666666668,
-      "normalized_throughput": 0.42050846342090936,
-      "avg_delay_slots": 47.56146841206602,
-      "total_steps": 30000.0
+      "throughput": 11659.0,
+      "collisions": 6718.0,
+      "collision_rate_pct": 36.556565271805155,
+      "jain_fairness": 0.9974304178666559,
+      "channel_efficiency": 0.23318,
+      "normalized_throughput": 0.4193424822096856,
+      "avg_delay_slots": 47.693713011407496,
+      "total_steps": 50000.0
     }
   },
   "50": {
@@ -169,34 +169,34 @@
       "collision_rate_pct": 12.100266227110668
     },
     "Baseline (BEB Standard)": {
-      "throughput": 6018.0,
-      "collisions": 6869.0,
-      "collision_rate_pct": 53.30177698455394,
-      "jain_fairness": 0.9821189563859126,
-      "channel_efficiency": 0.2006,
-      "normalized_throughput": 0.3198962383753226,
-      "avg_delay_slots": 62.520272515785976,
-      "total_steps": 30000.0
+      "throughput": 9979.0,
+      "collisions": 11476.0,
+      "collision_rate_pct": 53.488697273360366,
+      "jain_fairness": 0.9896414180689754,
+      "channel_efficiency": 0.19958,
+      "normalized_throughput": 0.3186697557525176,
+      "avg_delay_slots": 62.76089788555968,
+      "total_steps": 50000.0
     },
     "Bandit (Adaptive UCB1)": {
-      "throughput": 1592.0,
-      "collisions": 13170.0,
-      "collision_rate_pct": 89.21555344803622,
-      "jain_fairness": 0.958100782519941,
-      "channel_efficiency": 0.053066666666666665,
-      "normalized_throughput": 0.07853622680788717,
-      "avg_delay_slots": 254.65954773869348,
-      "total_steps": 30000.0
+      "throughput": 7777.0,
+      "collisions": 15185.0,
+      "collision_rate_pct": 66.13099904189242,
+      "jain_fairness": 0.9890028738803927,
+      "channel_efficiency": 0.15554,
+      "normalized_throughput": 0.23740838087911617,
+      "avg_delay_slots": 84.24302430243024,
+      "total_steps": 50000.0
     },
     "V4 Zero-Shot (Trained N=10)": {
-      "throughput": 6439.0,
-      "collisions": 5860.0,
-      "collision_rate_pct": 47.646150093499664,
-      "jain_fairness": 0.9943131600310328,
-      "channel_efficiency": 0.21463333333333334,
-      "normalized_throughput": 0.3545402237143856,
-      "avg_delay_slots": 56.411088678366205,
-      "total_steps": 30000.0
+      "throughput": 10873.0,
+      "collisions": 9597.0,
+      "collision_rate_pct": 46.883243771370445,
+      "jain_fairness": 0.9969235990975398,
+      "channel_efficiency": 0.21746,
+      "normalized_throughput": 0.35929429880940184,
+      "avg_delay_slots": 55.66467396302768,
+      "total_steps": 50000.0
     }
   }
 }

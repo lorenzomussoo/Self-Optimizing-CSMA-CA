@@ -1,0 +1,108 @@
+{
+  "num_nodes": 10,
+  "eval_steps": 50000,
+  "seeds": [
+    42,
+    100,
+    2026,
+    777,
+    999
+  ],
+  "bianchi_beb": {
+    "normalized_throughput": 0.49686317731040275,
+    "event_collision_rate_pct": 24.960274436756592,
+    "station_collision_prob_pct": 41.9711704193804,
+    "attempt_prob": 0.0586780165541181
+  },
+  "bianchi_optimal": {
+    "max_normalized_throughput": 0.5390682232583774,
+    "optimal_collision_rate_pct": 11.639847548495164,
+    "optimal_tau": 0.026482862057241145
+  },
+  "models": {
+    "Baseline (BEB Standard)": {
+      "tx_mean": 11733.0,
+      "tx_std": 136.68064969116878,
+      "collisions_mean": 3907.8,
+      "collisions_std": 28.322429274340152,
+      "coll_pct_mean": 24.986608199119843,
+      "coll_pct_std": 0.2974961058963598,
+      "norm_s_mean": 0.4808940404090821,
+      "norm_s_std": 0.002060711906680625,
+      "delay_mean": 41.58996764754973,
+      "delay_std": 0.17837691155919175,
+      "fairness_mean": 0.998298453485549,
+      "fairness_std": 0.0004896418431196545
+    },
+    "Bandit (Adaptive UCB1)": {
+      "tx_mean": 10200.4,
+      "tx_std": 99.70075225393236,
+      "collisions_mean": 2061.4,
+      "collisions_std": 46.48268494826864,
+      "coll_pct_mean": 16.811594141258087,
+      "coll_pct_std": 0.3518946307398537,
+      "norm_s_mean": 0.5134204981339655,
+      "norm_s_std": 0.0020313537296928878,
+      "delay_mean": 38.955033673843374,
+      "delay_std": 0.15398324535691582,
+      "fairness_mean": 0.9970447638670328,
+      "fairness_std": 0.0006156747876137359
+    },
+    "V1 (Conservative RL)": {
+      "tx_mean": 5918.2,
+      "tx_std": 52.403816654896424,
+      "collisions_mean": 425.2,
+      "collisions_std": 12.188519188154071,
+      "coll_pct_mean": 6.703309658950649,
+      "coll_pct_std": 0.19406975253456518,
+      "norm_s_mean": 0.5096161648656222,
+      "norm_s_std": 0.0014270044438984802,
+      "delay_mean": 39.24553109835232,
+      "delay_std": 0.11005358708234139,
+      "fairness_mean": 0.9992626324736749,
+      "fairness_std": 0.000460439821408129
+    },
+    "V2 (Aggressive RL)": {
+      "tx_mean": 11114.8,
+      "tx_std": 52.776509926292015,
+      "collisions_mean": 9716.2,
+      "collisions_std": 40.71068655770865,
+      "coll_pct_mean": 46.643103902329344,
+      "coll_pct_std": 0.20715572306144633,
+      "norm_s_mean": 0.36131817437456853,
+      "norm_s_std": 0.001319504955328924,
+      "delay_mean": 55.35361473137054,
+      "delay_std": 0.20236509780074854,
+      "fairness_mean": 0.9992271791544803,
+      "fairness_std": 0.00017338532267244293
+    },
+    "V3 (RL + History)": {
+      "tx_mean": 12011.8,
+      "tx_std": 68.61311827923288,
+      "collisions_mean": 5593.8,
+      "collisions_std": 94.87128121829072,
+      "coll_pct_mean": 31.77200754531383,
+      "coll_pct_std": 0.4777278548784776,
+      "norm_s_mean": 0.44638248511665896,
+      "norm_s_std": 0.0027750225000246188,
+      "delay_mean": 44.80635120042098,
+      "delay_std": 0.2776236827599722,
+      "fairness_mean": 0.9997121807114272,
+      "fairness_std": 8.977942743152719e-05
+    },
+    "V4 (Cooperative MARL & Real CSMA)": {
+      "tx_mean": 11055.0,
+      "tx_std": 32.77193921634788,
+      "collisions_mean": 2756.0,
+      "collisions_std": 62.41153739494005,
+      "coll_pct_mean": 19.95415341321937,
+      "coll_pct_std": 0.4049546912772008,
+      "norm_s_mean": 0.5030807215106035,
+      "norm_s_std": 0.0021537531636061143,
+      "delay_mean": 39.75577803743638,
+      "delay_std": 0.1697041964691524,
+      "fairness_mean": 0.9981733211085644,
+      "fairness_std": 0.0007544559604653519
+    }
+  }
+}
