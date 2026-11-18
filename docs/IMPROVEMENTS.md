@@ -49,9 +49,13 @@ This document outlines architectural, algorithmic, and networking enhancements d
     - **Bursty / Markov-Modulated Poisson Process (MMPP):** Alternating ON/OFF periods to simulate video streaming or HTTP transactions.
   - Track **packet latency**, **jitter**, and **queue drop rates** alongside throughput.
 
-### 2.2 Dynamic Station Populations (Churn & Node Mobility)
-* **Current Limitation:** The simulation evaluates a static network of $N=10$ continuous nodes.
-* **Proposed Enhancement:** Introduce Poisson-distributed node join and leave events where active nodes $N(t)$ fluctuate between $2$ and $50$. Test zero-shot generalization of trained policies across varying network densities without retraining.
+### 2.2 Dynamic Station Populations (Online Churn & Runtime Mobility)
+* **Current State:** Scalability across static populations ($N \in \{5, 10, 20, 30, 50\}$) is now fully implemented in `scripts/scalability.py` via Zero-Shot Transfer and per-density Retraining.
+* **Proposed Enhancement:** Transition to **dynamic online churn** within the same episode:
+  - Introduce stochastic Poisson-distributed station arrival and departure events:
+    $$N(t) \sim \text{Poisson}(\lambda_{arrival}) - \text{Poisson}(\mu_{departure})$$
+  - Active nodes $N(t)$ fluctuate unpredictably during an ongoing transmission episode (e.g. oscillating between 4 and 45 nodes).
+  - Benchmark the convergence speed and transient throughput dips of V4 and Bandit policies under sudden traffic surges without episode resets.
 
 ### 2.3 Spatial Topology, Hidden & Exposed Terminals
 * **Current Limitation:** All nodes belong to a single collision domain (everyone can hear everyone).
@@ -100,9 +104,10 @@ This document outlines architectural, algorithmic, and networking enhancements d
 | :--- | :--- | :--- |
 | **Stateless Baselines** | Decentralized D-UCB1 Multi-Armed Bandit implemented | Contextual Bandits (LinUCB / Neural Bandits) |
 | **Analytical Validation** | Exact Bianchi (2000) 2D Markov model solver | Non-saturated Bianchi-Tinnirello queueing model |
+| **Scalability Stress-Test** | Implemented (`scripts/scalability.py` for $N \in [5, 50]$) | Online runtime Poisson churn and mobile spatial nodes |
 | **Gymnasium Registration** | Manual class instantiation | `gym.make("CSMA-v4", num_nodes=10)` via `gym.register` |
 | **Vectorized Simulation** | Single-threaded sequential stepping | `gymnasium.vector.AsyncVectorEnv` with multi-core parallel simulation |
-| **Experiment Tracking** | Matplotlib static PNGs | Real-time **Weights & Biases (W&B)** and **TensorBoard** dashboards |
+| **Experiment Tracking** | Matplotlib publication PNGs (Pareto & Scalability) | Real-time **Weights & Biases (W&B)** and **TensorBoard** dashboards |
 | **Testing & CI/CD** | Automated unit tests (`test_metrics`, `test_envs`, `test_agents`) | Automated GitHub Actions CI running `pytest`, `ruff`, and `mypy` |
 | **Sim-to-Real Transfer** | Python discrete-event sim | Direct integration with **ns-3 (Network Simulator 3)** via `ns3-gym` |
 
@@ -117,7 +122,7 @@ This document outlines architectural, algorithmic, and networking enhancements d
 
 2. **Medium-Term (Research Value):**
    - Replace IDQN with MAPPO (Centralized Critic / Decentralized Actor).
-   - Evaluate dynamic station populations ($N \in [5, 50]$) to demonstrate scalability.
+   - Implement online runtime station churn (fluctuating node counts mid-episode).
    - Implement distance-dependent path loss and the hidden terminal topology.
 
 3. **Long-Term (Master Thesis / Paper Publication):**

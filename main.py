@@ -7,6 +7,7 @@ This single script provides an all-in-one controller to:
 - Run individual methods (0: Baseline BEB, B: Bandit UCB1, 1: V1, 2: V2, 3: V3, 4: V4)
 - Run the full experimental pipeline in sequence (0 -> B -> 1 -> 2 -> 3 -> 4 -> Evaluation -> Pareto Plot)
 - Evaluate trained models in a comparative table with analytical Bianchi bounds
+- Run scalability and generalization stress-tests across station densities (5 to 50 nodes)
 - Generate Pareto multi-objective trade-off plots
 - Run automated unit tests
 """
@@ -29,6 +30,7 @@ from scripts.run_baseline import run_baseline
 from scripts.train import train_csma_agent
 from scripts.evaluate import evaluate_all, evaluate_single_agent, print_table
 from scripts.plot_pareto import generate_pareto_plots
+from scripts.scalability import run_scalability_benchmark
 
 
 BANNER = r"""
@@ -129,12 +131,13 @@ def interactive_menu(nodes: int = 10, episodes: int = 300, steps: int = 1000, ev
   [4] Train & Evaluate Method 4 (Cooperative MARL & Real CSMA Physics — Breakthrough)
   [A] Run All in Sequence (Baseline -> Bandit -> V1 -> V2 -> V3 -> V4 -> Evaluation Table -> Pareto Plot)
   [E] Multi-Model Evaluation Table (Compare Checkpoints vs Baseline & Bianchi Theory)
+  [S] Run Scalability Stress-Test (5 to 50 Contending Stations)
   [P] Generate Pareto Frontier Analysis Plot
   [T] Run Automated Unit Tests (pytest / unittest)
   [Q] Exit
 """)
         try:
-            choice = input("Enter choice [0/B/1/2/3/4/A/E/P/T/Q]: ").strip().upper()
+            choice = input("Enter choice [0/B/1/2/3/4/A/E/S/P/T/Q]: ").strip().upper()
         except (KeyboardInterrupt, EOFError):
             print("\nExiting.")
             break
@@ -145,6 +148,8 @@ def interactive_menu(nodes: int = 10, episodes: int = 300, steps: int = 1000, ev
             run_all_in_order(nodes=nodes, episodes=episodes, steps=steps, eval_steps=eval_steps, seed=seed)
         elif choice == "E":
             evaluate_all(eval_steps=eval_steps, num_nodes=nodes, seed=seed)
+        elif choice == "S":
+            run_scalability_benchmark(node_counts=[5, 10, 20, 30, 50], eval_steps=30000, retrain_each_n=False, seed=seed)
         elif choice == "P":
             generate_pareto_plots(num_nodes=nodes, save_path="results/pareto_front_v4.png")
         elif choice == "T":
@@ -168,6 +173,8 @@ def parse_args():
   python main.py --run b          # Evaluates Adaptive UCB1 Bandit baseline
   python main.py --run 0          # Runs standard BEB baseline
   python main.py --all            # Runs full pipeline sequentially (0 -> B -> 1 -> 2 -> 3 -> 4 -> Plot)
+  python main.py --scalability    # Runs scalability stress-test across N=[5, 10, 20, 30, 50]
+  python main.py --scalability --retrain  # Scalability with dedicated retraining for each N
   python main.py --evaluate       # Prints comparative evaluation table for all models
   python main.py --plot           # Generates Pareto trade-off curve figure
   python main.py --test           # Runs test suite
@@ -184,6 +191,23 @@ def parse_args():
         "--all",
         action="store_true",
         help="Execute all methods in order (Baseline -> Bandit -> V1 -> V2 -> V3 -> V4 -> Evaluation -> Plot)",
+    )
+    parser.add_argument(
+        "--scalability",
+        action="store_true",
+        help="Run scalability stress-test across varying station densities N (5 to 50 nodes)",
+    )
+    parser.add_argument(
+        "--retrain",
+        action="store_true",
+        help="In scalability test: also retrain V4 models dedicated for each density N",
+    )
+    parser.add_argument(
+        "--nodes-list",
+        type=int,
+        nargs="+",
+        default=[5, 10, 20, 30, 50],
+        help="List of station counts to test in scalability benchmark (default: 5 10 20 30 50)",
     )
     parser.add_argument(
         "--evaluate",
@@ -214,6 +238,14 @@ def main():
 
     if args.all:
         run_all_in_order(nodes=args.nodes, episodes=args.episodes, steps=args.steps, eval_steps=args.eval_steps, seed=args.seed)
+    elif args.scalability:
+        run_scalability_benchmark(
+            node_counts=args.nodes_list,
+            eval_steps=30000,
+            retrain_each_n=args.retrain,
+            episodes=args.episodes,
+            seed=args.seed,
+        )
     elif args.run is not None:
         execute_method(args.run, nodes=args.nodes, episodes=args.episodes, steps=args.steps, eval_steps=args.eval_steps, seed=args.seed)
     elif args.evaluate:

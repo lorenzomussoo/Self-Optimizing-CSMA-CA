@@ -26,6 +26,7 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
    * **V3 (History-Augmented RL):** Expanded state space, constrained by selfish incentives.
    * **V4 (Cooperative MARL & Real CSMA Physics):** **The Breakthrough.** Combines realistic carrier sense countdown freezing with cooperative social-welfare reward shaping.
 4. **Analytical Validation (Bianchi, 2000):** Exact 2D Markov chain model predictions and theoretical optimal channel capacity $S^*$.
+5. **Scalability & Generalization Stress-Testing:** Multi-density benchmark evaluating policies across varying station counts $N \in [5, 10, 20, 30, 50]$ under Zero-Shot transfer from $N=10$ and per-density Retraining.
 
 ---
 
@@ -94,18 +95,22 @@ CSMA-CA-Project/
 │   ├── run_baseline.py            # Standalone standard BEB simulation runner
 │   ├── train.py                   # Unified CLI training script (v1, v2, v3, v4)
 │   ├── evaluate.py                # Comparative benchmark evaluator with Bianchi bounds
-│   └── plot_pareto.py             # Script to generate Pareto frontier analysis plots
+│   ├── plot_pareto.py             # Script to generate Pareto frontier analysis plots
+│   └── scalability.py            # Scalability and generalization stress-test across N stations
 │
 ├── models/                        # Pre-trained neural network checkpoints
 │   ├── dqn_csma.pth               # V1 checkpoint
 │   ├── dqn_csma_v2.pth            # V2 checkpoint
 │   ├── dqn_csma_v3.pth            # V3 checkpoint
-│   └── dqn_csma_v4.pth            # V4 checkpoint
+│   ├── dqn_csma_v4.pth            # V4 checkpoint
+│   └── dqn_csma_v4_n*.pth         # Optional per-N retrained checkpoints
 │
 ├── results/                       # Generated publication plots and figures
 │   ├── learning_curves.png        # Training dynamics
 │   ├── pareto_front_analysis.png  # Multi-objective Pareto front
-│   └── pareto_front_v4.png        # Final V4 breakthrough plot
+│   ├── pareto_front_v4.png        # Final V4 breakthrough plot
+│   ├── scalability_analysis.png   # 3-panel scalability curve across N stations
+│   └── scalability_results.json   # Exported scalability benchmark metrics
 │
 ├── docs/                          # Detailed academic documentation
 │   ├── REPORT.md                  # Master report with Bianchi theory, math, & findings
@@ -148,6 +153,7 @@ This displays an interactive terminal menu allowing you to choose any method:
 * `[A]` Run All in Sequence (Full Pipeline)
 * `[E]` Multi-Model Evaluation Table (with Bianchi bounds)
 * `[P]` Generate Pareto Frontier Analysis Plot
+* `[S]` Run Scalability & Generalization Stress-Test (N=5..50)
 * `[T]` Run Automated Unit Tests
 
 #### Option B: Direct CLI Commands
@@ -169,6 +175,15 @@ python main.py --evaluate
 
 # Generate high-resolution Pareto frontier plots
 python main.py --plot
+
+# Run Scalability Benchmark (Zero-Shot across N=[5, 10, 20, 30, 50])
+python main.py --scalability
+
+# Run Scalability Benchmark with dedicated retraining per density N
+python main.py --scalability --retrain
+
+# Or run the scalability benchmark directly via its dedicated script:
+python scripts/scalability.py --nodes 5 10 20 30 50 --retrain
 
 # Run the automated unit test suite
 python main.py --test
@@ -192,6 +207,12 @@ $$S = \frac{\sum T_{\text{payload}}}{T_{\text{total}}}$$
 The framework includes an analytical solver for Bianchi's non-linear 2D Markov chain model:
 $$\tau(p) = \frac{2(1-2p)}{(1-2p)(W+1) + pW(1-(2p)^m)}, \quad p = 1 - (1 - \tau)^{N-1}$$
 The fixed point is solved via bisection, validating empirical baseline results against theoretical predictions ($S \approx 0.3802$ for $N=10$, $W=16$, $m=3$).
+
+### Scalability & Zero-Shot Generalization
+To test whether autonomous MAC policies scale to dense deployments without retraining, the framework evaluates performance across $N \in [5, 10, 20, 30, 50]$ stations:
+1. **Zero-Shot Transfer:** The policy trained strictly on $N=10$ stations is deployed directly onto higher/lower densities. Since state observations rely on local channel history ($H_5$) and collisions rather than node IDs, V4 exhibits robust out-of-distribution generalization.
+2. **Per-Density Retraining:** Stations are retrained specifically for each station density $N$ to discover the theoretical adaptation ceiling under severe contention.
+3. **Publication-Grade 3-Panel Visualizations:** Automatically generates `results/scalability_analysis.png` comparing Throughput $S(N)$, Collision Rate (%), and Access Delay against both empirical BEB and analytical Bianchi bounds.
 
 ---
 
