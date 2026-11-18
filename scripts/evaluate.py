@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comprehensive evaluation script for CSMA/CA baseline and Deep RL models."""
+"""Comprehensive evaluation script for CSMA/CA baseline, Bandit, and Deep RL models."""
 
 import argparse
 import json
@@ -13,7 +13,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.csma_rl.envs import make_env
-from src.csma_rl.agents import StandardCSMAAgent, DQNAgent
+from src.csma_rl.agents import StandardCSMAAgent, DQNAgent, UCBBanditAgent
 from src.csma_rl.utils.metrics import (
     summarize_metrics,
     calculate_bianchi_beb_theoretical,
@@ -25,13 +25,14 @@ from src.csma_rl.utils.config import MODEL_STYLES, set_global_seed
 def evaluate_single_agent(
     version: str,
     weights_path: Optional[str] = None,
+    agent_type: str = "auto",
     num_nodes: int = 10,
     eval_steps: int = 50000,
     history_length: int = 5,
     carrier_sense_freeze: bool = True,
     seed: int = 42,
 ) -> Dict[str, float]:
-    """Runs a simulated evaluation of a given model or baseline on unified 802.11 physics."""
+    """Runs a simulated evaluation on unified IEEE 802.11 DCF MAC/PHY physics."""
     set_global_seed(seed)
     env = make_env(
         version=version,
@@ -41,7 +42,9 @@ def evaluate_single_agent(
         carrier_sense_freeze=carrier_sense_freeze,
     )
 
-    if weights_path is None:
+    if agent_type == "bandit":
+        agent = UCBBanditAgent(num_nodes=num_nodes)
+    elif weights_path is None:
         agent = StandardCSMAAgent(num_nodes=num_nodes)
     else:
         state_dim = (history_length + 1) if version in ("v3", "v4") else 2
@@ -54,6 +57,8 @@ def evaluate_single_agent(
     while not terminated:
         actions = agent.get_actions(obs)
         obs, rewards, terminated, truncated, _ = env.step(actions)
+        if isinstance(agent, UCBBanditAgent):
+            agent.update(rewards)
 
     return summarize_metrics(
         env.successful_transmissions,
@@ -120,7 +125,12 @@ def evaluate_all(
 
     print("Evaluating Baseline (BEB Standard)...")
     results["Baseline (BEB Standard)"] = evaluate_single_agent(
-        version="v4", weights_path=None, num_nodes=num_nodes, eval_steps=eval_steps, carrier_sense_freeze=True, seed=seed
+        version="v4", weights_path=None, num_nodes=num_nodes, eval_steps=eval_steps, seed=seed
+    )
+
+    print("Evaluating Bandit (Adaptive UCB1)...")
+    results["Bandit (Adaptive UCB1)"] = evaluate_single_agent(
+        version="v4", agent_type="bandit", num_nodes=num_nodes, eval_steps=eval_steps, seed=seed
     )
 
     checkpoints = [
@@ -133,22 +143,20 @@ def evaluate_all(
     for label, ver, path in checkpoints:
         if os.path.exists(path):
             print(f"Evaluating {label} from {path}...")
-            metrics = evaluate_single_agent(
+            results[label] = evaluate_single_agent(
                 version=ver,
                 weights_path=path,
                 num_nodes=num_nodes,
                 eval_steps=eval_steps,
-                carrier_sense_freeze=True,
                 seed=seed,
             )
-            metrics["marker"] = MODEL_STYLES[label]["marker"]
-            metrics["color"] = MODEL_STYLES[label]["color"]
-            results[label] = metrics
         else:
             print(f"Skipping {label}: checkpoint '{path}' not found.")
 
-    results["Baseline (BEB Standard)"]["marker"] = MODEL_STYLES["Baseline (BEB Standard)"]["marker"]
-    results["Baseline (BEB Standard)"]["color"] = MODEL_STYLES["Baseline (BEB Standard)"]["color"]
+    for name in results:
+        if name in MODEL_STYLES:
+            results[name]["marker"] = MODEL_STYLES[name]["marker"]
+            results[name]["color"] = MODEL_STYLES[name]["color"]
 
     print_table(results, num_nodes=num_nodes)
 

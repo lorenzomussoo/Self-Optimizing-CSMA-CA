@@ -1,31 +1,38 @@
 # Future Work & Suggested Improvements Roadmap: CSMA/CA Multi-Agent Reinforcement Learning
 
-This document outlines architectural, algorithmic, and networking enhancements designed to extend the current CSMA/CA MARL project into a publication-ready or production-grade autonomous networking system.
+This document outlines architectural, algorithmic, and networking enhancements designed to extend the CSMA/CA MARL project into a publication-ready or production-grade autonomous networking system.
 
 ---
 
 ## 1. Algorithmic & Learning Architecture Enhancements
 
-### 1.1 Multi-Agent PPO (MAPPO) with Centralized Training & Decentralized Execution (CTDE)
-* **Current Limitation:** Independent Deep Q-Networks (IDQN) treat concurrent multi-agent environmental transitions as non-stationary environments, which can destabilize Q-learning convergence under larger station populations ($N > 20$).
+### 1.1 Contextual Bandits (LinUCB & Neural Bandits)
+* **Current State:** The project now includes a **Decentralized Discounted UCB1 (D-UCB1)** agent that successfully optimizes steady-state arm selection ($CW \in \{16, 32, 64, 128\}$) without observing state history.
+* **Proposed Enhancement:** Transition from stateless MAB to **Contextual Bandits (LinUCB / Neural Contextual Bandits)**:
+  - Model expected arm payoff as a linear or shallow neural function of immediate local channel features:
+    $$r_t(a) \approx \theta^T \phi(o_t, a)$$
+  - Offers a lightweight intermediate model between stateless bandits and deep Q-learning, achieving sublinear regret with minimal computational overhead.
+
+### 1.2 Multi-Agent PPO (MAPPO) with Centralized Training & Decentralized Execution (CTDE)
+* **Current Limitation:** Independent Deep Q-Networks (IDQN) treat concurrent multi-agent environmental transitions as a non-stationary environment, which can destabilize Q-learning convergence under larger station populations ($N > 20$).
 * **Proposed Enhancement:** Transition to **MAPPO (Multi-Agent Proximal Policy Optimization)**:
   - **Centralized Critic:** Evaluates a value function $V(s_{global})$ conditioned on global network state (aggregate backlog, total contending stations, channel utilization).
   - **Decentralized Actor:** Evaluates a policy $\pi(a_i | o_i)$ conditioned strictly on local station observations.
   - Guarantees monotonic policy improvement and theoretical stability in cooperative multi-agent games.
 
-### 1.2 Continuous Contention Window Control (SAC / DDPG)
+### 1.3 Continuous Contention Window Control (SAC / DDPG)
 * **Current Limitation:** The action space is discretized into four discrete powers of two: $CW \in \{16, 32, 64, 128\}$.
 * **Proposed Enhancement:** Implement **Soft Actor-Critic (SAC)** or continuous PPO to output a continuous contention multiplier:
   $$\alpha_t^i \in [1.0, 8.0] \implies CW_t^i = \text{round}(16 \times \alpha_t^i)$$
   or directly predict backoff slot selection probabilities, enabling ultra-fine-grained channel adaptation without artificial power-of-two quantization.
 
-### 1.3 Value Factorization (QMIX / VDN)
+### 1.4 Value Factorization (QMIX / VDN)
 * **Current Limitation:** Cooperative reward shaping in V4 relies on heuristic reward injection ($+2.0$ for waiting nodes when another node succeeds).
 * **Proposed Enhancement:** Implement **QMIX**, which factorizes the joint action-value function $Q_{tot}(\mathbf{s}, \mathbf{a})$ through a monotonic mixing network:
   $$\frac{\partial Q_{tot}}{\partial Q_i} \ge 0, \quad \forall i$$
   This allows individual stations to learn optimal decentralized actions that maximize true global network utility without manual reward hacking.
 
-### 1.4 Recurrent Memory (DRQN / GRU / Attention-Based Temporal Encoders)
+### 1.5 Recurrent Memory (DRQN / GRU / Attention-Based Temporal Encoders)
 * **Current Limitation:** Channel state memory in V3/V4 is a fixed-length FIFO circular buffer ($H=5$).
 * **Proposed Enhancement:** Replace the MLP with a **Gated Recurrent Unit (GRU)** or **Transformer encoder** to learn variable-length temporal dependencies, capturing long-term periodic traffic patterns and transient bursts.
 
@@ -91,10 +98,12 @@ This document outlines architectural, algorithmic, and networking enhancements d
 
 | Enhancement | Current State | Target Future State |
 | :--- | :--- | :--- |
+| **Stateless Baselines** | Decentralized D-UCB1 Multi-Armed Bandit implemented | Contextual Bandits (LinUCB / Neural Bandits) |
+| **Analytical Validation** | Exact Bianchi (2000) 2D Markov model solver | Non-saturated Bianchi-Tinnirello queueing model |
 | **Gymnasium Registration** | Manual class instantiation | `gym.make("CSMA-v4", num_nodes=10)` via `gym.register` |
 | **Vectorized Simulation** | Single-threaded sequential stepping | `gymnasium.vector.AsyncVectorEnv` with multi-core parallel simulation |
 | **Experiment Tracking** | Matplotlib static PNGs | Real-time **Weights & Biases (W&B)** and **TensorBoard** dashboards |
-| **Testing & CI/CD** | Manual test execution | Automated GitHub Actions CI running `pytest`, `ruff`, and `mypy` |
+| **Testing & CI/CD** | Automated unit tests (`test_metrics`, `test_envs`, `test_agents`) | Automated GitHub Actions CI running `pytest`, `ruff`, and `mypy` |
 | **Sim-to-Real Transfer** | Python discrete-event sim | Direct integration with **ns-3 (Network Simulator 3)** via `ns3-gym` |
 
 ---
@@ -102,9 +111,9 @@ This document outlines architectural, algorithmic, and networking enhancements d
 ## 5. Suggested Priority Roadmap
 
 1. **Short-Term (High Impact / Low Complexity):**
-   - Register the environment into the official Gymnasium registry.
-   - Implement non-saturated Poisson packet arrivals and buffer delay metrics.
-   - Add Weights & Biases (W&B) experiment logging.
+   - Implement Contextual Bandits (LinUCB) conditioned on local channel state.
+   - Register the environment into official Gymnasium registry (`gym.register`).
+   - Add non-saturated Poisson packet arrivals and buffer delay metrics.
 
 2. **Medium-Term (Research Value):**
    - Replace IDQN with MAPPO (Centralized Critic / Decentralized Actor).

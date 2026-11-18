@@ -13,6 +13,7 @@ from src.csma_rl.envs.csma_env import (
 )
 from src.csma_rl.agents.baseline import StandardCSMAAgent
 from src.csma_rl.agents.dqn_agent import DQNAgent
+from src.csma_rl.agents.mab_agent import UCBBanditAgent
 from src.csma_rl.utils.metrics import (
     calculate_jain_fairness,
     calculate_collision_rate,
@@ -20,7 +21,7 @@ from src.csma_rl.utils.metrics import (
     summarize_metrics,
 )
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 __all__ = [
     "CSMAEnv",
@@ -31,6 +32,7 @@ __all__ = [
     "make_env",
     "StandardCSMAAgent",
     "DQNAgent",
+    "UCBBanditAgent",
     "calculate_jain_fairness",
     "calculate_collision_rate",
     "calculate_channel_efficiency",

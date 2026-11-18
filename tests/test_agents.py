@@ -1,4 +1,4 @@
-"""Unit tests for baseline and reinforcement learning agents."""
+"""Unit tests for baseline, bandit, and reinforcement learning agents."""
 
 import sys
 from pathlib import Path
@@ -10,6 +10,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.csma_rl.agents.baseline import StandardCSMAAgent
+from src.csma_rl.agents.mab_agent import UCBBanditAgent
 
 
 class TestAgents(unittest.TestCase):
@@ -18,7 +19,6 @@ class TestAgents(unittest.TestCase):
         num_nodes = 5
         agent = StandardCSMAAgent(num_nodes=num_nodes)
 
-        # Observations with [channel_status, consecutive_collisions]
         obs = np.array([
             [0, 0],
             [1, 1],
@@ -35,7 +35,6 @@ class TestAgents(unittest.TestCase):
         num_nodes = 3
         agent = StandardCSMAAgent(num_nodes=num_nodes)
 
-        # 5 history slots + 1 collision column
         obs = np.array([
             [0, 1, 0, 1, 0, 0],
             [1, 1, 1, 0, 0, 2],
@@ -44,6 +43,25 @@ class TestAgents(unittest.TestCase):
 
         actions = agent.get_actions(obs)
         np.testing.assert_array_equal(actions, np.array([0, 2, 3]))
+
+    def test_ucb_bandit_agent_initialization_and_update(self):
+        """Verifies Discounted UCB1 bandit arm selection, bounds, and reward feedback."""
+        num_nodes = 4
+        action_dim = 4
+        bandit = UCBBanditAgent(num_nodes=num_nodes, action_dim=action_dim)
+
+        obs_dummy = np.zeros((num_nodes, 6), dtype=np.float32)
+        actions = bandit.get_actions(obs_dummy)
+        self.assertEqual(len(actions), num_nodes)
+        self.assertTrue(np.all(actions >= 0) and np.all(actions < action_dim))
+
+        # Reward feedback simulation: node 0 successful (+5), node 1 collision (-2), others idle
+        rewards = np.array([5.0, -2.0, 0.0, 0.0], dtype=np.float32)
+        bandit.update(rewards)
+
+        # Ensure node 0 and node 1 counts were updated
+        self.assertGreater(bandit.counts[0, actions[0]], 0.0)
+        self.assertGreater(bandit.counts[1, actions[1]], 0.0)
 
 
 if __name__ == "__main__":

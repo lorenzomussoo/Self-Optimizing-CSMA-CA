@@ -47,23 +47,22 @@ class RLConfig:
     learning_rate: float = 1e-3
     gamma: float = 0.99
     batch_size: int = 64
-    replay_buffer_capacity: int = 10000
+    replay_buffer_capacity: int = 20000
     epsilon_start: float = 1.0
     epsilon_min: float = 0.05
-    epsilon_decay: float = 0.995
+    epsilon_decay: float = 0.99
     target_update_frequency: int = 10  # in episodes
+    train_frequency: int = 4           # gradient step every N slots
     hidden_dim: int = 64
 
 
-# Visual styling metadata for plots (actual metrics are always loaded dynamically)
 MODEL_STYLES: Dict[str, Dict[str, str]] = {
     "Baseline (BEB Standard)": {"marker": "s", "color": "#555555"},
+    "Bandit (Adaptive UCB1)": {"marker": "P", "color": "#ff7f0e"},
     "V1 (RL Conservativo)": {"marker": "o", "color": "#1f77b4"},
     "V2 (RL Aggressivo)": {"marker": "^", "color": "#d62728"},
     "V3 (RL + History)": {"marker": "D", "color": "#2ca02c"},
     "V4 (RL Cooperativo & CSMA Reale)": {"marker": "*", "color": "#d4af37"},
 }
 
-# Backward-compatible alias
 BENCHMARK_RESULTS = MODEL_STYLES
-

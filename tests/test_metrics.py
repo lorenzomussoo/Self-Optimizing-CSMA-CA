@@ -1,4 +1,4 @@
-"""Unit tests for performance metrics and mathematical formulation."""
+"""Unit tests for performance metrics, airtime accounting, and Bianchi analytical models."""
 
 import sys
 from pathlib import Path
@@ -13,6 +13,8 @@ from src.csma_rl.utils.metrics import (
     calculate_jain_fairness,
     calculate_collision_rate,
     calculate_channel_efficiency,
+    calculate_bianchi_beb_theoretical,
+    calculate_bianchi_optimal_limit,
     summarize_metrics,
 )
 
@@ -50,14 +52,36 @@ class TestMetrics(unittest.TestCase):
         self.assertEqual(calculate_channel_efficiency(0, 100), 0.0)
         self.assertEqual(calculate_channel_efficiency(50, 0), 0.0)
 
-    def test_summarize_metrics(self):
-        """Verifies summary dictionary structure and keys."""
-        summary = summarize_metrics(np.array([10, 20, 30]), total_collisions=40, total_steps=100)
+    def test_summarize_metrics_with_airtime(self):
+        """Verifies summary dictionary structure including airtime and normalized throughput."""
+        summary = summarize_metrics(
+            np.array([10, 20, 30]),
+            total_collisions=40,
+            total_steps=100,
+            elapsed_time=2000.0,
+            useful_airtime=1200.0,
+        )
         self.assertEqual(summary["throughput"], 60.0)
         self.assertEqual(summary["collisions"], 40.0)
         self.assertAlmostEqual(summary["collision_rate_pct"], 40.0, places=2)
-        self.assertIn("jain_fairness", summary)
-        self.assertIn("channel_efficiency", summary)
+        self.assertAlmostEqual(summary["normalized_throughput"], 1200.0 / 2000.0, places=4)
+        self.assertAlmostEqual(summary["avg_delay_slots"], 2000.0 / 60.0, places=2)
+
+    def test_bianchi_beb_theoretical_bounds(self):
+        """Validates Bianchi's analytical 2D Markov model solver outputs."""
+        res_10 = calculate_bianchi_beb_theoretical(num_nodes=10)
+        self.assertIn("normalized_throughput", res_10)
+        self.assertIn("event_collision_rate_pct", res_10)
+        # S must be strictly positive and bounded in (0, 1)
+        self.assertGreater(res_10["normalized_throughput"], 0.0)
+        self.assertLess(res_10["normalized_throughput"], 1.0)
+        self.assertGreater(res_10["event_collision_rate_pct"], 0.0)
+
+    def test_bianchi_optimal_limit(self):
+        """Validates that Bianchi S* upper bound is strictly greater than standard BEB throughput."""
+        beb = calculate_bianchi_beb_theoretical(num_nodes=10)
+        opt = calculate_bianchi_optimal_limit(num_nodes=10)
+        self.assertGreater(opt["max_normalized_throughput"], beb["normalized_throughput"])
 
 
 if __name__ == "__main__":
