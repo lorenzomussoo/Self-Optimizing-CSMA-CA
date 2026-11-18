@@ -1,0 +1,79 @@
+{
+  "num_nodes": 10,
+  "eval_steps": 50000,
+  "seed": 42,
+  "models": {
+    "Baseline (BEB Standard)": {
+      "throughput": 11570.0,
+      "collisions": 3925.0,
+      "collision_rate_pct": 25.3307518554356,
+      "jain_fairness": 0.9979051170546223,
+      "channel_efficiency": 0.2314,
+      "normalized_throughput": 0.4784402104806112,
+      "avg_delay_slots": 41.802506482281764,
+      "total_steps": 50000.0,
+      "marker": "s",
+      "color": "#555555"
+    },
+    "Bandit (Adaptive UCB1)": {
+      "throughput": 11983.0,
+      "collisions": 4450.0,
+      "collision_rate_pct": 27.0796567881685,
+      "jain_fairness": 0.9979582387648783,
+      "channel_efficiency": 0.23966,
+      "normalized_throughput": 0.4710696855276684,
+      "avg_delay_slots": 42.45656346490862,
+      "total_steps": 50000.0,
+      "marker": "P",
+      "color": "#ff7f0e"
+    },
+    "V1 (RL Conservativo)": {
+      "throughput": 5885.0,
+      "collisions": 424.0,
+      "collision_rate_pct": 6.720557933110362,
+      "jain_fairness": 0.9993385012472533,
+      "channel_efficiency": 0.1177,
+      "normalized_throughput": 0.508939960651201,
+      "avg_delay_slots": 39.29736618521665,
+      "total_steps": 50000.0,
+      "marker": "o",
+      "color": "#1f77b4"
+    },
+    "V2 (RL Aggressivo)": {
+      "throughput": 11134.0,
+      "collisions": 9699.0,
+      "collision_rate_pct": 46.555944895116085,
+      "jain_fairness": 0.999094088606587,
+      "channel_efficiency": 0.22268,
+      "normalized_throughput": 0.36186888671852785,
+      "avg_delay_slots": 55.26863660858631,
+      "total_steps": 50000.0,
+      "marker": "^",
+      "color": "#d62728"
+    },
+    "V3 (RL + History)": {
+      "throughput": 11988.0,
+      "collisions": 5552.0,
+      "collision_rate_pct": 31.653363740021,
+      "jain_fairness": 0.9996725357858787,
+      "channel_efficiency": 0.23976,
+      "normalized_throughput": 0.4469365385905915,
+      "avg_delay_slots": 44.74908241574908,
+      "total_steps": 50000.0,
+      "marker": "D",
+      "color": "#2ca02c"
+    },
+    "V4 (RL Cooperativo & CSMA Reale)": {
+      "throughput": 11033.0,
+      "collisions": 2823.0,
+      "collision_rate_pct": 20.37384526558744,
+      "jain_fairness": 0.9984196082390904,
+      "channel_efficiency": 0.22066,
+      "normalized_throughput": 0.500894373166989,
+      "avg_delay_slots": 39.92857790265567,
+      "total_steps": 50000.0,
+      "marker": "*",
+      "color": "#d4af37"
+    }
+  }
+}
