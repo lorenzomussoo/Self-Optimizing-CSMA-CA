@@ -1,4 +1,4 @@
-# Technical & Academic Project Report: Autonomous Contention Window Optimization in CSMA/CA Networks via Multi-Armed Bandits and Cooperative Deep MARL
+# Self-Optimizing CSMA/CA: Autonomous Contention Window Control via Multi-Armed Bandits and Cooperative Deep MARL
 
 **Course:** Autonomous Networking  
 **Degree:** Master of Science in Computer Science (*Laurea Magistrale in Informatica*)  

@@ -3,14 +3,14 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "csma-rl"
+name = "self-optimizing-csma-ca"
 version = "1.0.0"
-description = "Multi-Agent Reinforcement Learning for Dynamic Contention Window Optimization in CSMA/CA Networks"
+description = "Self-Optimizing CSMA/CA: Autonomous Contention Window Control via Multi-Armed Bandits and Cooperative Deep MARL"
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}
 authors = [
-    {name = "Autonomous Networking Research Group", email = "research@example.com"}
+    {name = "Autonomous Networking Research Group"}
 ]
 keywords = [
     "csma-ca",
