@@ -8,7 +8,15 @@
 
 ---
 
-## 1. Executive Summary & Abstract
+## Abstract
+
+This project investigates autonomous medium-access optimization for IEEE 802.11 **CSMA/CA** by replacing the rigid **Binary Exponential Backoff (BEB)** rule for Contention Window ($CW$) selection with decentralized learning agents. Three paradigms are compared on a unified 802.11 MAC/PHY simulator validated against **Bianchi's (2000) analytical Markov model**: standard BEB, four stateless Multi-Armed Bandits (MAB), and four iterations of parameter-shared Deep Q-Networks (V1–V4).
+
+The cooperative MARL variant **V4** achieves normalized throughput $S = 0.5031 \pm 0.0022$ at $N=10$ (surpassing the BEB theoretical bound $0.4969$) while delivering full saturated throughput ($11,055 \pm 33$ packets), near-perfect fairness ($J = 0.9982 \pm 0.0008$), and Zero-Shot generalization up to $N=50$. Although the stateless **Discounted UCB1** bandit ($S = 0.5134$) and the conservative **V1** ($S = 0.5096$) reach marginally higher $S$ at fixed $N=10$, both are rejected as final solutions: UCB1 collapses under density scaling ($66.13\%$ collisions at $N=50$), and V1 leaves the channel idle $\approx 87\%$ of virtual slots. **V4** is the Pareto-optimal compromise.
+
+---
+
+## 1. Executive Summary
 
 In dense Wireless Local Area Networks (WLANs), the legacy **Carrier Sense Multiple Access with Collision Avoidance (CSMA/CA)** protocol governed by the **Distributed Coordination Function (DCF)** exhibits severe throughput degradation, channel airtime wastage, and packet collisions under saturated traffic. At the core of standard DCF lies the **Binary Exponential Backoff (BEB)** mechanism, an uncoordinated, stateless heuristic that blindly doubles the Contention Window ($CW$) upon a collision and resets it to $CW_{\min}$ upon successful transmission.
 
@@ -16,10 +24,10 @@ This project investigates the design, implementation, and empirical validation o
 
 Through rigorous comparative evaluation on unified IEEE 802.11 physical airtime models ($T_s = 30$, $T_c = 26$, $T_{\text{payload}} = 20$, $\sigma = 1$) and mathematical validation against **Bianchi's (2000) analytical 2D Markov chain model**, we demonstrate:
 1. **IEEE 802.11 DCF Standard BEB:** Delivers a 5-seed empirical collision rate of **$24.99\% \pm 0.30\%$** and normalized throughput $S = 0.4809 \pm 0.0021$ at $N=10$, matching Bianchi's analytical predictions ($24.96\%$ and $S = 0.4969$) within $0.03\%$ collision error.
-2. **Stateless Multi-Armed Bandits (Greedy, $\epsilon$-Greedy, Optimistic Init, D-UCB1):** Operating strictly on local MAC-layer `ACK` vs. `ACK Timeout` outcomes without channel history, **Discounted UCB1** achieves $S = 0.5134 \pm 0.0020$ ($16.81\% \pm 0.35\%$ collisions) at fixed $N=10$ by learning a balanced $CW$ mix, whereas *Pure Greedy* suffers severe channel capture (Fairness $= 0.7752$) and *Optimistic Initial Values* over-selects aggressive windows ($28.42\%$ collisions). However, all stateless MABs suffer severe degradation at high station densities ($66.13\%$ collisions at $N=50$) due to the lack of temporal carrier sensing.
-3. **V1 through V3 Deep RL Exploration:** Highlights fundamental multi-agent failure modes: risk-aversion collapse in V1 ($6.70\% \pm 0.19\%$ collisions but $50\%$ fewer packets transmitted), tragedy of the commons in V2 ($46.64\% \pm 0.21\%$ collisions), and representation capacity limits without cooperative incentives in V3.
-4. **V4 Cooperative MARL with Physical Carrier Sensing:** Decisively breaks the selfish Pareto barrier. By combining realistic carrier sense countdown freezing with a social-welfare cooperative reward, V4 achieves **$S = 0.5031 \pm 0.0022$** ($+4.6\%$ over BEB, surpassing the BEB theoretical baseline), reduces collisions by **$-20.1\%$** relative ($19.95\% \pm 0.40\%$), lowers access delay by **$-4.4\%$** ($39.76 \pm 0.17$ slots), and maintains near-perfect equity (**Jain's Fairness Index = $0.9982 \pm 0.0008$**).
-5. **Scalability & Zero-Shot Generalization Stress-Testing ($N \in [5, 50]$):** Evaluates out-of-distribution transfer over $50,000$ virtual slots without architectural modification or retraining. V4 Zero-Shot (trained strictly on $N=10$) outperforms Baseline BEB, Bianchi BEB theory, and Bandit UCB1 across **every single station density**, maintaining bounded MAC access delay ($55.66$ slots at $N=50$ vs. $62.76$ for BEB and $84.24$ for Bandit).
+2. **Stateless Multi-Armed Bandits (Greedy, $\epsilon$-Greedy, Optimistic Init, D-UCB1):** Operating strictly on local MAC-layer `ACK` vs. `ACK Timeout` outcomes without channel history, **Discounted UCB1** achieves $S = 0.5134 \pm 0.0020$ ($16.81\% \pm 0.35\%$ collisions) at fixed $N=10$ by learning a balanced $CW$ mix, whereas *Pure Greedy* suffers severe channel capture (Fairness $= 0.7752$) and *Optimistic Initial Values* over-selects aggressive windows ($28.42\%$ collisions). However, all stateless MABs degrade sharply at high station densities (**$66.13\%$ collisions at $N=50$**) due to the lack of temporal carrier sensing.
+3. **V1 through V3 Deep RL Exploration:** Highlights fundamental multi-agent failure modes: risk-aversion collapse in V1 ($6.70\% \pm 0.19\%$ collisions but $\approx 50\%$ fewer packets delivered), tragedy of the commons in V2 ($46.64\% \pm 0.21\%$ collisions), and representation capacity limits without cooperative incentives in V3.
+4. **V4 Cooperative MARL with Physical Carrier Sensing:** Decisively breaks the selfish Pareto barrier. By combining realistic carrier-sense countdown freezing with a social-welfare cooperative reward, V4 achieves **$S = 0.5031 \pm 0.0022$** ($+4.6\%$ over BEB, surpassing the BEB theoretical bound), reduces collisions by **$-20.1\%$** relative ($19.95\% \pm 0.40\%$), lowers access delay by **$-4.4\%$** ($39.76 \pm 0.17$ slots), and maintains near-perfect equity (**Jain's Fairness Index = $0.9982 \pm 0.0008$**). While UCB1 ($S = 0.5134$) and V1 ($S = 0.5096$) show marginally higher $S$ at fixed $N=10$, both are rejected: UCB1 is stateless and collapses at scale, while V1 leaves the channel idle $\approx 87\%$ of the time, delivering only $5,918$ packets (a utilization failure under saturation). V4 is the Pareto-optimal design—the only variant that surpasses the BEB theoretical bound while delivering full throughput, low delay, fairness, and Zero-Shot generalization.
+5. **Scalability & Zero-Shot Generalization Stress-Testing ($N \in [5, 50]$):** The V4 policy trained strictly on $N=10$ is transferred without retraining over $50,000$ virtual slots. V4 **outperforms Baseline BEB at every density**, and dominates both Bianchi's BEB theory from $N \ge 10$ onward and Bandit UCB1 from $N \ge 20$ onward (staying within $1.4\%$ of Bianchi's bound at light density $N=5$, and within $2.8\%$ of UCB1's fixed-density optimum at $N=10$), while maintaining bounded MAC access delay ($55.66$ slots at $N=50$ vs. $62.76$ for BEB and $84.24$ for UCB1).
 
 ---
 
@@ -29,7 +37,7 @@ Through rigorous comparative evaluation on unified IEEE 802.11 physical airtime 
 In slotted CSMA/CA, channel time is discretized into slot times $\sigma$. Before transmitting a frame, a station senses the channel:
 - If the medium is sensed idle for a **DCF Interframe Space (DIFS)**, the station generates a random backoff integer:
   $$b \sim \mathcal{U}[1, CW]$$
-- While the medium is sensed idle, the backoff timer decrements by 1 each slot time $\sigma$.
+- While the medium stays idle, the backoff timer decrements by 1 each slot time $\sigma$.
 - **Carrier Sense Freezing:** If the medium becomes busy ($channel\_status = 1$), the station **freezes** its backoff timer and resumes countdown only after the channel is sensed idle again for a DIFS duration.
 - When $b = 0$, the station transmits.
 - If two or more stations reach $b=0$ in the exact same slot, their transmissions collide, corrupting both frames.
@@ -38,18 +46,22 @@ In slotted CSMA/CA, channel time is discretized into slot times $\sigma$. Before
   with $CW_{\min} = 16$ and $CW_{\max} = 128$ ($m = 3$ backoff stages).
 
 ### 2.2 Physical Airtime Accounting & Normalized Throughput $S$
-In real wireless channels, a discrete slot is not of constant duration. An idle backoff slot lasts $\sigma$, whereas a transmission occupies the airtime for a multi-slot frame duration:
+In real wireless channels, a discrete slot is not of constant duration. An idle backoff slot lasts $\sigma$, whereas a transmission occupies multi-slot airtime:
 - **Idle backoff slot:** $\sigma = 1.0$ (e.g., $9\,\mu\text{s}$ in IEEE 802.11a/g).
 - **Useful Data Payload Duration:** $T_{\text{payload}} = 20.0$ slots.
 - **Successful Transmission Duration ($T_s$):**
   $$T_s = \text{DIFS} + T_{\text{header}} + T_{\text{payload}} + \text{SIFS} + T_{\text{ACK}} = 30.0\,\text{slots}$$
 - **Collision Duration ($T_c$):**
   $$T_c = \text{DIFS} + T_{\text{header}} + T_{\text{payload}} + T_{\text{ACK\_Timeout}} = 26.0\,\text{slots}$$
+  *(consumes nearly the same airtime as a successful frame, but yields zero useful data).*
 
 The **Normalized Physical Throughput $S$** is the fraction of total elapsed channel time dedicated to transmitting useful payload bits:
 $$S = \frac{\sum_{i=1}^{N_{\text{success}}} T_{\text{payload}}}{T_{\text{elapsed}}}$$
 and the **Average Packet Access Delay** $\bar{D}$ is:
 $$\bar{D} = \frac{T_{\text{elapsed}}}{N_{\text{success}}}$$
+Note that with $T_{\text{payload}} = 20.0$ slots, this yields the exact mathematical identity:
+$$S = \frac{20.0}{\bar{D}}$$
+which serves as an internal consistency invariant across all reported benchmark tables.
 
 ### 2.3 Bianchi's (2000) Analytical DCF Model & Theoretical Upper Bound
 In Bianchi's seminal 2D Markov chain model for saturated IEEE 802.11 DCF, each station transmits in a randomly chosen virtual slot with stationary probability $\tau$:
@@ -62,16 +74,16 @@ $$P_{tr} = 1 - (1 - \tau^*)^N, \quad P_s = \frac{N \tau^* (1 - \tau^*)^{N-1}}{P_
 The analytical normalized saturation throughput is given by:
 $$S = \frac{P_{tr} P_s T_{\text{payload}}}{(1 - P_{tr})\sigma + P_{tr} P_s T_s + P_{tr}(1 - P_s) T_c}$$
 
-**Theoretical Optimal Bound ($S^*$):** By maximizing $S(\tau)$ analytically over all possible $\tau \in (0, 1)$, we obtain the theoretical upper bound of unconstrained slotted random access:
+**Theoretical Optimal Bound ($S^*$):** Maximizing $S(\tau)$ analytically over all $\tau \in (0, 1)$ yields the unconstrained slotted random-access capacity ceiling:
 $$\tau^*(N) \approx \frac{1}{N \sqrt{T_c / (2\sigma)}}$$
-For $N=10$ nodes, the optimal theoretical limit is $S^* \approx 0.5391$ at an optimal collision probability of $11.64\%$.
+For $N=10$ stations, this gives $\tau^* \approx 0.0277$ and the theoretical ceiling **$S^* \approx 0.5391$**. At this optimal operating point, the conditional collision probability perceived by a transmitting station is **$p^* = 1 - (1 - \tau^*)^{N-1} \approx 22.33\%$**—lower than BEB's operating point ($p \approx 24.96\%$), though not zero: the theoretical ceiling is achieved by moderating collisions while keeping the channel busy with useful payloads, rather than eliminating collisions via excessive idleness.
 
 ---
 
 ## 3. Learning Agent Architectures
 
 ### 3.1 Decentralized Stateless Multi-Armed Bandits (MAC-Layer Feedback)
-To establish a rigorous algorithmic bridge between static heuristics (BEB) and deep context-aware MARL (DQN), we implement four decentralized Multi-Armed Bandit controllers (`src/csma_rl/agents/mab_agent.py`). Crucially, these agents operate purely on **physical MAC-layer feedback** emitted by `CSMAEnv` (`tx_outcomes`: $+1$ on MAC `ACK`, $-1$ on `ACK Timeout`) without inspecting RL rewards or shared channel history.
+To bridge static heuristics (BEB) and context-aware MARL (DQN), we implement four decentralized Multi-Armed Bandit controllers (`src/csma_rl/agents/mab_agent.py`). Crucially, these agents operate purely on **physical MAC-layer feedback** emitted by `CSMAEnv` (`tx_outcomes`: $+1$ on MAC `ACK`, $-1$ on `ACK Timeout`) without inspecting RL rewards or shared channel history.
 
 Each station $i$ treats the four Contention Window sizes $a \in \{0, 1, 2, 3\} \mapsto CW \in \{16, 32, 64, 128\}$ as bandit arms. Upon completing a packet contention after $\Delta t_{\text{wait}}$ physical slots, the station computes a local MAC utility:
 $$U_i(a) = \mathbb{I}[\text{ACK}] \cdot (+1.0) + \mathbb{I}[\text{Timeout}] \cdot (-1.5) - \lambda_{\text{delay}} \cdot \frac{\Delta t_{\text{wait}}}{30.0}$$
@@ -90,6 +102,7 @@ For stateful, context-aware reinforcement learning, all $N$ stations share a sin
 $$a_t^i = \arg\max_{a} Q(o_t^i, a; \theta)$$
 Experiences $(o_t^i, a_t^i, r_t^i, o_{t+1}^i, d_t)$ are pooled into a centralized Replay Buffer $\mathcal{D}$ of capacity $20,000$. Optimization minimizes the Mean Squared Bellman Error:
 $$\mathcal{L}(\theta) = \mathbb{E}_{\mathcal{D}} \left[ \left( r + \gamma (1 - d) \max_{a'} Q(s', a'; \theta^-) - Q(s, a; \theta) \right)^2 \right]$$
+Parameter sharing keeps memory complexity constant ($O(1)$ network regardless of $N$) while preserving fully decentralized execution at inference time.
 
 ```
        +-------------------------------------------------------------+
@@ -122,7 +135,7 @@ $$\mathcal{L}(\theta) = \mathbb{E}_{\mathcal{D}} \left[ \left( r + \gamma (1 - d
 | **V1 (Conservative)** | Deep RL | 2D: $[S_{\text{chan}}, C_{\text{coll}}]$ | $+1.0$ (Win), $-1.0$ (Coll), $0.0$ (Wait) | Yes (fair unified eval) |
 | **V2 (Aggressive)** | Deep RL | 2D: $[S_{\text{chan}}, C_{\text{coll}}]$ | $+10.0$ (Win), $-1.0$ (Coll), $-0.1$ (Wait) | Yes (fair unified eval) |
 | **V3 (History Window)** | Deep RL | 6D: $[H_5, C_{\text{coll}}]$ | $+5.0$ (Win), $-2.0$ (Coll), $-0.05$ (Wait) | Yes (fair unified eval) |
-| **V4 (Cooperative MARL)**| Cooperative MARL | 6D: $[H_5, C_{\text{coll}}]$ | $+5.0$ (Win), **$+2.0$ (Polite Wait)**, $-2.0$ (Coll) | **Yes (DIFS bound $[1, CW]$)** |
+| **V4 (Cooperative MARL)**| Cooperative MARL | 6D: $[H_5, C_{\text{coll}}]$ | $+5.0$ (Win), **$+2.0$ (Polite Wait)**, $-2.0$ (Coll), $-0.05$ (Idle) | **Yes (DIFS bound $[1, CW]$)** |
 
 ### 4.1 Detailed Analysis of Behavioral Dynamics
 
@@ -137,7 +150,7 @@ Without observing the channel history vector $H_5$, bandit strategies exhibit di
 - **Discounted UCB1** spreads selections smoothly across all windows ($32.2\% / 27.6\% / 23.0\% / 17.2\%$), approximating Bianchi's optimal mean window for $N=10$ ($S = 0.5134$). However, because it lacks real-time carrier sense history, it cannot defer when $N$ increases.
 
 #### 3. V1 (Conservative RL): The Risk-Aversion Trap
-In V1, collision penalties $(-1.0)$ outweigh the expected gain of transmitting in dense traffic ($p > 0.5$). Nodes learn to select $CW=128$, collapsing packet throughput to only $5,918 \pm 52$ packets (half of the baseline).
+In V1, collision penalties $(-1.0)$ outweigh the expected gain of transmitting in dense traffic ($p > 0.5$). Nodes learn to select $CW=128$, collapsing packet throughput to only $5,918 \pm 52$ packets ($\approx 50\%$ of baseline) while leaving the channel idle roughly $87\%$ of virtual slots.
 
 #### 4. V2 (Aggressive RL): The Tragedy of the Commons
 V2 boosted success to $+10.0$ and penalized idle slots by $-0.1$. Stations persistently select $CW=16$, triggering **$46.64\% \pm 0.21\%$ collisions**, inflating access delay to $55.35 \pm 0.20$ slots/pkt and degrading throughput to $S = 0.3613 \pm 0.0013$.
@@ -162,6 +175,13 @@ A point-by-point inspection of the training curves (`results/learning_curves_v1.
 4. **V3 (`learning_curves_v3.png`) — Cyclical Herd Oscillations:** Pronounced peaks and troughs appear in the collision curve (spiking to $25\text{--}33\%$ between episodes $140$ and $230$). Because V3 observes the 5-slot channel history $H_5$ without cooperative reward shaping, stations learn to recognize idle slots immediately after a busy period and transmit simultaneously (*herd synchronization*).
 5. **V4 (`learning_curves_v4.png`) — Monotonic Throughput Growth & Training-vs-Evaluation Exploration Gap:** `MA(15)` throughput rises smoothly from $\approx 188$ to $\approx 225$ packets/episode and stabilizes after episode $150$. Notably, the training collision rate plateaus around $\approx 27\text{--}29\%$ solely because residual exploration remains active ($\epsilon_{\min} = 0.05$ across $N=10$ stations implies a $1 - 0.95^{10} \approx 40.1\%$ probability that at least one station takes a random action in any given slot). When greedy evaluation sets $\epsilon = 0$, collisions immediately drop to **$19.95\% \pm 0.40\%$**.
 
+### 4.3 Why V4 Is the Chosen Solution (Despite Higher $S$ from V1 and D-UCB1)
+
+A natural question at $N=10$ is why **V4** ($S = 0.5031$) is selected as the reference architecture when **D-UCB1** reaches $S = 0.5134$ and **V1** reaches $S = 0.5096$. Both alternatives are rejected for distinct, quantitative reasons:
+- **V1 is efficient-but-lazy (utilization failure under saturation):** Its high $S = 0.5096$ is an artifact of leaving the channel idle $\approx 87\%$ of virtual slots. With almost no contention, each transmitted packet incurs minimal delay ($\bar{D} = 39.25$ slots), inflating the ratio $S = 20 / \bar{D}$. However, under saturated traffic, delivering only $5,918 \pm 52$ packets (vs. BEB's $11,733$ and V4's $11,055$) represents severe channel underutilization; its high fairness ($0.9993$) is likewise a byproduct of symmetric idleness.
+- **D-UCB1 is stateless and fails to scale:** It excels at fixed density $N=10$ by converging to a static $CW$ probability mix, but lacks real-time observation of channel occupancy. As station density increases, it continues probing small contention windows and degrades sharply ($66.13\%$ collisions and $S = 0.2374$ at $N=50$; Section 6).
+- **V4 is the Pareto-optimal knee point:** It is the only model that simultaneously (i) surpasses the BEB theoretical throughput bound ($0.5031 > 0.4969$), (ii) sustains full saturated packet delivery ($11,055$ packets, within $5.8\%$ of BEB), (iii) lowers access delay ($39.76 < 41.59$ slots), (iv) preserves near-perfect equity ($J = 0.9982$), and (v) generalizes Zero-Shot up to $N=50$.
+
 ---
 
 ## 5. Experimental Results & Multi-Objective Evaluation
@@ -178,13 +198,13 @@ A point-by-point inspection of the training curves (`results/learning_curves_v1.
 | **V3 (RL + History)** | **$12,012 \pm 69$** | $31.77\% \pm 0.48\%$ | $0.4464 \pm 0.0028$ | $44.81 \pm 0.28$ | **$0.9997 \pm 0.0001$** |
 | **V4 (Cooperative MARL & Real CSMA)** | $11,055 \pm 33$ | **$19.95\% \pm 0.40\%$** | **$0.5031 \pm 0.0022$** | **$39.76 \pm 0.17$** | **$0.9982 \pm 0.0008$** |
 | *Bianchi Analytical BEB (Theory)* | *---* | *24.96%* | *0.4969* | *---* | *1.0000* |
-| *Bianchi Theoretical Optimal $S^*$* | *---* | *11.64%* | *0.5391* | *---* | *1.0000* |
+| *Bianchi Theoretical Optimal $S^*$* | *---* | *22.33% ($p^*$)* | *0.5391* | *---* | *1.0000* |
 
 ![Head-to-Head Protocol Benchmark](../results/head_to_head_beb_vs_v4.png)
 *Figure 2: Direct statistical comparison (5-seed Mean $\pm$ Std) between Standard IEEE 802.11 BEB and Cooperative MARL V4 at $N=10$, demonstrating $+4.6\%$ higher channel efficiency $S$, $-20.1\%$ relative collision reduction, and $-4.4\%$ lower access delay.*
 
 ### 5.2 Deterministic Single-Seed Benchmark ($N = 10$, Seed = 42, 50,000 Slots)
-*Reference single-seed benchmark (`scripts/evaluate.py`) used to construct the empirical Pareto frontier.*
+*Reference single-seed benchmark (`scripts/evaluate.py`) used to construct the empirical Pareto frontier. All single-seed values fall within $\approx 1\sigma$ of the multi-seed means in Table 5.1.*
 
 | Model / Protocol Configuration | Throughput (Packets) | Total Collisions | Collision Rate (%) | Norm. Throughput $S$ | Avg Delay (slots) | Jain's Fairness Index |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -215,13 +235,13 @@ A point-by-point inspection of the training curves (`results/learning_curves_v1.
 ![Pareto Frontier Analysis](../results/pareto_front_v4.png)
 *Figure 4: Multi-objective Pareto Frontier comparing Delivered Packets against Collision Rate (%) relative to Bianchi's analytical BEB collision bound ($24.96\%$) at $N=10$ (`seed=42`).*
 
-V4 yields **Jain's Fairness Index $J = 0.9982 \pm 0.0008$**, with per-station packet deliveries uniformly distributed across all 10 nodes. Unlike *Pure Greedy* ($J = 0.7752$), cooperative rewards prevent channel capture and starvation.
+On the `(Delivered Packets, Collision Rate)` plane, the Pareto frontier is **not** occupied by V4 alone: **V3** sits at the maximum-packet extreme ($12,012$ packets, $31.77\%$ collisions), **V1** sits at the minimum-collision extreme ($5,918$ packets, $6.70\%$ collisions), and **BEB**, **D-UCB1**, and **V4** span the intermediate trade-off region. **V4 is the knee point** of this frontier—the operating regime where neither objective can be improved further without a disproportionate degradation in the other—and the only frontier point that additionally generalizes Zero-Shot up to $N=50$ (Section 6). V4 yields **Jain's Fairness Index $J = 0.9982 \pm 0.0008$**, with per-station packet deliveries uniformly distributed across all 10 nodes; unlike *Pure Greedy* ($J = 0.7752$), cooperative rewards prevent channel capture and starvation.
 
 ---
 
 ## 6. Scalability & Zero-Shot Generalization Stress-Testing ($N \in [5, 50]$)
 
-*Evaluated over $50,000$ virtual slots (`seed=42`, `scripts/scalability.py`) by transferring the V4 policy trained exclusively on $N=10$ to unseen network densities without retraining.*
+*Evaluated over $50,000$ virtual slots (`seed=42`, `scripts/scalability.py`) by transferring the V4 policy trained exclusively on $N=10$ to unseen network densities without retraining. Extending the evaluation horizon from $30,000$ to $50,000$ slots provides statistical parity with the $N=10$ benchmark and allows D-UCB1 a longer online adaptation window (`66.13%` collisions at $N=50$).*
 
 | $N$ | Protocol / Model Variant | Normalized Throughput $S$ | Collision Rate (%) | Avg Delay (slots) | Jain's Fairness |
 | :---: | :--- | :---: | :---: | :---: | :---: |
@@ -249,19 +269,23 @@ V4 yields **Jain's Fairness Index $J = 0.9982 \pm 0.0008$**, with per-station pa
 ![Scalability and Generalization Analysis](../results/scalability_analysis.png)
 *Figure 5: 3-panel scalability stress-test across station counts $N \in [5, 50]$ over $50,000$ virtual slots.*
 
+**Rigorous Regime Comparison:** V4 Zero-Shot outperforms **Baseline BEB at every tested density** ($N \in \{5, 10, 20, 30, 50\}$), outperforms **Bianchi's BEB theoretical curve at all $N \ge 10$** (sitting within $1.4\%$ of Bianchi at light load $N=5$, where contention is low and all methods operate near capacity), and outperforms **D-UCB1 at all $N \ge 20$** (sitting within $2.8\%$ of D-UCB1 at $N=10$, where fixed-density bandit optimization peaks before collapsing under higher congestion).
+
 ---
 
 ## 7. Key Academic Insights & Conclusions
 
 1. **Mathematical Grounding & Simulator Fidelity:** Empirical baseline results match Bianchi's analytical DCF model within $0.03\%$ on multi-seed collision rate at $N=10$ ($24.99\%$ vs. $24.96\%$), providing rigorous physical validation.
-2. **Stateless Bandits vs. Context-Aware Deep RL:** In stationary fixed-density regimes ($N=10$), *Discounted UCB1* achieves remarkable efficiency ($S = 0.5134 \pm 0.0020$) by converging to a balanced static distribution of Contention Windows. However, under dense deployments ($N \ge 30$), stateless MABs degrade sharply ($66.13\%$ collisions and $84.24$ slots delay at $N=50$) because they lack real-time channel sensing.
-3. **The Power of Cooperative Social-Welfare Shaping:** Rewarding passive deferral ($+2.0$) when another station succeeds resolves the distributed tragedy of the commons without inter-station messaging, delivering statistically significant gains ($+4.6\%$ channel efficiency $S$, $-20.1\%$ relative collisions) over standard BEB.
-4. **Zero-Shot Generalization Across Densities:** By conditioning policies on local channel activity history ($H_5$) and collision counters rather than station IDs, parameter-shared DQN V4 generalizes Zero-Shot from $N=10$ to $N=50$, outperforming legacy BEB across every operating regime ($S = 0.3593$ vs. $0.3187$ at $N=50$).
+2. **Stateless Bandits vs. Context-Aware Deep RL:** In stationary fixed-density regimes ($N=10$), *Discounted UCB1* achieves $S = 0.5134 \pm 0.0020$ by converging to a balanced static distribution of Contention Windows—marginally above V4. However, under dense deployments ($N \ge 30$), stateless MABs degrade sharply ($66.13\%$ collisions and $84.24$ slots delay at $N=50$) because they lack real-time channel sensing.
+3. **V1 Is Efficient-but-Lazy, Not a Viable Protocol:** Its $S = 0.5096$ stems from leaving the channel idle $\approx 87\%$ of the time and delivering roughly half the packets ($5,918$ vs. $11,733$), representing a utilization failure under saturated traffic.
+4. **The Power of Cooperative Social-Welfare Shaping:** Rewarding passive deferral ($+2.0$) when another station succeeds resolves the distributed tragedy of the commons without inter-station messaging. **V4 is the Pareto-optimal compromise**—the only variant that surpasses the BEB theoretical bound ($S = 0.4969$) while delivering full saturated throughput ($11,055$ packets), low access delay ($39.76$ slots), near-perfect fairness ($0.9982$), and Zero-Shot generalization.
+5. **Zero-Shot Generalization Across Densities:** By conditioning policies on local channel activity history ($H_5$) and collision counters rather than station IDs, parameter-shared DQN V4 generalizes Zero-Shot from $N=10$ to $N=50$, outperforming legacy BEB across every operating regime ($S = 0.3593$ vs. $0.3187$ at $N=50$) and dominating stateless bandits from $N=20$ onward.
 
 ---
 
-## 8. Reproducibility Instructions
+## 8. Reproducibility Instructions, Limitations & Future Work
 
+### 8.1 Reproducibility Commands
 ```bash
 python main.py                  # Interactive research console
 python main.py --all            # Full sequential pipeline (Baseline -> Bandit -> V1..V4 -> Plot -> MABs -> Head-to-Head)
@@ -271,3 +295,7 @@ python main.py --scalability    # Zero-Shot scalability stress-test across N=[5,
 python main.py --evaluate       # Single-seed comparative benchmark table with Bianchi bounds
 python main.py --test           # Run all 16 automated unit tests
 ```
+
+### 8.2 Known Limitations & Future Extensions
+- **Simulator Assumptions:** The environment models a single collision domain (no hidden or exposed terminals), saturated/infinite-backlog traffic queues, and aggregate virtual slot durations ($T_s, T_c, \sigma$).
+- **Future Work:** Natural research extensions include evaluating non-saturated/bursty traffic arrivals, multi-hop topologies with hidden terminals, and CTDE actor-critic architectures (e.g., MAPPO) with bounded inter-station control signaling.
