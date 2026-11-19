@@ -141,10 +141,11 @@ def interactive_menu(nodes: int = 10, episodes: int = 300, steps: int = 1000, ev
   [S] Run Scalability Stress-Test (5 to 50 Contending Stations)
   [P] Generate Pareto Frontier Analysis Plot
   [T] Run Automated Unit Tests (pytest / unittest)
+  [R] Evaluate RL-Specific Protocol Metrics (Learning Time, Exploration Cost, Overhead, Sensitivity)
   [Q] Exit
 """)
         try:
-            choice = input("Enter choice [0/B/1/2/3/4/M/A/E/H/S/P/T/Q]: ").strip().upper()
+            choice = input("Enter choice [0/B/1/2/3/4/M/A/E/H/S/P/T/R/Q]: ").strip().upper()
         except (KeyboardInterrupt, EOFError):
             print("\nExiting.")
             break
@@ -165,6 +166,8 @@ def interactive_menu(nodes: int = 10, episodes: int = 300, steps: int = 1000, ev
             generate_pareto_plots(num_nodes=nodes, save_path="results/pareto_front_v4.png")
         elif choice == "T":
             run_unit_tests()
+        elif choice == "R":
+            run_rl_specific_metrics()
         elif choice in ("Q", "QUIT", "EXIT"):
             print("Goodbye!")
             break
