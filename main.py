@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Autonomous Networking: CSMA/CA Multi-Agent Reinforcement Learning Master Runner.
 
-Sapienza University of Rome — Master's Degree in Computer Science.
-
 This single script provides an all-in-one controller to:
 - Run individual methods (0: Baseline BEB, B: Bandit UCB1, 1: V1, 2: V2, 3: V3, 4: V4)
 - Compare all 4 Stateless Multi-Armed Bandit strategies (Greedy, Eps-Greedy, Optimistic, UCB1)
