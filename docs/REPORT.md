@@ -1,11 +1,5 @@
 # Self-Optimizing CSMA/CA: Autonomous Contention Window Control via Multi-Armed Bandits and Cooperative Deep MARL
 
-**Course:** Autonomous Networking  
-**Degree:** Master of Science in Computer Science (*Laurea Magistrale in Informatica*)  
-**Institution:** Sapienza University of Rome  
-**Author:** Lorenzo  
-**Academic Year:** 2026/2027  
-
 ---
 
 ## Abstract

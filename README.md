@@ -7,10 +7,6 @@
 [![Institution](https://img.shields.io/badge/Sapienza-University%20of%20Rome-red.svg)](https://www.uniroma1.it/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> **Autonomous Networking Master's Project**  
-> Master of Science in Computer Science (Laurea Magistrale in Informatica)  
-> **Sapienza University of Rome**
-
 ---
 
 ## 📌 Overview
@@ -43,7 +39,7 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
 | **V3 (RL + History)** | **$12,012 \pm 69$** | $31.77\% \pm 0.48\%$ | $0.4464 \pm 0.0028$ | $44.81 \pm 0.28$ | **$0.9997 \pm 0.0001$** |
 | **V4 (Cooperative MARL & Real CSMA)** | $11,055 \pm 33$ | **$19.95\% \pm 0.40\%$** | **$0.5031 \pm 0.0022$** | **$39.76 \pm 0.17$** | **$0.9982 \pm 0.0008$** |
 | *Bianchi Analytical BEB (Theory)* | *---* | *24.96%* | *0.4969* | *---* | *1.0000* |
-| *Bianchi Theoretical Optimal $S^*$* | *---* | *11.64%* | *0.5391* | *---* | *1.0000* |
+| *Bianchi Theoretical Optimal $S^*$* | *---* | *22.33% ($p^*$)* | *0.5391* | *---* | *1.0000* |
 
 <p align="center">
   <img src="results/head_to_head_beb_vs_v4.png" alt="Head-to-Head Protocol Benchmark: BEB vs V4" width="950"/>
@@ -81,7 +77,7 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
 ## 🗂️ Project Structure
 
 ```text
-CSMA-CA-Project/
+Self-Optimizing CSMA-CA/
 ├── README.md                        # Primary documentation & quickstart
 ├── pyproject.toml                   # Modern package configuration & metadata
 ├── requirements.txt                 # Pinned dependencies

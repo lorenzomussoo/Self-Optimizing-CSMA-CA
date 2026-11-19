@@ -33,7 +33,7 @@ from scripts.plot_head_to_head import run_multiseed_and_head_to_head
 
 BANNER = r"""
 ================================================================================
-   CSMA/CA Multi-Agent Deep Reinforcement Learning (MARL) Research Suite
+   Self-Optimizing CSMA/CA: Autonomous Contention Window Control
        Autonomous Networking — Sapienza University of Rome (2026/2027)
 ================================================================================
 """

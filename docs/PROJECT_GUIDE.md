@@ -1,7 +1,4 @@
-# Guida Completa al Progetto: Ottimizzazione Autonoma del Protocollo Wi-Fi (CSMA/CA) tramite Multi-Armed Bandits e Deep Reinforcement Learning
-
-**Corso:** Autonomous Networking — Laurea Magistrale in Informatica  
-**Università:** Sapienza Università di Roma (A.A. 2026/2027)
+# Self-Optimizing CSMA/CA: Autonomous Contention Window Control via Multi-Armed Bandits and Cooperative Deep MARL
 
 ---
 
