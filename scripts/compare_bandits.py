@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Rigorous Multi-Seed Comparison of Stateless Multi-Armed Bandit Strategies in CSMA/CA."""
+"""20-Seed Statistical Comparison of Stateless Multi-Armed Bandit Strategies in CSMA/CA."""
 
 import argparse
 import json
 import os
 import sys
 from pathlib import Path
-from typing import Dict, List
+from typing import Any, Dict, List, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -29,11 +29,14 @@ from src.csma_rl.utils.metrics import (
     calculate_bianchi_optimal_limit,
     summarize_metrics,
 )
+from src.csma_rl.utils.stats import compute_ci_95, summarize_skewed
+
+DEFAULT_20_SEEDS = list(range(42, 62))
 
 
 def measure_bandit_with_cw_dist(
     strategy: str, num_nodes: int, eval_steps: int, seed: int
-) -> Dict[str, object]:
+) -> Dict[str, Any]:
     """Evaluates a MAB strategy and extracts its learned Contention Window distribution."""
     set_global_seed(seed)
     cfg = MABConfig()
@@ -67,13 +70,16 @@ def measure_bandit_with_cw_dist(
         obs, rewards, terminated, truncated, info = env.step(actions)
         agent.update(info)
 
-    metrics = summarize_metrics(
+    metrics: Dict[str, Any] = summarize_metrics(
         env.successful_transmissions,
         env.total_collisions,
         eval_steps,
         elapsed_time=env.elapsed_slots,
         useful_airtime=env.useful_airtime,
     )
+    skew = summarize_skewed(getattr(env, "packet_delays", []))
+    metrics["delay_median_slots"] = skew.median
+    metrics["delay_p95_slots"] = skew.p95
     metrics["cw_dist_pct"] = agent.get_action_distribution().tolist()
     return metrics
 
@@ -81,16 +87,19 @@ def measure_bandit_with_cw_dist(
 def run_bandit_comparison(
     num_nodes: int = 10,
     eval_steps: int = 50000,
-    seeds: List[int] = [42, 100, 2026, 777, 999],
+    seeds: Optional[List[int]] = None,
     nodes_sweep: List[int] = [5, 10, 20, 30, 50],
     v4_weights: str = "models/dqn_csma_v4.pth",
     save_json: str = "results/bandit_comparison.json",
     save_plot: str = "results/bandit_comparison.png",
 ) -> None:
-    """Runs multi-seed statistical comparison and density sweep across MAB strategies."""
-    print("\n" + "=" * 88)
-    print(f"STATELESS ADAPTIVE CSMA/CA: MULTI-ARMED BANDIT BENCHMARK (N={num_nodes}, Seeds={seeds})")
-    print("=" * 88)
+    """Runs 20-seed statistical comparison (95% CI) and density sweep across MAB strategies."""
+    if seeds is None:
+        seeds = DEFAULT_20_SEEDS
+
+    print("\n" + "=" * 102)
+    print(f"STATELESS ADAPTIVE CSMA/CA: MULTI-ARMED BANDIT BENCHMARK (N={num_nodes}, n={len(seeds)} Seeds)")
+    print("=" * 102)
 
     methods = [
         ("Baseline (BEB Standard)", "baseline"),
@@ -102,7 +111,7 @@ def run_bandit_comparison(
     if os.path.exists(v4_weights):
         methods.append(("DQN V4 (Context-Aware Cooperative)", "dqn_v4"))
 
-    summary_n10: Dict[str, Dict[str, object]] = {}
+    summary_n10: Dict[str, Dict[str, Any]] = {}
 
     for label, key in methods:
         runs = []
@@ -115,44 +124,51 @@ def run_bandit_comparison(
                 m = measure_bandit_with_cw_dist(strategy=key, num_nodes=num_nodes, eval_steps=eval_steps, seed=s)
             runs.append(m)
 
-        s_vals = [r["normalized_throughput"] for r in runs]
-        c_vals = [r["collision_rate_pct"] for r in runs]
-        d_vals = [r["avg_delay_slots"] for r in runs]
-        f_vals = [r["jain_fairness"] for r in runs]
+        s_ci = compute_ci_95([r["normalized_throughput"] for r in runs])
+        c_ci = compute_ci_95([r["collision_rate_pct"] for r in runs])
+        d_ci = compute_ci_95([r["avg_delay_slots"] for r in runs])
+        f_ci = compute_ci_95([r["jain_fairness"] for r in runs])
 
-        entry: Dict[str, object] = {
-            "norm_s_mean": float(np.mean(s_vals)),
-            "norm_s_std": float(np.std(s_vals)),
-            "coll_mean": float(np.mean(c_vals)),
-            "coll_std": float(np.std(c_vals)),
-            "delay_mean": float(np.mean(d_vals)),
-            "delay_std": float(np.std(d_vals)),
-            "fairness_mean": float(np.mean(f_vals)),
+        entry: Dict[str, Any] = {
+            "n_runs": len(seeds),
+            "norm_s_mean": s_ci.mean,
+            "norm_s_std": s_ci.std,
+            "norm_s_ci95_margin": s_ci.margin,
+            "coll_mean": c_ci.mean,
+            "coll_std": c_ci.std,
+            "coll_ci95_margin": c_ci.margin,
+            "delay_mean": d_ci.mean,
+            "delay_std": d_ci.std,
+            "delay_ci95_margin": d_ci.margin,
+            "delay_median": float(np.mean([r["delay_median_slots"] for r in runs])),
+            "delay_p95": float(np.mean([r["delay_p95_slots"] for r in runs])),
+            "fairness_mean": f_ci.mean,
+            "fairness_ci95_margin": f_ci.margin,
         }
         if "cw_dist_pct" in runs[0]:
             cw_matrix = np.array([r["cw_dist_pct"] for r in runs])
             entry["cw_dist_mean"] = np.mean(cw_matrix, axis=0).tolist()
         summary_n10[label] = entry
 
-    # Print Table 1: Multi-seed Mean +/- Std at N = 10
-    print("\n[1] MULTI-SEED PERFORMANCE SUMMARY AT N = 10 STATIONS (MEAN +/- STD):")
-    print("-" * 102)
-    print(f"| {'Protocol / Bandit Strategy':<34} | {'Norm. S':>15} | {'Collision %':>15} | {'Delay (sl)':>14} | {'Fairness':>8} |")
-    print("-" * 102)
+    # Print Table 1: Multi-seed Mean +/- 95% CI at N = 10
+    print(f"\n[1] MULTI-SEED PERFORMANCE SUMMARY AT N = {num_nodes} STATIONS (MEAN ± 95% CI, n={len(seeds)}):")
+    print("-" * 116)
+    print(f"| {'Protocol / Bandit Strategy':<34} | {'Norm. S (95% CI)':>17} | {'Collision % (CI)':>17} | {'Delay Med/P95':>15} | {'Fairness':>8} |")
+    print("-" * 116)
     for label, d in summary_n10.items():
         print(
             f"| {label:<34} "
-            f"| {d['norm_s_mean']:.4f} +/- {d['norm_s_std']:.4f} "
-            f"| {d['coll_mean']:5.2f}% +/- {d['coll_std']:4.2f}% "
-            f"| {d['delay_mean']:5.2f} +/- {d['delay_std']:4.2f} "
+            f"| {d['norm_s_mean']:.4f} ± {d['norm_s_ci95_margin']:.4f} "
+            f"| {d['coll_mean']:5.2f}% ± {d['coll_ci95_margin']:4.2f}% "
+            f"| {d['delay_median']:6.1f} / {d['delay_p95']:6.1f} "
             f"| {d['fairness_mean']:8.4f} |"
         )
     b_beb = calculate_bianchi_beb_theoretical(num_nodes=num_nodes)
     b_opt = calculate_bianchi_optimal_limit(num_nodes=num_nodes)
-    print("-" * 102)
-    print(f"| {'Bianchi Analytical BEB (Theory)':<34} | {b_beb['normalized_throughput']:>15.4f} | {b_beb['event_collision_rate_pct']:>14.2f}% | {'---':>14} | {'1.0000':>8} |")
-    print(f"| {'Bianchi Theoretical Optimal S*':<34} | {b_opt['max_normalized_throughput']:>15.4f} | {b_opt['optimal_collision_rate_pct']:>14.2f}% | {'---':>14} | {'1.0000':>8} |")
-    print("-" * 102)
+    print("-" * 116)
+    print(f"| {'Bianchi Analytical BEB (Theory)':<34} | {b_beb['normalized_throughput']:>17.4f} | {b_beb['event_collision_rate_pct']:>16.2f}% | {'---':>15} | {'1.0000':>8} |")
+    print(f"| {'Bianchi Theoretical Optimal S*':<34} | {b_opt['max_normalized_throughput']:>17.4f} | {b_opt['optimal_collision_rate_pct']:>16.2f}% | {'---':>15} | {'1.0000':>8} |")
+    print("-" * 116)
 
     # Print Table 2: Learned Contention Window Distribution
     print("\n[2] EMPIRICAL CONTENTION WINDOW SELECTION DISTRIBUTION (N = 10):")
@@ -165,33 +181,45 @@ def run_bandit_comparison(
             print(f"| {label:<34} | {cw[0]:8.1f}% | {cw[1]:8.1f}% | {cw[2]:8.1f}% | {cw[3]:8.1f}% |")
     print("-" * 82)
 
-    # Density sweep across N in nodes_sweep
+    # Density sweep across N in nodes_sweep (multi-seed 95% CI)
+    sweep_seeds = seeds[:10]
     sweep_results: Dict[int, Dict[str, Dict[str, float]]] = {}
     for n in nodes_sweep:
         sweep_results[n] = {}
         for label, key in methods:
-            if key == "baseline":
-                m = evaluate_single_agent(version="v4", weights_path=None, num_nodes=n, eval_steps=30000, seed=42)
-            elif key == "dqn_v4":
-                m = evaluate_single_agent(version="v4", weights_path=v4_weights, num_nodes=n, eval_steps=30000, seed=42)
-            else:
-                m = evaluate_single_agent(version="v4", agent_type=f"mab_{key}", num_nodes=n, eval_steps=30000, seed=42)
+            s_runs = []
+            c_runs = []
+            for s in sweep_seeds:
+                if key == "baseline":
+                    m = evaluate_single_agent(version="v4", weights_path=None, num_nodes=n, eval_steps=30000, seed=s)
+                elif key == "dqn_v4":
+                    m = evaluate_single_agent(version="v4", weights_path=v4_weights, num_nodes=n, eval_steps=30000, seed=s)
+                else:
+                    m = evaluate_single_agent(version="v4", agent_type=f"mab_{key}", num_nodes=n, eval_steps=30000, seed=s)
+                s_runs.append(m["normalized_throughput"])
+                c_runs.append(m["collision_rate_pct"])
+            s_ci = compute_ci_95(s_runs)
+            c_ci = compute_ci_95(c_runs)
             sweep_results[n][label] = {
-                "normalized_throughput": m["normalized_throughput"],
-                "collision_rate_pct": m["collision_rate_pct"],
+                "normalized_throughput": s_ci.mean,
+                "normalized_throughput_ci95": s_ci.margin,
+                "collision_rate_pct": c_ci.mean,
+                "collision_rate_pct_ci95": c_ci.margin,
             }
 
-    # Save JSON
     Path(save_json).parent.mkdir(parents=True, exist_ok=True)
     with open(save_json, "w", encoding="utf-8") as f:
-        json.dump({"n10_multiseed": summary_n10, "density_sweep": {str(k): v for k, v in sweep_results.items()}}, f, indent=2)
+        json.dump(
+            {"n_seeds": len(seeds), "n10_multiseed": summary_n10, "density_sweep": {str(k): v for k, v in sweep_results.items()}},
+            f,
+            indent=2,
+        )
     print(f"\nBandit comparison metrics saved to '{save_json}'")
 
-    # Generate 2-panel comparative figure
+    # Generate 2-panel comparative figure (honest zero-origin axes + 95% CI bands)
     plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.2))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.2))
 
-    # Left panel: CW selection bar chart at N=10
     mab_labels = [k for k in summary_n10 if "cw_dist_mean" in summary_n10[k]]
     short_names = [k.replace("MAB: ", "") for k in mab_labels]
     x = np.arange(len(mab_labels))
@@ -201,14 +229,14 @@ def run_bandit_comparison(
     for idx in range(4):
         vals = [summary_n10[k]["cw_dist_mean"][idx] for k in mab_labels]
         ax1.bar(x + (idx - 1.5) * width, vals, width, label=cw_names[idx], color=cw_colors[idx])
+    ax1.set_ylim(0, 100)
     ax1.set_xticks(x)
     ax1.set_xticklabels(short_names, rotation=15, ha="right", fontsize=9.5)
-    ax1.set_ylabel("Selection Frequency (%)", fontsize=10.5)
-    ax1.set_title("Learned CW Action Distribution (N=10)", fontsize=12, fontweight="bold")
+    ax1.set_ylabel("Action Selection Frequency [%]", fontsize=10.5)
+    ax1.set_title(f"Learned CW Action Distribution (N={num_nodes}, n={len(seeds)} Seeds)", fontsize=11.5, fontweight="bold")
     ax1.legend(frameon=True, fontsize=9)
     ax1.grid(True, linestyle=":", alpha=0.6)
 
-    # Right panel: Normalized Throughput S(N) across densities
     styles = {
         "Baseline (BEB Standard)": ("#555555", "s", "--"),
         "MAB: Pure Greedy (Q0=0, eps=0)": ("#8c564b", "v", "-"),
@@ -220,11 +248,14 @@ def run_bandit_comparison(
     for label, (col, mk, ls) in styles.items():
         if label not in sweep_results[nodes_sweep[0]]:
             continue
-        ys = [sweep_results[n][label]["normalized_throughput"] for n in nodes_sweep]
+        ys = np.array([sweep_results[n][label]["normalized_throughput"] for n in nodes_sweep])
+        cis = np.array([sweep_results[n][label]["normalized_throughput_ci95"] for n in nodes_sweep])
         ax2.plot(nodes_sweep, ys, label=label, color=col, marker=mk, linestyle=ls, linewidth=2.0, markersize=7)
-    ax2.set_xlabel("Contending Stations (N)", fontsize=10.5)
-    ax2.set_ylabel("Normalized Airtime Throughput (S)", fontsize=10.5)
-    ax2.set_title("Stateless MABs vs. Context-Aware DQN Across Densities", fontsize=12, fontweight="bold")
+        ax2.fill_between(nodes_sweep, ys - cis, ys + cis, color=col, alpha=0.14)
+    ax2.set_ylim(0, 1.0)
+    ax2.set_xlabel("Contending Wireless Stations N [nodes]", fontsize=10.5)
+    ax2.set_ylabel("Normalized Throughput S [dimensionless]", fontsize=10.5)
+    ax2.set_title("Stateless MABs vs. Context-Aware DQN (Mean ± 95% CI)", fontsize=11.5, fontweight="bold")
     ax2.legend(loc="best", frameon=True, fontsize=8.5)
     ax2.grid(True, linestyle=":", alpha=0.6)
 
@@ -238,5 +269,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Compare Stateless MAB exploration strategies in CSMA/CA.")
     parser.add_argument("--nodes", type=int, default=10)
     parser.add_argument("--steps", type=int, default=50000)
+    parser.add_argument("--n-seeds", type=int, default=20)
     args = parser.parse_args()
-    run_bandit_comparison(num_nodes=args.nodes, eval_steps=args.steps)
+    run_bandit_comparison(
+        num_nodes=args.nodes,
+        eval_steps=args.steps,
+        seeds=list(range(42, 42 + args.n_seeds)),
+    )

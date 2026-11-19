@@ -6,18 +6,20 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+import numpy as np
 from src.csma_rl.envs import make_env
 from src.csma_rl.utils.metrics import (
     summarize_metrics,
     calculate_bianchi_beb_theoretical,
     calculate_bianchi_optimal_limit,
 )
+from src.csma_rl.utils.stats import summarize_skewed
 from src.csma_rl.agents import (
     StandardCSMAAgent,
     DQNAgent,
@@ -30,7 +32,6 @@ from src.csma_rl.agents import (
 from src.csma_rl.utils.config import MABConfig, MODEL_STYLES, set_global_seed
 
 
-
 def evaluate_single_agent(
     version: str,
     weights_path: Optional[str] = None,
@@ -40,7 +41,8 @@ def evaluate_single_agent(
     history_length: int = 5,
     carrier_sense_freeze: bool = True,
     seed: int = 42,
-) -> Dict[str, float]:
+    return_raw_delays: bool = False,
+) -> Dict[str, Any]:
     """Runs a simulated evaluation on unified IEEE 802.11 DCF MAC/PHY physics."""
     set_global_seed(seed)
     env = make_env(
@@ -95,35 +97,47 @@ def evaluate_single_agent(
         if isinstance(agent, MultiArmedBanditAgent):
             agent.update(info)
 
-    return summarize_metrics(
+    metrics: Dict[str, Any] = summarize_metrics(
         env.successful_transmissions,
         env.total_collisions,
         eval_steps,
         elapsed_time=env.elapsed_slots,
         useful_airtime=env.useful_airtime,
     )
-    
 
-def print_table(results: Dict[str, Dict[str, float]], num_nodes: int = 10) -> None:
+    # Skewed packet delay statistics (Median, 95th percentile, CoV)
+    delay_summary = summarize_skewed(getattr(env, "packet_delays", []))
+    metrics["delay_median_slots"] = delay_summary.median
+    metrics["delay_p95_slots"] = delay_summary.p95
+    metrics["delay_p99_slots"] = delay_summary.p99
+    metrics["delay_cov"] = delay_summary.cov
+    if return_raw_delays:
+        metrics["raw_packet_delays"] = np.asarray(getattr(env, "packet_delays", []), dtype=np.float64)
+
+    return metrics
+
+
+def print_table(results: Dict[str, Dict[str, Any]], num_nodes: int = 10) -> None:
     """Prints a formatted Markdown comparative evaluation table including Bianchi bounds."""
     header = (
-        f"| {'Model / Protocol':<32} | {'Throughput':>10} | {'Collisions':>10} | "
-        f"{'Collision %':>11} | {'Norm. S':>8} | {'Delay (sl)':>10} | {'Fairness':>8} |"
+        f"| {'Model / Protocol':<32} | {'Throughput':>10} | {'Collision %':>11} | "
+        f"{'Norm. S':>8} | {'Delay Med/P95':>15} | {'Fairness':>8} |"
     )
-    sep = f"|{'-'*34}|{'-'*12}|{'-'*12}|{'-'*13}|{'-'*10}|{'-'*12}|{'-'*10}|"
+    sep = f"|{'-'*34}|{'-'*12}|{'-'*13}|{'-'*10}|{'-'*17}|{'-'*10}|"
 
     print("\n" + sep)
     print(header)
     print(sep)
 
     for name, m in results.items():
+        d_med = m.get("delay_median_slots", m.get("avg_delay_slots", 0.0))
+        d_p95 = m.get("delay_p95_slots", 0.0)
         row = (
             f"| {name:<32} "
             f"| {int(m['throughput']):>10d} "
-            f"| {int(m.get('collisions', 0)):>10d} "
             f"| {m.get('collision_rate_pct', 0.0):>10.2f}% "
             f"| {m.get('normalized_throughput', 0.0):>8.4f} "
-            f"| {m.get('avg_delay_slots', 0.0):>10.2f} "
+            f"| {d_med:>6.1f} / {d_p95:>6.1f} "
             f"| {m.get('jain_fairness', 0.0):>8.4f} |"
         )
         print(row)
@@ -133,17 +147,17 @@ def print_table(results: Dict[str, Dict[str, float]], num_nodes: int = 10) -> No
     print(sep)
     print(
         f"| {'Bianchi Analytical BEB (Theory)':<32} "
-        f"| {'---':>10} | {'---':>10} "
+        f"| {'---':>10} "
         f"| {bianchi_beb['event_collision_rate_pct']:>10.2f}% "
         f"| {bianchi_beb['normalized_throughput']:>8.4f} "
-        f"| {'---':>10} | {'1.0000':>8} |"
+        f"| {'---':>15} | {'1.0000':>8} |"
     )
     print(
         f"| {'Bianchi Theoretical Optimal S*':<32} "
-        f"| {'---':>10} | {'---':>10} "
+        f"| {'---':>10} "
         f"| {bianchi_opt['optimal_collision_rate_pct']:>10.2f}% "
         f"| {bianchi_opt['max_normalized_throughput']:>8.4f} "
-        f"| {'---':>10} | {'1.0000':>8} |"
+        f"| {'---':>15} | {'1.0000':>8} |"
     )
     print(sep + "\n")
 
@@ -153,10 +167,10 @@ def evaluate_all(
     num_nodes: int = 10,
     seed: int = 42,
     save_json_path: str = "results/benchmark_results.json",
-) -> Dict[str, Dict[str, float]]:
+) -> Dict[str, Dict[str, Any]]:
     """Runs fair comparative evaluation across all models on identical 802.11 MAC physics."""
     print(f"\nRunning unified IEEE 802.11 DCF benchmark on {num_nodes} nodes over {eval_steps} virtual slots...")
-    results: Dict[str, Dict[str, float]] = {}
+    results: Dict[str, Dict[str, Any]] = {}
 
     print("Evaluating Baseline (BEB Standard)...")
     results["Baseline (BEB Standard)"] = evaluate_single_agent(
@@ -201,6 +215,7 @@ def evaluate_all(
     print(f"Benchmark metrics saved to '{save_json_path}'")
 
     return results
+
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Evaluate trained CSMA/CA models against BEB and Bianchi bounds.")

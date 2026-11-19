@@ -28,6 +28,7 @@ from scripts.plot_pareto import generate_pareto_plots
 from scripts.scalability import run_scalability_benchmark
 from scripts.compare_bandits import run_bandit_comparison
 from scripts.plot_head_to_head import run_multiseed_and_head_to_head
+from scripts.rl_metrics import run_rl_specific_metrics
 
 BANNER = r"""
 ================================================================================
@@ -247,6 +248,7 @@ def parse_args():
     parser.add_argument("--steps", type=int, default=1000, help="Steps per training episode (default: 1000)")
     parser.add_argument("--eval-steps", type=int, default=50000, help="Evaluation steps (default: 50000)")
     parser.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility (default: 42)")
+    parser.add_argument("--rl-metrics", action="store_true", help="Evaluate RL-specific metrics (learning time, exploration cost, overhead, sensitivity)")
 
     return parser.parse_args()
 
@@ -276,6 +278,8 @@ def main():
         generate_pareto_plots(num_nodes=args.nodes, save_path="results/pareto_front_v4.png")
     elif args.test:
         run_unit_tests()
+    elif args.rl_metrics:
+        run_rl_specific_metrics()
     else:
         interactive_menu(nodes=args.nodes, episodes=args.episodes, steps=args.steps, eval_steps=args.eval_steps, seed=args.seed)
 

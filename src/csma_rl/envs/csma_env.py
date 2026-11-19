@@ -1,6 +1,6 @@
 """Unified IEEE 802.11 DCF CSMA/CA Gymnasium Environment (V1 - V4 + Fair Physical MAC)."""
 
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
@@ -69,6 +69,8 @@ class CSMAEnv(gym.Env):
         self.total_collisions = 0
         self.elapsed_slots = 0.0
         self.useful_airtime = 0.0
+        self.hol_arrival_time = np.zeros(self.num_nodes, dtype=np.float64)
+        self.packet_delays: List[float] = []
 
     def _sample_backoff(self, cw: int) -> int:
         """Samples a new backoff counter according to physical MAC rules."""
@@ -90,6 +92,9 @@ class CSMAEnv(gym.Env):
         self.elapsed_slots = 0.0
         self.useful_airtime = 0.0
         self.channel_history.fill(0)
+
+        self.hol_arrival_time = np.zeros(self.num_nodes, dtype=np.float64)
+        self.packet_delays = []
 
         if self.carrier_sense_freeze:
             self.backoff_counters = np.random.randint(1, 17, size=self.num_nodes)
@@ -132,6 +137,11 @@ class CSMAEnv(gym.Env):
             current_channel_status = 1
             slot_duration = self.timing.t_success
             self.useful_airtime += self.timing.t_payload
+
+            completion_time = self.elapsed_slots + slot_duration
+            pkt_delay = float(completion_time - self.hol_arrival_time[winner])
+            self.packet_delays.append(pkt_delay)
+            self.hol_arrival_time[winner] = completion_time
 
             cw = 16 * (2 ** int(actions[winner]))
             self.backoff_counters[winner] = self._sample_backoff(cw)
@@ -197,6 +207,7 @@ class CSMAEnv(gym.Env):
             "tx_outcomes": tx_outcomes,
             "channel_busy": bool(current_channel_status),
             "slot_duration": float(slot_duration),
+            "packet_delays": self.packet_delays,
         }
 
         return self._get_obs(current_channel_status), rewards, terminated, truncated, info
