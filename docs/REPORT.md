@@ -82,7 +82,7 @@ For $N=10$ stations, numerical optimization gives $\tau^* = 0.0265$ and the theo
 ## 3. Learning Agent Architectures
 
 ### 3.1 Decentralized Stateless Multi-Armed Bandits (MAC-Layer Feedback)
-To bridge static heuristics (BEB) and context-aware MARL (DQN), we implement four decentralized Multi-Armed Bandit controllers (`src/csma_rl/agents/mab_agent.py`), equivalent to single-state tabular Q-learning ($\vert{}\mathcal{S}\vert{} = 1, \gamma = 0$). Crucially, these agents operate purely on **physical MAC-layer feedback** emitted by `CSMAEnv` (`tx_outcomes`: $+1$ on MAC `ACK`, $-1$ on `ACK Timeout`) without inspecting RL rewards or shared channel history.
+To bridge static heuristics (BEB) and context-aware MARL (DQN), we implement four decentralized Multi-Armed Bandit controllers (`src/csma_rl/agents/mab_agent.py`), equivalent to single-state tabular Q-learning ($|\mathcal{S}| = 1$, $\gamma = 0$). Crucially, these agents operate purely on **physical MAC-layer feedback** emitted by `CSMAEnv` (`tx_outcomes`: $+1$ on MAC `ACK`, $-1$ on `ACK Timeout`) without inspecting RL rewards or shared channel history.
 
 Each station $i$ treats the four Contention Window sizes $a \in \{0, 1, 2, 3\} \mapsto CW \in \{16, 32, 64, 128\}$ as bandit arms. Upon completing a packet contention after $\Delta t_{\text{wait}}$ physical slots, the station computes a local MAC utility:
 $$U_i(a) = \mathbb{I}[\text{ACK}] \cdot (+1.0) + \mathbb{I}[\text{Timeout}] \cdot (-1.5) - \lambda_{\text{delay}} \cdot \frac{\Delta t_{\text{wait}}}{30.0}$$
