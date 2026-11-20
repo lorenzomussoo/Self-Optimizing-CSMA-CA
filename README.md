@@ -15,58 +15,73 @@ Carrier Sense Multiple Access with Collision Avoidance (**CSMA/CA**) is the fund
 
 This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)** and **Multi-Armed Bandit (MAB)** optimization suite operating over a unified IEEE 802.11 DCF MAC/PHY model:
 1. **IEEE 802.11 DCF Standard BEB (Heuristic Baseline):** Deterministic, memoryless doubling of $CW \in \{16, 32, 64, 128\}$ on collision and reset to $CW_{\min}=16$ on ACK.
-2. **Decentralized Stateless Multi-Armed Bandits (MAC-Layer ACK/Timeout Feedback):** Four canonical exploration-exploitation strategies (*Pure Greedy*, *Constant $\epsilon$-Greedy*, *Optimistic Initial Values*, and *Discounted UCB1*) evaluated across multiple random seeds without channel history.
+2. **Decentralized Stateless Multi-Armed Bandits (MAC-Layer ACK/Timeout Feedback):** Four canonical exploration-exploitation strategies (*Pure Greedy*, *Constant $\epsilon$-Greedy*, *Optimistic Initial Values*, and *Discounted UCB1*) evaluated across $n = 20$ random seeds without channel history.
 3. **Deep Q-Networks (IDQN with Parameter Sharing — V1 to V4):**
    * **V1 (Conservative RL):** Suffers from risk-aversion collapse ($CW=128$, underutilizing channel bandwidth).
-   * **V2 (Aggressive RL):** Severe tragedy of the commons ($46.64\%$ collisions, packet jamming).
+   * **V2 (Aggressive RL):** Severe tragedy of the commons ($46.46\%$ collisions, packet jamming).
    * **V3 (History-Augmented RL):** Expanded 6D state space with channel history, constrained by selfish incentives.
-   * **V4 (Cooperative MARL & Real CSMA Physics):** **The Breakthrough.** Combines realistic carrier sense countdown freezing with cooperative social-welfare reward shaping.
+   * **V4 (Cooperative MARL & Real CSMA Physics):** **The Breakthrough.** Combines realistic carrier sense countdown freezing with cooperative social-welfare reward shaping, achieving **$0\text{ bytes}$** of inter-node signaling overhead and **$19.02\text{ KB}$** memory footprint.
 4. **Analytical Validation (Bianchi, 2000):** Exact 2D Markov chain fixed-point solver and theoretical optimal channel capacity $S^*$.
-5. **Scalability & Zero-Shot Generalization Stress-Testing:** Multi-density benchmark evaluating policies across $N \in [5, 10, 20, 30, 50]$ stations under Zero-Shot transfer from $N=10$ and optional per-density retraining.
+5. **Scalability & Zero-Shot Generalization Stress-Testing:** Multi-density benchmark evaluating policies across $N \in [5, 10, 20, 30, 50]$ stations over $n = 20$ seeds under Zero-Shot transfer from $N=10$ and optional per-density retraining.
+6. **RL-Specific Protocol Evaluation:** Quantification of convergence episode $t^*$, exploration cost, inference latency, memory overhead, and hyperparameter sensitivity.
 
 ---
 
 ## 📊 Performance Benchmarks & Analysis
 
-### 1. Multi-Seed Statistical Benchmark ($N = 10$, 5 Seeds: Mean $\pm$ Std)
+### 1. Multi-Seed Statistical Benchmark ($N = 10$, $n = 20$ Seeds, $50{,}000$ Slots: Mean $\pm$ 95% CI)
 
-| Protocol / Model Variant | Packets (TX) | Collision Rate (%) | Norm. Throughput $S$ | Avg Delay (slots) | Jain's Fairness |
+| Protocol / Model Variant | Norm. Throughput $S$ ($\text{CI}_{95}$) | Collision Rate ($\text{CI}_{95}$) | Packet Delay Mean ($\text{CI}_{95}$) | Delay Med / P95 [slots] | Jain's Fairness ($\text{CI}_{95}$) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Baseline (BEB Standard)** | $11,733 \pm 137$ | $24.99\% \pm 0.30\%$ | $0.4809 \pm 0.0021$ | $41.59 \pm 0.18$ | $0.9983 \pm 0.0005$ |
-| **Bandit (Adaptive UCB1)** | $10,200 \pm 100$ | $16.81\% \pm 0.35\%$ | **$0.5134 \pm 0.0020$** | **$38.96 \pm 0.15$** | $0.9970 \pm 0.0006$ |
-| **V1 (Conservative RL)** | $5,918 \pm 52$ | **$6.70\% \pm 0.19\%$** | $0.5096 \pm 0.0014$ | $39.25 \pm 0.11$ | $0.9993 \pm 0.0005$ |
-| **V2 (Aggressive RL)** | $11,115 \pm 53$ | $46.64\% \pm 0.21\%$ | $0.3613 \pm 0.0013$ | $55.35 \pm 0.20$ | $0.9992 \pm 0.0002$ |
-| **V3 (RL + History)** | **$12,012 \pm 69$** | $31.77\% \pm 0.48\%$ | $0.4464 \pm 0.0028$ | $44.81 \pm 0.28$ | **$0.9997 \pm 0.0001$** |
-| **V4 (Cooperative MARL & Real CSMA)** | $11,055 \pm 33$ | **$19.95\% \pm 0.40\%$** | **$0.5031 \pm 0.0022$** | **$39.76 \pm 0.17$** | **$0.9982 \pm 0.0008$** |
-| *Bianchi Analytical BEB (Theory)* | *---* | *24.96%* | *0.4969* | *---* | *1.0000* |
-| *Bianchi Theoretical Optimal $S^*$* | *---* | *22.33% ($p^*$)* | *0.5391* | *---* | *1.0000* |
+| **Baseline (BEB Standard)** | $0.4805 \pm 0.0007$ | $25.03\% \pm 0.10\%$ | $415.6 \pm 0.6$ | $244.0$ / $1397.0$ | $0.9971 \pm 0.0005$ |
+| **Bandit (Adaptive UCB1)** | **$0.5139 \pm 0.0009$** | $16.68\% \pm 0.17\%$ | **$388.8 \pm 0.6$** | $231.0$ / $1268.0$ | $0.9971 \pm 0.0007$ |
+| **V1 (Conservative RL)** | $0.5090 \pm 0.0008$ | **$6.90\% \pm 0.14\%$** | $392.5 \pm 0.6$ | $373.0$ / **$806.4$** | $0.9995 \pm 0.0001$ |
+| **V2 (Aggressive RL)** | $0.3625 \pm 0.0010$ | $46.46\% \pm 0.15\%$ | $551.4 \pm 1.5$ | $409.0$ / $1486.0$ | $0.9994 \pm 0.0001$ |
+| **V3 (RL + History)** | $0.4473 \pm 0.0010$ | $31.62\% \pm 0.17\%$ | $446.9 \pm 1.0$ | $375.0$ / $1079.0$ | **$0.9997 \pm 0.0000$** |
+| **V4 (Cooperative MARL & Real CSMA)** | **$0.5019 \pm 0.0008$** | **$20.19\% \pm 0.15\%$** | **$398.1 \pm 0.7$** | **$185.0$** / $1460.0$ | **$0.9984 \pm 0.0004$** |
+| *Bianchi Analytical BEB (Theory)* | *0.4969* | *24.96%* | *---* | *---* | *1.0000* |
+| *Bianchi Theoretical Optimal $S^*$* | *0.5391* | *11.64%* | *---* | *---* | *1.0000* |
+
+> **95% CI Non-Overlap Test (BEB vs. DQN V4):** All four primary metrics—Normalized Throughput $S$ ($+4.4\%$), Collision Rate ($-19.3\%$ relative), Mean Packet Delay ($-4.2\%$, with $-24.2\%$ median delay reduction), and Jain's Fairness—show **statistically disjoint 95% confidence intervals**.
 
 <p align="center">
   <img src="results/head_to_head_beb_vs_v4.png" alt="Head-to-Head Protocol Benchmark: BEB vs V4" width="950"/>
 </p>
 
-### 2. Multi-Objective Pareto Trade-Off ($N = 10$, Seed = 42, 50,000 Slots)
+<p align="center">
+  <img src="results/delay_cdf_comparison.png" alt="Empirical Packet Access Delay CDF (20 Seeds)" width="850"/>
+</p>
+
+### 2. Multi-Objective Pareto Trade-Off ($N = 10$, Seed = 42, $50{,}000$ Slots)
 
 <p align="center">
   <img src="results/pareto_front_v4.png" alt="Multi-Objective Pareto Frontier" width="850"/>
 </p>
 
-### 3. Stateless Multi-Armed Bandit Ablation ($N = 10$, Mean $\pm$ Std over 5 Seeds)
+### 3. Stateless Multi-Armed Bandit Ablation ($N = 10$, Mean $\pm$ 95% CI over $n = 20$ Seeds)
 
-| Protocol / Bandit Strategy | Norm. Throughput $S$ | Collision Rate (%) | Avg Delay (slots) | Jain's Fairness | Learned CW Mix ($16 / 32 / 64 / 128$) |
+| Protocol / Bandit Strategy | Norm. Throughput $S$ ($\text{CI}_{95}$) | Collision Rate ($\text{CI}_{95}$) | Delay Med / P95 [slots] | Jain's Fairness | Learned CW Mix ($16 / 32 / 64 / 128$) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Baseline (BEB Standard)** | $0.4809 \pm 0.0021$ | $24.99\% \pm 0.30\%$ | $41.59 \pm 0.18$ | 0.9983 | Deterministic doubling |
-| **MAB: Pure Greedy ($Q_0=0, \epsilon=0$)** | $0.4779 \pm 0.0217$ | $25.36\% \pm 5.01\%$ | $41.93 \pm 1.82$ | 0.7752 | $45.4\% / 33.3\% / 18.1\% / 3.2\%$ |
-| **MAB: $\epsilon$-Greedy ($\epsilon=0.10$)** | $0.4950 \pm 0.0058$ | $21.76\% \pm 1.37\%$ | $40.41 \pm 0.48$ | 0.9736 | $44.9\% / 29.5\% / 16.7\% / 8.9\%$ |
-| **MAB: Optimistic Init ($Q_0=2.0$)** | $0.4637 \pm 0.0205$ | $28.42\% \pm 4.00\%$ | $43.22 \pm 1.94$ | 0.8363 | $48.5\% / 39.6\% / 10.7\% / 1.3\%$ |
-| **MAB: Discounted UCB1 ($c=1.4$)** | **$0.5134 \pm 0.0020$** | **$16.81\% \pm 0.35\%$** | **$38.96 \pm 0.15$** | **0.9970** | $32.2\% / 27.6\% / 23.0\% / 17.2\%$ |
-| **DQN V4 (Context-Aware MARL)** | $0.5031 \pm 0.0022$ | $19.95\% \pm 0.40\%$ | $39.76 \pm 0.17$ | **0.9982** | Context-conditioned on $H_5$ |
+| **Baseline (BEB Standard)** | $0.4805 \pm 0.0007$ | $25.03\% \pm 0.10\%$ | $243.8$ / $1396.9$ | 0.9971 | Deterministic doubling |
+| **MAB: Pure Greedy ($Q_0=0, \epsilon=0$)** | $0.4653 \pm 0.0132$ | $27.97\% \pm 2.70\%$ | $271.6$ / $1316.3$ | 0.7697 | $57.5\% / 25.5\% / 14.1\% / 2.8\%$ |
+| **MAB: $\epsilon$-Greedy ($\epsilon=0.10$)** | $0.4983 \pm 0.0031$ | $21.04\% \pm 0.72\%$ | $246.1$ / $1322.0$ | 0.9735 | $41.9\% / 31.0\% / 17.9\% / 9.2\%$ |
+| **MAB: Optimistic Init ($Q_0=2.0$)** | $0.4585 \pm 0.0118$ | $29.40\% \pm 2.28\%$ | $284.3$ / $1329.3$ | 0.8020 | $58.5\% / 30.4\% / 8.4\% / 2.7\%$ |
+| **MAB: Discounted UCB1 ($c=1.4$)** | **$0.5139 \pm 0.0009$** | **$16.68\% \pm 0.17\%$** | $231.6$ / **$1266.9$** | **0.9971** | $31.2\% / 27.4\% / 23.9\% / 17.4\%$ |
+| **DQN V4 (Context-Aware MARL)** | $0.5019 \pm 0.0008$ | $20.19\% \pm 0.15\%$ | **$184.6$** / $1459.4$ | **0.9984** | Context-conditioned on $H_5$ |
 
 <p align="center">
   <img src="results/bandit_comparison.png" alt="Stateless Multi-Armed Bandit Comparison" width="950"/>
 </p>
 
-### 4. Scalability & Zero-Shot Generalization Stress-Test (5 to 50 Contending Stations)
+### 4. Scalability & Zero-Shot Generalization Stress-Test ($N = 5$ to $50$ Stations, $n = 20$ Seeds)
+
+| Contending Stations ($N$) | Empirical BEB $S$ ($\text{CI}_{95}$) | Discounted UCB1 $S$ ($\text{CI}_{95}$) | **DQN V4 Zero-Shot $S$ ($\text{CI}_{95}$)** | V4 Collision Rate ($\text{CI}_{95}$) |
+| :---: | :---: | :---: | :---: | :---: |
+| **5** | $0.5204 \pm 0.0008$ | $0.5189 \pm 0.0009$ | **$0.5296 \pm 0.0009$** | **$12.62\% \pm 0.17\%$** |
+| **10** | $0.4805 \pm 0.0007$ | **$0.5139 \pm 0.0009$** | **$0.5019 \pm 0.0008$** | **$20.19\% \pm 0.15\%$** |
+| **20** | $0.4247 \pm 0.0006$ | $0.4343 \pm 0.0011$ | **$0.4560 \pm 0.0011$** | **$29.77\% \pm 0.19\%$** |
+| **30** | $0.3828 \pm 0.0006$ | $0.3538 \pm 0.0015$ | **$0.4197 \pm 0.0011$** | **$36.50\% \pm 0.18\%$** |
+| **50** | $0.3197 \pm 0.0007$ | $0.2371 \pm 0.0013$ | **$0.3564 \pm 0.0011$** | **$47.35\% \pm 0.18\%$** |
 
 <p align="center">
   <img src="results/scalability_analysis.png" alt="Scalability Stress-Test" width="950"/>
@@ -89,7 +104,7 @@ Self-Optimizing CSMA-CA/
 │       ├── __init__.py              # Package exports
 │       ├── envs/                    # Gymnasium network environments
 │       │   ├── __init__.py
-│       │   └── csma_env.py          # Unified IEEE 802.11 DCF CSMAEnv (V1-V4 + MAC ACK info)
+│       │   └── csma_env.py          # Unified IEEE 802.11 DCF CSMAEnv (V1-V4 + per-packet delays)
 │       ├── agents/                  # Protocol and learning agents
 │       │   ├── __init__.py
 │       │   ├── baseline.py          # Standard IEEE 802.11 BEB heuristic agent
@@ -98,6 +113,7 @@ Self-Optimizing CSMA-CA/
 │       └── utils/                   # Utilities and helper modules
 │           ├── __init__.py
 │           ├── metrics.py           # Bianchi (2000) solver, Jain's fairness, airtime metrics
+│           ├── stats.py             # 95% confidence intervals, CI overlap tests, skewed quantiles
 │           ├── plotting.py          # High-DPI Pareto and learning curve visualizers
 │           └── config.py            # Centralized physical layer timing & hyperparameters
 │
@@ -106,9 +122,10 @@ Self-Optimizing CSMA-CA/
 │   ├── train.py                     # Unified CLI training script (v1, v2, v3, v4)
 │   ├── evaluate.py                  # Comparative benchmark evaluator with Bianchi bounds
 │   ├── plot_pareto.py               # Script to generate Pareto frontier analysis plots
-│   ├── plot_head_to_head.py         # 5-seed statistical benchmark & BEB vs. V4 plot
-│   ├── scalability.py               # Scalability and generalization stress-test across N stations
-│   └── compare_bandits.py           # Multi-seed MAB ablation & CW action distribution script
+│   ├── plot_head_to_head.py         # 20-seed 95% CI benchmark, BEB vs. V4 plot & Delay CDF
+│   ├── scalability.py               # 20-seed scalability and zero-shot stress-test (N=5..50)
+│   ├── compare_bandits.py           # 20-seed MAB ablation & CW action distribution script
+│   └── rl_metrics.py                # RL-specific protocol evaluation (t*, overhead, sensitivity)
 │
 ├── models/                          # Pre-trained neural network checkpoints & metadata
 │   ├── dqn_csma.pth                 # V1 checkpoint (+ .json metadata)
@@ -119,24 +136,24 @@ Self-Optimizing CSMA-CA/
 ├── results/                         # Generated publication plots and JSON metrics
 │   ├── learning_curves_v*.png       # Training dynamics across V1-V4
 │   ├── pareto_front_v4.png          # Multi-objective Pareto front
-│   ├── head_to_head_beb_vs_v4.png   # 3-panel 5-seed statistical comparison: BEB vs. V4
-│   ├── scalability_analysis.png     # 3-panel scalability curve across N stations
-│   ├── bandit_comparison.png        # 2-panel MAB action distribution & density scaling
-│   └── *.json                       # Exported benchmark metrics
+│   ├── head_to_head_beb_vs_v4.png   # 3-panel 20-seed 95% CI comparison: BEB vs. V4
+│   ├── delay_cdf_comparison.png     # Empirical packet access delay CDF across 20 seeds
+│   ├── scalability_analysis.png     # 3-panel 20-seed scalability curve across N stations
+│   ├── bandit_comparison.png        # 2-panel 20-seed MAB action distribution & density scaling
+│   ├── rl_training_vs_eval.png      # Convergence t* & exploration cost vs. frozen evaluation
+│   └── *.json                       # Exported benchmark & RL protocol metrics
 │
 ├── docs/                            # Detailed academic documentation
-│   ├── REPORT.md                    # Master report with Bianchi theory, math, & findings
+│   ├── REPORT.md                    # Master academic report (methodology, 20-seed CI, critique)
 │   ├── PROJECT_GUIDE.md             # Comprehensive Italian study & oral defense guide
 │   └── IMPROVEMENTS.md              # SOTA extensions (MAPPO, Contextual Bandits, Wi-Fi 6/7)
 │
-└── tests/                           # Automated unit testing suite (16 unit tests)
+└── tests/                           # Automated unit testing suite
     ├── __init__.py
     ├── test_metrics.py              # Validation of Jain's fairness and Bianchi analytical solvers
     ├── test_envs.py                 # Gymnasium reset/step and carrier sense freezing tests
     └── test_agents.py               # Baseline BEB mapping, 4 MAB strategies, and DQN tests
 ```
-
----
 
 ## ⚡ Quickstart & Installation
 
@@ -158,13 +175,14 @@ Available interactive options:
 * `[0]` Run Baseline (Standard IEEE 802.11 BEB Heuristic)
 * `[B]` Run Bandit Baseline (Stateless Adaptive UCB1)
 * `[1]`–`[4]` Train & Evaluate Method 1 to Method 4 (V4 Recommended)
-* `[M]` Multi-Armed Bandit Comparison (Greedy vs. $\epsilon$-Greedy vs. Optimistic Init vs. UCB1)
-* `[A]` Run All in Sequence (Baseline $\rightarrow$ Bandit $\rightarrow$ V1..V4 $\rightarrow$ Evaluation $\rightarrow$ Pareto $\rightarrow$ MABs $\rightarrow$ Head-to-Head)
+* `[M]` Multi-Armed Bandit Comparison (20-Seed 95% CI: Greedy vs. $\epsilon$-Greedy vs. Optimistic Init vs. UCB1)
+* `[A]` Run All in Sequence (Full 12-Step Pipeline: Training + 20-Seed CI + Scalability + RL Metrics + Tests)
 * `[E]` Multi-Model Evaluation Table (with Bianchi bounds)
-* `[H]` Head-to-Head Multi-Seed Benchmark (`BEB` vs. `V4` + All Models Mean $\pm$ Std)
-* `[S]` Run Scalability & Generalization Stress-Test ($N=5..50$)
+* `[H]` Head-to-Head Multi-Seed Benchmark (20-Seed 95% CI: `BEB` vs. `V4` + Delay CDF)
+* `[S]` Run Scalability & Generalization Stress-Test (20-Seed 95% CI across $N=5..50$)
 * `[P]` Generate Pareto Frontier Analysis Plot
 * `[T]` Run Automated Unit Tests
+* `[R]` Evaluate RL-Specific Protocol Metrics (Convergence $t^*$, Exploration Cost, Overhead, Sensitivity)
 
 #### Option B: Direct CLI Commands
 ```bash
@@ -174,17 +192,20 @@ python main.py --all
 # Run Method 4 (Cooperative MARL & Real CSMA Physics)
 python main.py --run 4
 
-# Run 5-seed statistical benchmark across all models & BEB vs. V4 plot
+# Run 20-seed 95% CI statistical benchmark across all models, BEB vs. V4 plot & Delay CDF
 python main.py --head-to-head
 
-# Run multi-seed comparison of all 4 Multi-Armed Bandit strategies
+# Run 20-seed 95% CI comparison of all 4 Multi-Armed Bandit strategies
 python main.py --bandits
 
-# Run Scalability Benchmark (Zero-Shot across N=[5, 10, 20, 30, 50])
+# Run 20-seed Scalability Benchmark (Zero-Shot across N=[5, 10, 20, 30, 50])
 python main.py --scalability
 
 # Run Scalability Benchmark with dedicated retraining per density N
 python main.py --scalability --retrain
+
+# Run RL-specific protocol evaluation (convergence time, exploration cost, overhead, sensitivity)
+python main.py --rl-metrics
 
 # Print comparative benchmark table with Bianchi analytical bounds
 python main.py --evaluate

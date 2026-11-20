@@ -44,7 +44,7 @@ def plot_scalability_results(
         "V4 Retrained (Per-N)": {"color": "#d4af37", "marker": "*", "ls": "-"},
     }
 
-    fig, axes = plt.subplots(1, 3, figsize=(16.5, 5.0))
+    fig, axes = plt.subplots(1, 3, figsize=(16.5, 5.4))
 
     # Panel 1: Normalized Airtime Throughput S(N)
     for label, style in series_styles.items():
@@ -109,10 +109,10 @@ def plot_scalability_results(
 
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(
-        handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.10),
+        handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.08),
         ncol=3, frameon=True, fontsize=9.5, title=f"Scalability Across Densities (Mean ± 95% CI, n={n_seeds} Seeds)"
     )
-    plt.tight_layout()
+    plt.tight_layout(rect=[0.0, 0.0, 1.0, 0.89])
     Path(save_path).parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
@@ -135,12 +135,16 @@ def _eval_multiseed_config(
             num_nodes=num_nodes,
             eval_steps=eval_steps,
             seed=s,
+            return_raw_delays=True,
         )
         for s in seeds
     ]
     s_ci = compute_ci_95([r["normalized_throughput"] for r in runs])
     c_ci = compute_ci_95([r["collision_rate_pct"] for r in runs])
-    d_mean_ci = compute_ci_95([r["avg_delay_slots"] for r in runs])
+    service_int_ci = compute_ci_95([r["avg_delay_slots"] for r in runs])
+    d_mean_ci = compute_ci_95(
+        [float(np.mean(r["raw_packet_delays"])) for r in runs if len(r["raw_packet_delays"]) > 0]
+    )
     d_med_ci = compute_ci_95([r["delay_median_slots"] for r in runs])
     d_p95_ci = compute_ci_95([r["delay_p95_slots"] for r in runs])
     f_ci = compute_ci_95([r["jain_fairness"] for r in runs])
@@ -150,6 +154,7 @@ def _eval_multiseed_config(
         "normalized_throughput_ci95": s_ci.margin,
         "collision_rate_pct": c_ci.mean,
         "collision_rate_pct_ci95": c_ci.margin,
+        "channel_service_interval_slots": service_int_ci.mean,
         "avg_delay_slots": d_mean_ci.mean,
         "avg_delay_ci95": d_mean_ci.margin,
         "delay_median_slots": d_med_ci.mean,

@@ -81,14 +81,17 @@ def run_multiseed_and_head_to_head(
         coll_cnt_ci = compute_ci_95([r["collisions"] for r in runs])
         coll_pct_ci = compute_ci_95([r["collision_rate_pct"] for r in runs])
         s_ci = compute_ci_95([r["normalized_throughput"] for r in runs])
-        delay_mean_ci = compute_ci_95([r["avg_delay_slots"] for r in runs])
+        service_int_ci = compute_ci_95([r["avg_delay_slots"] for r in runs])
+        pkt_delay_mean_ci = compute_ci_95(
+            [float(np.mean(r["raw_packet_delays"])) for r in runs if len(r["raw_packet_delays"]) > 0]
+        )
         fair_ci = compute_ci_95([r["jain_fairness"] for r in runs])
 
         all_pkt_delays = np.concatenate([r["raw_packet_delays"] for r in runs if len(r["raw_packet_delays"]) > 0])
         skew_summary = summarize_skewed(all_pkt_delays)
         pooled_delays[label] = all_pkt_delays
 
-        ci_objects[label] = {"s": s_ci, "coll": coll_pct_ci, "delay": delay_mean_ci, "fair": fair_ci}
+        ci_objects[label] = {"s": s_ci, "coll": coll_pct_ci, "delay": pkt_delay_mean_ci, "fair": fair_ci}
 
         summary[label] = {
             "n_runs": len(seeds),
@@ -105,9 +108,10 @@ def run_multiseed_and_head_to_head(
             "norm_s_std": s_ci.std,
             "norm_s_ci95_margin": s_ci.margin,
             "norm_s_ci95": [s_ci.ci_low, s_ci.ci_high],
-            "delay_mean": delay_mean_ci.mean,
-            "delay_std": delay_mean_ci.std,
-            "delay_ci95_margin": delay_mean_ci.margin,
+            "channel_service_interval_mean": service_int_ci.mean,
+            "delay_mean": pkt_delay_mean_ci.mean,
+            "delay_std": pkt_delay_mean_ci.std,
+            "delay_ci95_margin": pkt_delay_mean_ci.margin,
             "delay_median": skew_summary.median,
             "delay_p05": skew_summary.p05,
             "delay_p95": skew_summary.p95,
@@ -135,7 +139,7 @@ def run_multiseed_and_head_to_head(
             f"| {label:<33} "
             f"| {d['norm_s_mean']:.4f} +/- {d['norm_s_ci95_margin']:.4f} "
             f"| {d['coll_pct_mean']:5.2f}% +/- {d['coll_pct_ci95_margin']:4.2f}% "
-            f"| {d['delay_mean']:6.2f} +/- {d['delay_ci95_margin']:5.2f} "
+            f"| {d['delay_mean']:6.1f} +/- {d['delay_ci95_margin']:5.1f} "
             f"| {d['delay_median']:6.1f} / {d['delay_p95']:6.1f} "
             f"| {d['fairness_mean']:.4f} +/- {d['fairness_ci95_margin']:.4f} |"
         )
@@ -292,15 +296,17 @@ def plot_beb_vs_v4_head_to_head(
     d_p95s = [beb["delay_p95"], v4["delay_p95"]]
     d_delta_pct = ((v4["delay_median"] - beb["delay_median"]) / beb["delay_median"]) * 100.0
 
-    bars3 = axes[2].bar(
+    axes[2].bar(
         x - 0.14, d_meds, width=0.26, color=colors, edgecolor=edgecolors,
         linewidth=1.3, label="Median Delay (P50)", zorder=3
     )
-    bars3_p95 = axes[2].bar(
+    axes[2].bar(
         x + 0.14, d_p95s, width=0.26, color=["#999999", "#f0d575"], edgecolor=edgecolors,
         linewidth=1.3, hatch="//", label="Tail Delay (95th Percentile)", zorder=3
     )
-    axes[2].set_ylim(0, max(d_p95s) * 1.28)
+    y_max_p3 = max(d_p95s) * 1.34
+    offset_p3 = y_max_p3 * 0.018
+    axes[2].set_ylim(0, y_max_p3)
     axes[2].set_xticks(x)
     axes[2].set_xticklabels(labels, fontsize=10, fontweight="bold")
     axes[2].set_ylabel("MAC Access Delay [slots/packet]", fontsize=10)
@@ -309,14 +315,15 @@ def plot_beb_vs_v4_head_to_head(
     axes[2].grid(True, linestyle=":", alpha=0.6, zorder=0)
 
     f_vals = [beb["fairness_mean"], v4["fairness_mean"]]
+    label_bbox = {"boxstyle": "round,pad=0.15", "facecolor": "white", "alpha": 0.80, "edgecolor": "none"}
     for idx in range(2):
         axes[2].text(
-            x[idx] - 0.14, d_meds[idx] + 3.0, f"{d_meds[idx]:.1f}",
-            ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#111111"
+            x[idx] - 0.14, d_meds[idx] + offset_p3, f"{d_meds[idx]:.1f}",
+            ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#111111", bbox=label_bbox
         )
         axes[2].text(
-            x[idx] + 0.14, d_p95s[idx] + 3.0, f"{d_p95s[idx]:.1f}\n(J={f_vals[idx]:.3f})",
-            ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#111111"
+            x[idx] + 0.14, d_p95s[idx] + offset_p3, f"{d_p95s[idx]:.1f}\n(J={f_vals[idx]:.3f})",
+            ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#111111", bbox=label_bbox
         )
 
     fig.suptitle(

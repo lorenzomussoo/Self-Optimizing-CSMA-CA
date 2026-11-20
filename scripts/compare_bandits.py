@@ -77,7 +77,9 @@ def measure_bandit_with_cw_dist(
         elapsed_time=env.elapsed_slots,
         useful_airtime=env.useful_airtime,
     )
-    skew = summarize_skewed(getattr(env, "packet_delays", []))
+    raw_delays = np.asarray(getattr(env, "packet_delays", []), dtype=np.float64)
+    skew = summarize_skewed(raw_delays)
+    metrics["pkt_delay_mean_slots"] = float(np.mean(raw_delays)) if len(raw_delays) > 0 else metrics["avg_delay_slots"]
     metrics["delay_median_slots"] = skew.median
     metrics["delay_p95_slots"] = skew.p95
     metrics["cw_dist_pct"] = agent.get_action_distribution().tolist()
@@ -117,16 +119,26 @@ def run_bandit_comparison(
         runs = []
         for s in seeds:
             if key == "baseline":
-                m = evaluate_single_agent(version="v4", weights_path=None, num_nodes=num_nodes, eval_steps=eval_steps, seed=s)
+                m = evaluate_single_agent(
+                    version="v4", weights_path=None, num_nodes=num_nodes,
+                    eval_steps=eval_steps, seed=s, return_raw_delays=True
+                )
+                raw_d = np.asarray(m["raw_packet_delays"], dtype=np.float64)
+                m["pkt_delay_mean_slots"] = float(np.mean(raw_d)) if len(raw_d) > 0 else m["avg_delay_slots"]
             elif key == "dqn_v4":
-                m = evaluate_single_agent(version="v4", weights_path=v4_weights, num_nodes=num_nodes, eval_steps=eval_steps, seed=s)
+                m = evaluate_single_agent(
+                    version="v4", weights_path=v4_weights, num_nodes=num_nodes,
+                    eval_steps=eval_steps, seed=s, return_raw_delays=True
+                )
+                raw_d = np.asarray(m["raw_packet_delays"], dtype=np.float64)
+                m["pkt_delay_mean_slots"] = float(np.mean(raw_d)) if len(raw_d) > 0 else m["avg_delay_slots"]
             else:
                 m = measure_bandit_with_cw_dist(strategy=key, num_nodes=num_nodes, eval_steps=eval_steps, seed=s)
             runs.append(m)
 
         s_ci = compute_ci_95([r["normalized_throughput"] for r in runs])
         c_ci = compute_ci_95([r["collision_rate_pct"] for r in runs])
-        d_ci = compute_ci_95([r["avg_delay_slots"] for r in runs])
+        d_ci = compute_ci_95([r["pkt_delay_mean_slots"] for r in runs])
         f_ci = compute_ci_95([r["jain_fairness"] for r in runs])
 
         entry: Dict[str, Any] = {
