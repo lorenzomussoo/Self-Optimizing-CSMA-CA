@@ -1,202 +1,250 @@
 {
-  "5": {
-    "Bianchi BEB (Theory)": {
-      "normalized_throughput": 0.5378845761619285,
-      "collision_rate_pct": 15.705391773309941
+  "n_seeds": 20,
+  "results": {
+    "5": {
+      "Bianchi BEB (Theory)": {
+        "normalized_throughput": 0.5378845761619285,
+        "collision_rate_pct": 15.705391773309941
+      },
+      "Bianchi Optimal S*": {
+        "normalized_throughput": 0.5457915730911846,
+        "collision_rate_pct": 11.044720301361277
+      },
+      "Baseline (BEB Standard)": {
+        "normalized_throughput": 0.520429062533726,
+        "normalized_throughput_ci95": 0.0008335245243623473,
+        "collision_rate_pct": 15.865789779844004,
+        "collision_rate_pct_ci95": 0.11992782730901579,
+        "avg_delay_slots": 38.430257283493596,
+        "avg_delay_ci95": 0.06162085515016166,
+        "delay_median_slots": 133.6,
+        "delay_median_ci95": 0.3841337047928685,
+        "delay_p95_slots": 523.9875,
+        "jain_fairness": 0.9989355647482693,
+        "jain_fairness_ci95": 0.00036521264861247624
+      },
+      "Bandit (Adaptive UCB1)": {
+        "normalized_throughput": 0.5188657271479625,
+        "normalized_throughput_ci95": 0.0008915512370142221,
+        "collision_rate_pct": 6.855100669958309,
+        "collision_rate_pct_ci95": 0.14634198803022289,
+        "avg_delay_slots": 38.5461118946957,
+        "avg_delay_ci95": 0.06630086639066934,
+        "delay_median_slots": 127.4,
+        "delay_median_ci95": 1.8683376492430237,
+        "delay_p95_slots": 590.8849999999998,
+        "jain_fairness": 0.9984451382692588,
+        "jain_fairness_ci95": 0.0005050574812958849
+      },
+      "V4 Zero-Shot (Trained N=10)": {
+        "normalized_throughput": 0.5295603322442897,
+        "normalized_throughput_ci95": 0.0009258814336076936,
+        "collision_rate_pct": 12.622018505573282,
+        "collision_rate_pct_ci95": 0.17460600338752738,
+        "avg_delay_slots": 37.76767998978632,
+        "avg_delay_ci95": 0.06603086525265636,
+        "delay_median_slots": 102.85,
+        "delay_median_ci95": 0.22902512474215114,
+        "delay_p95_slots": 798.2499999999997,
+        "jain_fairness": 0.9993600254609201,
+        "jain_fairness_ci95": 0.000251312122052065
+      }
     },
-    "Bianchi Optimal S*": {
-      "normalized_throughput": 0.5457915730911846,
-      "collision_rate_pct": 11.044720301361277
+    "10": {
+      "Bianchi BEB (Theory)": {
+        "normalized_throughput": 0.49686317731040275,
+        "collision_rate_pct": 24.960274436756592
+      },
+      "Bianchi Optimal S*": {
+        "normalized_throughput": 0.5390682232583774,
+        "collision_rate_pct": 11.639847548495164
+      },
+      "Baseline (BEB Standard)": {
+        "normalized_throughput": 0.4805480926446891,
+        "normalized_throughput_ci95": 0.0006885025274789209,
+        "collision_rate_pct": 25.026085401284305,
+        "collision_rate_pct_ci95": 0.10324809349908619,
+        "avg_delay_slots": 41.61951311541135,
+        "avg_delay_ci95": 0.05948850835971789,
+        "delay_median_slots": 243.85,
+        "delay_median_ci95": 0.9988745916622471,
+        "delay_p95_slots": 1396.9224999999994,
+        "jain_fairness": 0.997080590445041,
+        "jain_fairness_ci95": 0.00047102929695505314
+      },
+      "Bandit (Adaptive UCB1)": {
+        "normalized_throughput": 0.5138637067306322,
+        "normalized_throughput_ci95": 0.0008576559967235726,
+        "collision_rate_pct": 16.676718811758892,
+        "collision_rate_pct_ci95": 0.16622781521100094,
+        "avg_delay_slots": 38.92129722106743,
+        "avg_delay_ci95": 0.06507304399623966,
+        "delay_median_slots": 231.6,
+        "delay_median_ci95": 1.9821075832504518,
+        "delay_p95_slots": 1266.8524999999997,
+        "jain_fairness": 0.9970534649588514,
+        "jain_fairness_ci95": 0.0006994650931826365
+      },
+      "V4 Zero-Shot (Trained N=10)": {
+        "normalized_throughput": 0.5018794662230643,
+        "normalized_throughput_ci95": 0.0008283121229963689,
+        "collision_rate_pct": 20.191085934829026,
+        "collision_rate_pct_ci95": 0.14705159799368053,
+        "avg_delay_slots": 39.85067649877068,
+        "avg_delay_ci95": 0.06576047022153106,
+        "delay_median_slots": 184.575,
+        "delay_median_ci95": 1.6759053882489436,
+        "delay_p95_slots": 1459.4125,
+        "jain_fairness": 0.9984178162758534,
+        "jain_fairness_ci95": 0.00035510468608686036
+      }
     },
-    "Baseline (BEB Standard)": {
-      "throughput": 10506.0,
-      "collisions": 2022.0,
-      "collision_rate_pct": 16.13984674329373,
-      "jain_fairness": 0.9985616866039378,
-      "channel_efficiency": 0.21012,
-      "normalized_throughput": 0.5185280240064755,
-      "avg_delay_slots": 38.57072149248049,
-      "total_steps": 50000.0
+    "20": {
+      "Bianchi BEB (Theory)": {
+        "normalized_throughput": 0.4388955253902926,
+        "collision_rate_pct": 35.70305615481328
+      },
+      "Bianchi Optimal S*": {
+        "normalized_throughput": 0.5358834549139995,
+        "collision_rate_pct": 11.921759241150564
+      },
+      "Baseline (BEB Standard)": {
+        "normalized_throughput": 0.42466335445447356,
+        "normalized_throughput_ci95": 0.0005701526969029941,
+        "collision_rate_pct": 35.66991568700497,
+        "collision_rate_pct_ci95": 0.08659475106691485,
+        "avg_delay_slots": 47.09649690419625,
+        "avg_delay_ci95": 0.06322895283312986,
+        "delay_median_slots": 468.625,
+        "delay_median_ci95": 3.743976001327965,
+        "delay_p95_slots": 3424.2649999999985,
+        "jain_fairness": 0.9953399391044064,
+        "jain_fairness_ci95": 0.0005904709698218303
+      },
+      "Bandit (Adaptive UCB1)": {
+        "normalized_throughput": 0.4342905186753474,
+        "normalized_throughput_ci95": 0.0010807996081256092,
+        "collision_rate_pct": 33.91452831010359,
+        "collision_rate_pct_ci95": 0.19540644994047887,
+        "avg_delay_slots": 46.0533572205001,
+        "avg_delay_ci95": 0.11442788798694245,
+        "delay_median_slots": 518.35,
+        "delay_median_ci95": 2.4730938044598902,
+        "delay_p95_slots": 3154.9499999999985,
+        "jain_fairness": 0.9952296287231459,
+        "jain_fairness_ci95": 0.0006539903812507807
+      },
+      "V4 Zero-Shot (Trained N=10)": {
+        "normalized_throughput": 0.45600450090316513,
+        "normalized_throughput_ci95": 0.0011131947661968708,
+        "collision_rate_pct": 29.767481075402394,
+        "collision_rate_pct_ci95": 0.18700581029203822,
+        "avg_delay_slots": 43.860354117351186,
+        "avg_delay_ci95": 0.10747215214548693,
+        "delay_median_slots": 424.875,
+        "delay_median_ci95": 3.474893423938389,
+        "delay_p95_slots": 2793.032499999999,
+        "jain_fairness": 0.9978826639642147,
+        "jain_fairness_ci95": 0.00035298341248065306
+      }
     },
-    "Bandit (Adaptive UCB1)": {
-      "throughput": 6397.0,
-      "collisions": 454.0,
-      "collision_rate_pct": 6.626769814624635,
-      "jain_fairness": 0.9985489399680219,
-      "channel_efficiency": 0.12794,
-      "normalized_throughput": 0.518263166209598,
-      "avg_delay_slots": 38.590433015476,
-      "total_steps": 50000.0
+    "30": {
+      "Bianchi BEB (Theory)": {
+        "normalized_throughput": 0.39629015748685786,
+        "collision_rate_pct": 42.91263884925487
+      },
+      "Bianchi Optimal S*": {
+        "normalized_throughput": 0.534845631621045,
+        "collision_rate_pct": 11.99529196809246
+      },
+      "Baseline (BEB Standard)": {
+        "normalized_throughput": 0.38282609521353456,
+        "normalized_throughput_ci95": 0.0005622561159963236,
+        "collision_rate_pct": 42.94404803250524,
+        "collision_rate_pct_ci95": 0.08659317084643499,
+        "avg_delay_slots": 52.24353166477067,
+        "avg_delay_ci95": 0.07677543677128826,
+        "delay_median_slots": 770.15,
+        "delay_median_ci95": 6.573687943722866,
+        "delay_p95_slots": 5966.394999999998,
+        "jain_fairness": 0.993545914811226,
+        "jain_fairness_ci95": 0.00064971012776329
+      },
+      "Bandit (Adaptive UCB1)": {
+        "normalized_throughput": 0.35381569155252807,
+        "normalized_throughput_ci95": 0.0014981408900015026,
+        "collision_rate_pct": 47.80496386982086,
+        "collision_rate_pct_ci95": 0.2422093533638762,
+        "avg_delay_slots": 56.53102220603936,
+        "avg_delay_ci95": 0.2405129690929727,
+        "delay_median_slots": 941.1,
+        "delay_median_ci95": 6.783199903496097,
+        "delay_p95_slots": 5651.322499999998,
+        "jain_fairness": 0.9943819857877433,
+        "jain_fairness_ci95": 0.0007044133180063692
+      },
+      "V4 Zero-Shot (Trained N=10)": {
+        "normalized_throughput": 0.4196846933667097,
+        "normalized_throughput_ci95": 0.0010888753845281311,
+        "collision_rate_pct": 36.50187574295006,
+        "collision_rate_pct_ci95": 0.17880342936272386,
+        "avg_delay_slots": 47.6562178129268,
+        "avg_delay_ci95": 0.12390473757189144,
+        "delay_median_slots": 1017.175,
+        "delay_median_ci95": 7.765608604311824,
+        "delay_p95_slots": 4306.039999999999,
+        "jain_fairness": 0.9975429797398933,
+        "jain_fairness_ci95": 0.0003022229962674261
+      }
     },
-    "V4 Zero-Shot (Trained N=10)": {
-      "throughput": 9746.0,
-      "collisions": 1397.0,
-      "collision_rate_pct": 12.537018756168667,
-      "jain_fairness": 0.9990538574656267,
-      "channel_efficiency": 0.19492,
-      "normalized_throughput": 0.5303094197122095,
-      "avg_delay_slots": 37.713831315411454,
-      "total_steps": 50000.0
-    }
-  },
-  "10": {
-    "Bianchi BEB (Theory)": {
-      "normalized_throughput": 0.49686317731040275,
-      "collision_rate_pct": 24.960274436756592
-    },
-    "Bianchi Optimal S*": {
-      "normalized_throughput": 0.5390682232583774,
-      "collision_rate_pct": 11.639847548495164
-    },
-    "Baseline (BEB Standard)": {
-      "throughput": 11570.0,
-      "collisions": 3925.0,
-      "collision_rate_pct": 25.3307518554356,
-      "jain_fairness": 0.9979051170546223,
-      "channel_efficiency": 0.2314,
-      "normalized_throughput": 0.4784402104806112,
-      "avg_delay_slots": 41.802506482281764,
-      "total_steps": 50000.0
-    },
-    "Bandit (Adaptive UCB1)": {
-      "throughput": 10154.0,
-      "collisions": 1987.0,
-      "collision_rate_pct": 16.366032452020725,
-      "jain_fairness": 0.9979802614168796,
-      "channel_efficiency": 0.20308,
-      "normalized_throughput": 0.5152470816281483,
-      "avg_delay_slots": 38.81632854047666,
-      "total_steps": 50000.0
-    },
-    "V4 Zero-Shot (Trained N=10)": {
-      "throughput": 11033.0,
-      "collisions": 2823.0,
-      "collision_rate_pct": 20.37384526558744,
-      "jain_fairness": 0.9984196082390904,
-      "channel_efficiency": 0.22066,
-      "normalized_throughput": 0.500894373166989,
-      "avg_delay_slots": 39.92857790265567,
-      "total_steps": 50000.0
-    }
-  },
-  "20": {
-    "Bianchi BEB (Theory)": {
-      "normalized_throughput": 0.4388955253902926,
-      "collision_rate_pct": 35.70305615481328
-    },
-    "Bianchi Optimal S*": {
-      "normalized_throughput": 0.5358834549139995,
-      "collision_rate_pct": 11.921759241150564
-    },
-    "Baseline (BEB Standard)": {
-      "throughput": 11717.0,
-      "collisions": 6579.0,
-      "collision_rate_pct": 35.95867949278334,
-      "jain_fairness": 0.9939614966869178,
-      "channel_efficiency": 0.23434,
-      "normalized_throughput": 0.4227918624203454,
-      "avg_delay_slots": 47.30460015362294,
-      "total_steps": 50000.0
-    },
-    "Bandit (Adaptive UCB1)": {
-      "throughput": 11882.0,
-      "collisions": 6103.0,
-      "collision_rate_pct": 33.93383375034563,
-      "jain_fairness": 0.9961433591488855,
-      "channel_efficiency": 0.23764,
-      "normalized_throughput": 0.43432093034306674,
-      "avg_delay_slots": 46.04889749200471,
-      "total_steps": 50000.0
-    },
-    "V4 Zero-Shot (Trained N=10)": {
-      "throughput": 11542.0,
-      "collisions": 5098.0,
-      "collision_rate_pct": 30.637019230767386,
-      "jain_fairness": 0.9983920237615594,
-      "channel_efficiency": 0.23084,
-      "normalized_throughput": 0.45071148529388794,
-      "avg_delay_slots": 44.37428521919944,
-      "total_steps": 50000.0
-    }
-  },
-  "30": {
-    "Bianchi BEB (Theory)": {
-      "normalized_throughput": 0.39629015748685786,
-      "collision_rate_pct": 42.91263884925487
-    },
-    "Bianchi Optimal S*": {
-      "normalized_throughput": 0.534845631621045,
-      "collision_rate_pct": 11.99529196809246
-    },
-    "Baseline (BEB Standard)": {
-      "throughput": 11280.0,
-      "collisions": 8508.0,
-      "collision_rate_pct": 42.99575500302997,
-      "jain_fairness": 0.9922835801829649,
-      "channel_efficiency": 0.2256,
-      "normalized_throughput": 0.3824895730900953,
-      "avg_delay_slots": 52.28900709219858,
-      "total_steps": 50000.0
-    },
-    "Bandit (Adaptive UCB1)": {
-      "throughput": 10943.0,
-      "collisions": 9836.0,
-      "collision_rate_pct": 47.336252947685296,
-      "jain_fairness": 0.9957160989802057,
-      "channel_efficiency": 0.21886,
-      "normalized_throughput": 0.3568871922732602,
-      "avg_delay_slots": 56.040116969752354,
-      "total_steps": 50000.0
-    },
-    "V4 Zero-Shot (Trained N=10)": {
-      "throughput": 11659.0,
-      "collisions": 6718.0,
-      "collision_rate_pct": 36.556565271805155,
-      "jain_fairness": 0.9974304178666559,
-      "channel_efficiency": 0.23318,
-      "normalized_throughput": 0.4193424822096856,
-      "avg_delay_slots": 47.693713011407496,
-      "total_steps": 50000.0
-    }
-  },
-  "50": {
-    "Bianchi BEB (Theory)": {
-      "normalized_throughput": 0.3315740851385394,
-      "collision_rate_pct": 53.244822582766304
-    },
-    "Bianchi Optimal S*": {
-      "normalized_throughput": 0.534023548959167,
-      "collision_rate_pct": 12.100266227110668
-    },
-    "Baseline (BEB Standard)": {
-      "throughput": 9979.0,
-      "collisions": 11476.0,
-      "collision_rate_pct": 53.488697273360366,
-      "jain_fairness": 0.9896414180689754,
-      "channel_efficiency": 0.19958,
-      "normalized_throughput": 0.3186697557525176,
-      "avg_delay_slots": 62.76089788555968,
-      "total_steps": 50000.0
-    },
-    "Bandit (Adaptive UCB1)": {
-      "throughput": 7777.0,
-      "collisions": 15185.0,
-      "collision_rate_pct": 66.13099904189242,
-      "jain_fairness": 0.9890028738803927,
-      "channel_efficiency": 0.15554,
-      "normalized_throughput": 0.23740838087911617,
-      "avg_delay_slots": 84.24302430243024,
-      "total_steps": 50000.0
-    },
-    "V4 Zero-Shot (Trained N=10)": {
-      "throughput": 10873.0,
-      "collisions": 9597.0,
-      "collision_rate_pct": 46.883243771370445,
-      "jain_fairness": 0.9969235990975398,
-      "channel_efficiency": 0.21746,
-      "normalized_throughput": 0.35929429880940184,
-      "avg_delay_slots": 55.66467396302768,
-      "total_steps": 50000.0
+    "50": {
+      "Bianchi BEB (Theory)": {
+        "normalized_throughput": 0.3315740851385394,
+        "collision_rate_pct": 53.244822582766304
+      },
+      "Bianchi Optimal S*": {
+        "normalized_throughput": 0.534023548959167,
+        "collision_rate_pct": 12.100266227110668
+      },
+      "Baseline (BEB Standard)": {
+        "normalized_throughput": 0.31970626369148336,
+        "normalized_throughput_ci95": 0.0006778909510954769,
+        "collision_rate_pct": 53.3254567499691,
+        "collision_rate_pct_ci95": 0.10152935785484898,
+        "avg_delay_slots": 62.558641209765526,
+        "avg_delay_ci95": 0.13245630982378992,
+        "delay_median_slots": 1582.475,
+        "delay_median_ci95": 11.31312763331742,
+        "delay_p95_slots": 11721.117499999997,
+        "jain_fairness": 0.9896082639462855,
+        "jain_fairness_ci95": 0.0009285743488729822
+      },
+      "Bandit (Adaptive UCB1)": {
+        "normalized_throughput": 0.2371235858892191,
+        "normalized_throughput_ci95": 0.0012531635267337086,
+        "collision_rate_pct": 66.18016455344187,
+        "collision_rate_pct_ci95": 0.1876515636402046,
+        "avg_delay_slots": 84.3544699831854,
+        "avg_delay_ci95": 0.4479230663688393,
+        "delay_median_slots": 2403.425,
+        "delay_median_ci95": 21.50863025742516,
+        "delay_p95_slots": 13757.132499999998,
+        "jain_fairness": 0.991567817763759,
+        "jain_fairness_ci95": 0.0005384491503030094
+      },
+      "V4 Zero-Shot (Trained N=10)": {
+        "normalized_throughput": 0.35635755984390033,
+        "normalized_throughput_ci95": 0.001112258879448958,
+        "collision_rate_pct": 47.34517121926386,
+        "collision_rate_pct_ci95": 0.17523105382860485,
+        "avg_delay_slots": 56.12578876867965,
+        "avg_delay_ci95": 0.17602215885160064,
+        "delay_median_slots": 2131.275,
+        "delay_median_ci95": 9.229792463544275,
+        "delay_p95_slots": 8052.032499999997,
+        "jain_fairness": 0.9958486824571183,
+        "jain_fairness_ci95": 0.0004512134505421998
+      }
     }
   }
 }

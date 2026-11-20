@@ -1,0 +1,61 @@
+{
+  "overhead": {
+    "architecture": "MLP (6 -> 64 -> 64 -> 4)",
+    "trainable_parameters": 4868,
+    "memory_footprint_kb": 19.02,
+    "inference_latency_us_per_station": 54.06,
+    "control_message_overhead_bytes": 0
+  },
+  "learning_and_exploration": {
+    "convergence_episode_t_star": 15,
+    "training_post_conv_throughput_s": {
+      "mean": 0.4836631011856358,
+      "ci95": 0.0020358041114496633
+    },
+    "evaluation_frozen_throughput_s": {
+      "mean": 0.45881643685802126,
+      "ci95": 0.037743011829678014
+    },
+    "exploration_throughput_cost": -0.0248,
+    "training_post_conv_collision_pct": {
+      "mean": 23.133140136726887,
+      "ci95": 0.4115487553838746
+    },
+    "evaluation_frozen_collision_pct": {
+      "mean": 28.435895068653185,
+      "ci95": 7.565302198524875
+    }
+  },
+  "hyperparameter_sensitivity": {
+    "Default (lr=5e-4, gamma=0.95)": {
+      "norm_s_mean": 0.4749,
+      "norm_s_ci95": 0.1101,
+      "collision_pct_mean": 24.93,
+      "collision_pct_ci95": 26.43
+    },
+    "Low LR (lr=1e-4, gamma=0.95)": {
+      "norm_s_mean": 0.5056,
+      "norm_s_ci95": 0.0833,
+      "collision_pct_mean": 17.69,
+      "collision_pct_ci95": 22.3
+    },
+    "High LR (lr=1e-3, gamma=0.95)": {
+      "norm_s_mean": 0.4702,
+      "norm_s_ci95": 0.2308,
+      "collision_pct_mean": 23.72,
+      "collision_pct_ci95": 49.03
+    },
+    "Myopic Horizon (lr=5e-4, gamma=0.85)": {
+      "norm_s_mean": 0.446,
+      "norm_s_ci95": 0.1687,
+      "collision_pct_mean": 29.9,
+      "collision_pct_ci95": 38.6
+    },
+    "Long Horizon (lr=5e-4, gamma=0.99)": {
+      "norm_s_mean": 0.4183,
+      "norm_s_ci95": 0.1343,
+      "collision_pct_mean": 36.59,
+      "collision_pct_ci95": 24.65
+    }
+  }
+}
