@@ -192,7 +192,7 @@ def evaluate_hyperparameter_sensitivity(
 ) -> Dict[str, Any]:
     """Evaluates sensitivity of DQN V4 across learning rates (alpha) and discount factors (gamma)."""
     configs = [
-        ("Default (lr=5e-4, gamma=0.95)", 5e-4, 0.95),
+        ("Baseline Config (lr=5e-4, gamma=0.95)", 5e-4, 0.95),
         ("Low LR (lr=1e-4, gamma=0.95)", 1e-4, 0.95),
         ("High LR (lr=1e-3, gamma=0.95)", 1e-3, 0.95),
         ("Myopic Horizon (lr=5e-4, gamma=0.85)", 5e-4, 0.85),

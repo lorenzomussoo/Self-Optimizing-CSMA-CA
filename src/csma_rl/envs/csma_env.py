@@ -33,6 +33,7 @@ class CSMAEnv(gym.Env):
         history_length: int = 5,
         carrier_sense_freeze: Optional[bool] = None,
         timing: Optional[IEEE80211Timing] = None,
+        warmup_steps: Optional[int] = None
     ):
         super().__init__()
         self.version = version.lower().strip()
@@ -71,6 +72,7 @@ class CSMAEnv(gym.Env):
         self.useful_airtime = 0.0
         self.hol_arrival_time = np.zeros(self.num_nodes, dtype=np.float64)
         self.packet_delays: List[float] = []
+        self.warmup_steps = int(warmup_steps) if warmup_steps is not None else (1000 if max_steps >= 5000 else 0)
 
     def _sample_backoff(self, cw: int) -> int:
         """Samples a new backoff counter according to physical MAC rules."""
@@ -195,6 +197,13 @@ class CSMAEnv(gym.Env):
                 rewards[waiting_nodes] -= 0.05
 
         self.elapsed_slots += slot_duration
+        if self.warmup_steps > 0 and self.current_step == self.warmup_steps:
+            self.successful_transmissions.fill(0)
+            self.total_collisions = 0
+            self.elapsed_slots = 0.0
+            self.useful_airtime = 0.0
+            self.packet_delays = []
+            self.hol_arrival_time.fill(0.0)
 
         if self.version in ("v3", "v4"):
             self.channel_history = np.roll(self.channel_history, -1)

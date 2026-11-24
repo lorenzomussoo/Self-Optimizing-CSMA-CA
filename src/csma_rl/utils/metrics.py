@@ -46,7 +46,7 @@ def calculate_channel_efficiency(
 def calculate_bianchi_beb_theoretical(
     num_nodes: int,
     cw_min: int = 16,
-    max_backoff_stage: int = 3,
+    max_backoff_stage: int = 6,
     sigma: float = 1.0,
     t_payload: float = 20.0,
     t_success: float = 30.0,
@@ -57,7 +57,7 @@ def calculate_bianchi_beb_theoretical(
     Args:
         num_nodes: Number of saturated contending stations (N).
         cw_min: Minimum contention window W (default: 16).
-        max_backoff_stage: Maximum doubling stage m such that CW_max = 2^m * W (default: 3 -> 128).
+        max_backoff_stage: Maximum doubling stage m such that CW_max = 2^m * W (default: 6 -> 1024).
         sigma: Idle slot duration (default: 1.0).
         t_payload: Payload duration in slot units (default: 20.0).
         t_success: Successful transmission duration Ts in slot units (default: 30.0).
