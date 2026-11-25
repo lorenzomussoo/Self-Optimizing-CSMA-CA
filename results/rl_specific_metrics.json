@@ -3,7 +3,7 @@
     "architecture": "MLP (6 -> 64 -> 64 -> 4)",
     "trainable_parameters": 4868,
     "memory_footprint_kb": 19.02,
-    "inference_latency_us_per_station": 54.06,
+    "inference_latency_us_per_station": 55.48,
     "control_message_overhead_bytes": 0
   },
   "learning_and_exploration": {
@@ -13,49 +13,49 @@
       "ci95": 0.0020358041114496633
     },
     "evaluation_frozen_throughput_s": {
-      "mean": 0.45881643685802126,
-      "ci95": 0.037743011829678014
+      "mean": 0.45913629737892725,
+      "ci95": 0.03775983656103215
     },
-    "exploration_throughput_cost": -0.0248,
+    "exploration_throughput_cost": -0.0245,
     "training_post_conv_collision_pct": {
       "mean": 23.133140136726887,
       "ci95": 0.4115487553838746
     },
     "evaluation_frozen_collision_pct": {
-      "mean": 28.435895068653185,
-      "ci95": 7.565302198524875
+      "mean": 28.38090924634248,
+      "ci95": 7.56775153100845
     }
   },
   "hyperparameter_sensitivity": {
-    "Default (lr=5e-4, gamma=0.95)": {
-      "norm_s_mean": 0.4749,
-      "norm_s_ci95": 0.1101,
-      "collision_pct_mean": 24.93,
-      "collision_pct_ci95": 26.43
+    "Baseline Config (lr=5e-4, gamma=0.95)": {
+      "norm_s_mean": 0.4748,
+      "norm_s_ci95": 0.1099,
+      "collision_pct_mean": 24.92,
+      "collision_pct_ci95": 26.44
     },
     "Low LR (lr=1e-4, gamma=0.95)": {
       "norm_s_mean": 0.5056,
-      "norm_s_ci95": 0.0833,
-      "collision_pct_mean": 17.69,
-      "collision_pct_ci95": 22.3
+      "norm_s_ci95": 0.0838,
+      "collision_pct_mean": 17.66,
+      "collision_pct_ci95": 22.41
     },
     "High LR (lr=1e-3, gamma=0.95)": {
-      "norm_s_mean": 0.4702,
-      "norm_s_ci95": 0.2308,
-      "collision_pct_mean": 23.72,
-      "collision_pct_ci95": 49.03
+      "norm_s_mean": 0.471,
+      "norm_s_ci95": 0.2318,
+      "collision_pct_mean": 23.58,
+      "collision_pct_ci95": 49.21
     },
     "Myopic Horizon (lr=5e-4, gamma=0.85)": {
-      "norm_s_mean": 0.446,
-      "norm_s_ci95": 0.1687,
-      "collision_pct_mean": 29.9,
-      "collision_pct_ci95": 38.6
+      "norm_s_mean": 0.4454,
+      "norm_s_ci95": 0.1694,
+      "collision_pct_mean": 29.99,
+      "collision_pct_ci95": 38.74
     },
     "Long Horizon (lr=5e-4, gamma=0.99)": {
-      "norm_s_mean": 0.4183,
-      "norm_s_ci95": 0.1343,
-      "collision_pct_mean": 36.59,
-      "collision_pct_ci95": 24.65
+      "norm_s_mean": 0.4177,
+      "norm_s_ci95": 0.1344,
+      "collision_pct_mean": 36.69,
+      "collision_pct_ci95": 24.64
     }
   }
 }

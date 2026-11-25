@@ -11,17 +11,17 @@
 
 ## 📌 Overview
 
-Carrier Sense Multiple Access with Collision Avoidance (**CSMA/CA**) is the fundamental medium access control (MAC) protocol of the IEEE 802.11 (Wi-Fi) Distributed Coordination Function (DCF). Under dense or saturated traffic conditions, its standard **Binary Exponential Backoff (BEB)** mechanism suffers from heavy collision overhead, high channel wastage, and fairness degradation due to its uncoordinated, memoryless doubling of the Contention Window ($CW$).
+Carrier Sense Multiple Access with Collision Avoidance (**CSMA/CA**) is the fundamental medium access control (MAC) protocol of the IEEE 802.11 (Wi-Fi) Distributed Coordination Function (DCF). Under dense or saturated traffic conditions, its standard **Binary Exponential Backoff (BEB)** mechanism suffers from heavy collision overhead, channel wastage, and short-term capture effects due to its uncoordinated, memoryless doubling of the Contention Window ($CW$).
 
 This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)** and **Multi-Armed Bandit (MAB)** optimization suite operating over a unified IEEE 802.11 DCF MAC/PHY model:
-1. **IEEE 802.11 DCF Standard BEB (Heuristic Baseline):** Deterministic, memoryless doubling of $CW \in \{16, 32, 64, 128\}$ on collision and reset to $CW_{\min}=16$ on ACK.
+1. **IEEE 802.11 DCF Standard BEB (Heuristic Baseline):** Deterministic, memoryless doubling of $CW \in \{16, 32, 64, 128, 256, 512, 1024\}$ ($m = 6$ stages) on collision and reset to $CW_{\min}=16$ on ACK.
 2. **Decentralized Stateless Multi-Armed Bandits (MAC-Layer ACK/Timeout Feedback):** Four canonical exploration-exploitation strategies (*Pure Greedy*, *Constant $\epsilon$-Greedy*, *Optimistic Initial Values*, and *Discounted UCB1*) evaluated across $n = 20$ random seeds without channel history.
 3. **Deep Q-Networks (IDQN with Parameter Sharing — V1 to V4):**
-   * **V1 (Conservative RL):** Suffers from risk-aversion collapse ($CW=128$, underutilizing channel bandwidth).
-   * **V2 (Aggressive RL):** Severe tragedy of the commons ($46.46\%$ collisions, packet jamming).
-   * **V3 (History-Augmented RL):** Expanded 6D state space with channel history, constrained by selfish incentives.
-   * **V4 (Cooperative MARL & Real CSMA Physics):** **The Breakthrough.** Combines realistic carrier sense countdown freezing with cooperative social-welfare reward shaping, achieving **$0\text{ bytes}$** of inter-node signaling overhead and **$19.02\text{ KB}$** memory footprint.
-4. **Analytical Validation (Bianchi, 2000):** Exact 2D Markov chain fixed-point solver and theoretical optimal channel capacity $S^*$.
+   * **V1 (Conservative RL):** Suffers from risk-aversion collapse ($CW=128$, leaving the channel idle $\approx 87\%$ of virtual slots with high median delay).
+   * **V2 (Aggressive RL):** Severe tragedy of the commons ($46.48\%$ collisions, packet jamming).
+   * **V3 (History-Augmented RL):** Expanded 6D state space with channel history, constrained by selfish incentives ($31.61\%$ collisions).
+   * **V4 (Cooperative MARL & Real CSMA Physics):** **The Balanced Pareto Operating Point.** Combines realistic carrier sense countdown freezing with cooperative social-welfare reward shaping, achieving **$0\text{ bytes}$** of inter-node signaling overhead and **$19.02\text{ KB}$** memory footprint.
+4. **Analytical Validation (Bianchi, 2000):** Exact 2D Markov chain fixed-point solver ($m=6$) and theoretical optimal channel capacity $S^*$.
 5. **Scalability & Zero-Shot Generalization Stress-Testing:** Multi-density benchmark evaluating policies across $N \in [5, 10, 20, 30, 50]$ stations over $n = 20$ seeds under Zero-Shot transfer from $N=10$ and optional per-density retraining.
 6. **RL-Specific Protocol Evaluation:** Quantification of convergence episode $t^*$, exploration cost, inference latency, memory overhead, and hyperparameter sensitivity.
 
@@ -29,20 +29,20 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
 
 ## 📊 Performance Benchmarks & Analysis
 
-### 1. Multi-Seed Statistical Benchmark ($N = 10$, $n = 20$ Seeds, $50{,}000$ Slots: Mean $\pm$ 95% CI)
+### 1. Steady-State Multi-Seed Benchmark ($N = 10$, $n = 20$ Seeds, $50{,}000$ Slots post-$1{,}000$-slot Warm-Up: Mean $\pm$ 95% CI)
 
 | Protocol / Model Variant | Norm. Throughput $S$ ($\text{CI}_{95}$) | Collision Rate ($\text{CI}_{95}$) | Packet Delay Mean ($\text{CI}_{95}$) | Delay Med / P95 [slots] | Jain's Fairness ($\text{CI}_{95}$) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Baseline (BEB Standard)** | $0.4805 \pm 0.0007$ | $25.03\% \pm 0.10\%$ | $415.6 \pm 0.6$ | $244.0$ / $1397.0$ | $0.9971 \pm 0.0005$ |
-| **Bandit (Adaptive UCB1)** | **$0.5139 \pm 0.0009$** | $16.68\% \pm 0.17\%$ | **$388.8 \pm 0.6$** | $231.0$ / $1268.0$ | $0.9971 \pm 0.0007$ |
-| **V1 (Conservative RL)** | $0.5090 \pm 0.0008$ | **$6.90\% \pm 0.14\%$** | $392.5 \pm 0.6$ | $373.0$ / **$806.4$** | $0.9995 \pm 0.0001$ |
-| **V2 (Aggressive RL)** | $0.3625 \pm 0.0010$ | $46.46\% \pm 0.15\%$ | $551.4 \pm 1.5$ | $409.0$ / $1486.0$ | $0.9994 \pm 0.0001$ |
-| **V3 (RL + History)** | $0.4473 \pm 0.0010$ | $31.62\% \pm 0.17\%$ | $446.9 \pm 1.0$ | $375.0$ / $1079.0$ | **$0.9997 \pm 0.0000$** |
-| **V4 (Cooperative MARL & Real CSMA)** | **$0.5019 \pm 0.0008$** | **$20.19\% \pm 0.15\%$** | **$398.1 \pm 0.7$** | **$185.0$** / $1460.0$ | **$0.9984 \pm 0.0004$** |
-| *Bianchi Analytical BEB (Theory)* | *0.4969* | *24.96%* | *---* | *---* | *1.0000* |
-| *Bianchi Theoretical Optimal $S^*$* | *0.5391* | *11.64%* | *---* | *---* | *1.0000* |
+| **Baseline (BEB Standard, $m=6$)** | $0.4931 \pm 0.0007$ | $22.34\% \pm 0.14\%$ | $404.0 \pm 1.0$ | $200.0$ / $1218.0$ | $0.9899 \pm 0.0031$ |
+| **Bandit (Adaptive UCB1)** | **$0.5138 \pm 0.0008$** | $16.71\% \pm 0.16\%$ | **$388.9 \pm 0.6$** | $231.0$ / $1270.0$ | $0.9970 \pm 0.0007$ |
+| **V1 (Conservative RL)** | $0.5091 \pm 0.0008$ | **$6.87\% \pm 0.15\%$** | $392.4 \pm 0.6$ | $373.0$ / **$806.0$** | $0.9995 \pm 0.0001$ |
+| **V2 (Aggressive RL)** | $0.3623 \pm 0.0010$ | $46.48\% \pm 0.15\%$ | $551.6 \pm 1.5$ | $410.0$ / $1486.0$ | $0.9994 \pm 0.0001$ |
+| **V3 (RL + History)** | $0.4473 \pm 0.0011$ | $31.61\% \pm 0.18\%$ | $446.8 \pm 1.1$ | $375.0$ / $1079.0$ | **$0.9997 \pm 0.0000$** |
+| **V4 (Cooperative MARL & Real CSMA)** | **$0.5020 \pm 0.0008$** | **$20.17\% \pm 0.14\%$** | **$398.0 \pm 0.6$** | **$185.0$** / $1459.0$ | **$0.9983 \pm 0.0004$** |
+| *Bianchi Analytical BEB (Theory, $m=6$)* | *0.5084* | *22.47%* | *---* | *---* | *1.0000* |
+| *Bianchi Theoretical Optimal $S^*$* | *0.5391* | *11.64% ($p^*=21.46\%$)* | *---* | *---* | *1.0000* |
 
-> **95% CI Non-Overlap Test (BEB vs. DQN V4):** All four primary metrics—Normalized Throughput $S$ ($+4.4\%$), Collision Rate ($-19.3\%$ relative), Mean Packet Delay ($-4.2\%$, with $-24.2\%$ median delay reduction), and Jain's Fairness—show **statistically disjoint 95% confidence intervals**.
+> **95% CI Non-Overlap Test (BEB vs. DQN V4):** All four primary metrics—Normalized Throughput $S$ ($+1.8\%$), Collision Rate ($-9.7\%$ relative), Mean Packet Delay ($-1.5\%$, with $-7.5\%$ median delay reduction), and Jain's Fairness ($+0.0084$)—show **statistically disjoint 95% confidence intervals**.
 
 <p align="center">
   <img src="results/head_to_head_beb_vs_v4.png" alt="Head-to-Head Protocol Benchmark: BEB vs V4" width="950"/>
@@ -62,12 +62,12 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
 
 | Protocol / Bandit Strategy | Norm. Throughput $S$ ($\text{CI}_{95}$) | Collision Rate ($\text{CI}_{95}$) | Delay Med / P95 [slots] | Jain's Fairness | Learned CW Mix ($16 / 32 / 64 / 128$) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Baseline (BEB Standard)** | $0.4805 \pm 0.0007$ | $25.03\% \pm 0.10\%$ | $243.8$ / $1396.9$ | 0.9971 | Deterministic doubling |
-| **MAB: Pure Greedy ($Q_0=0, \epsilon=0$)** | $0.4653 \pm 0.0132$ | $27.97\% \pm 2.70\%$ | $271.6$ / $1316.3$ | 0.7697 | $57.5\% / 25.5\% / 14.1\% / 2.8\%$ |
-| **MAB: $\epsilon$-Greedy ($\epsilon=0.10$)** | $0.4983 \pm 0.0031$ | $21.04\% \pm 0.72\%$ | $246.1$ / $1322.0$ | 0.9735 | $41.9\% / 31.0\% / 17.9\% / 9.2\%$ |
-| **MAB: Optimistic Init ($Q_0=2.0$)** | $0.4585 \pm 0.0118$ | $29.40\% \pm 2.28\%$ | $284.3$ / $1329.3$ | 0.8020 | $58.5\% / 30.4\% / 8.4\% / 2.7\%$ |
-| **MAB: Discounted UCB1 ($c=1.4$)** | **$0.5139 \pm 0.0009$** | **$16.68\% \pm 0.17\%$** | $231.6$ / **$1266.9$** | **0.9971** | $31.2\% / 27.4\% / 23.9\% / 17.4\%$ |
-| **DQN V4 (Context-Aware MARL)** | $0.5019 \pm 0.0008$ | $20.19\% \pm 0.15\%$ | **$184.6$** / $1459.4$ | **0.9984** | Context-conditioned on $H_5$ |
+| **Baseline (BEB Standard, $m=6$)** | $0.4931 \pm 0.0007$ | $22.34\% \pm 0.14\%$ | $204.1$ / **$1216.5$** | 0.9899 | Deterministic doubling ($16..1024$) |
+| **MAB: Pure Greedy ($Q_0=0, \epsilon=0$)** | $0.4648 \pm 0.0134$ | $28.07\% \pm 2.73\%$ | $272.3$ / $1314.6$ | 0.7682 | $57.5\% / 25.5\% / 14.1\% / 2.8\%$ |
+| **MAB: $\epsilon$-Greedy ($\epsilon=0.10$)** | $0.4981 \pm 0.0032$ | $21.09\% \pm 0.73\%$ | $246.2$ / $1321.9$ | 0.9730 | $41.9\% / 31.0\% / 17.9\% / 9.2\%$ |
+| **MAB: Optimistic Init ($Q_0=2.0$)** | $0.4578 \pm 0.0119$ | $29.54\% \pm 2.30\%$ | $285.8$ / $1329.6$ | 0.8001 | $58.5\% / 30.4\% / 8.4\% / 2.7\%$ |
+| **MAB: Discounted UCB1 ($c=1.4$)** | **$0.5138 \pm 0.0008$** | **$16.71\% \pm 0.16\%$** | $231.4$ / $1269.3$ | **0.9970** | $31.2\% / 27.4\% / 23.9\% / 17.4\%$ |
+| **DQN V4 (Context-Aware MARL)** | $0.5020 \pm 0.0008$ | $20.17\% \pm 0.14\%$ | **$184.4$** / $1458.3$ | **0.9983** | Context-conditioned on $H_5$ |
 
 <p align="center">
   <img src="results/bandit_comparison.png" alt="Stateless Multi-Armed Bandit Comparison" width="950"/>
@@ -75,13 +75,15 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
 
 ### 4. Scalability & Zero-Shot Generalization Stress-Test ($N = 5$ to $50$ Stations, $n = 20$ Seeds)
 
-| Contending Stations ($N$) | Empirical BEB $S$ ($\text{CI}_{95}$) | Discounted UCB1 $S$ ($\text{CI}_{95}$) | **DQN V4 Zero-Shot $S$ ($\text{CI}_{95}$)** | V4 Collision Rate ($\text{CI}_{95}$) |
-| :---: | :---: | :---: | :---: | :---: |
-| **5** | $0.5204 \pm 0.0008$ | $0.5189 \pm 0.0009$ | **$0.5296 \pm 0.0009$** | **$12.62\% \pm 0.17\%$** |
-| **10** | $0.4805 \pm 0.0007$ | **$0.5139 \pm 0.0009$** | **$0.5019 \pm 0.0008$** | **$20.19\% \pm 0.15\%$** |
-| **20** | $0.4247 \pm 0.0006$ | $0.4343 \pm 0.0011$ | **$0.4560 \pm 0.0011$** | **$29.77\% \pm 0.19\%$** |
-| **30** | $0.3828 \pm 0.0006$ | $0.3538 \pm 0.0015$ | **$0.4197 \pm 0.0011$** | **$36.50\% \pm 0.18\%$** |
-| **50** | $0.3197 \pm 0.0007$ | $0.2371 \pm 0.0013$ | **$0.3564 \pm 0.0011$** | **$47.35\% \pm 0.18\%$** |
+| Contending Stations ($N$) | Empirical BEB $m=6$ $S$ ($\text{CI}_{95}$) | Discounted UCB1 $S$ ($\text{CI}_{95}$) | **DQN V4 Zero-Shot $S$ ($\text{CI}_{95}$)** | V4 Collision Rate ($\text{CI}_{95}$) | V4 vs. BEB Fairness |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **5** | $0.5226 \pm 0.0007$ | $0.5189 \pm 0.0009$ | **$0.5296 \pm 0.0009$** | **$12.62\% \pm 0.18\%$** | **0.9993** vs. 0.9974 |
+| **10** | $0.4931 \pm 0.0007$ | **$0.5138 \pm 0.0008$** | **$0.5020 \pm 0.0008$** | **$20.17\% \pm 0.14\%$** | **0.9983** vs. 0.9899 |
+| **20** | **$0.4603 \pm 0.0007$** | $0.4340 \pm 0.0011$ | $0.4562 \pm 0.0012$ | $29.74\% \pm 0.20\%$ | **0.9978** vs. 0.9776 |
+| **30** | **$0.4392 \pm 0.0006$** | $0.3534 \pm 0.0015$ | $0.4197 \pm 0.0011$ | $36.49\% \pm 0.17\%$ | **0.9975** vs. 0.9697 |
+| **50** | **$0.4095 \pm 0.0008$** | $0.2365 \pm 0.0013$ | $0.3565 \pm 0.0012$ | $47.33\% \pm 0.18\%$ | **0.9958** vs. 0.9512 |
+
+> **Regime Analysis:** V4 Zero-Shot outperforms empirical BEB at light-to-moderate contention ($N \in \{5, 10\}$) and dominates stateless D-UCB1 across all dense regimes ($+50.7\%$ throughput at $N=50$). For $N \ge 20$, standard BEB ($m=6$, up to $CW=1024$) achieves higher aggregate throughput because V4's discrete action head is capped at $CW_{\max}=128$ ($m=3$), though V4 prevents short-term channel capture and preserves near-perfect fairness ($0.9958$ vs. $0.9512$).
 
 <p align="center">
   <img src="results/scalability_analysis.png" alt="Scalability Stress-Test" width="950"/>
@@ -104,10 +106,10 @@ Self-Optimizing CSMA-CA/
 │       ├── __init__.py              # Package exports
 │       ├── envs/                    # Gymnasium network environments
 │       │   ├── __init__.py
-│       │   └── csma_env.py          # Unified IEEE 802.11 DCF CSMAEnv (V1-V4 + per-packet delays)
+│       │   └── csma_env.py          # Unified IEEE 802.11 DCF CSMAEnv (V1-V4 + warm-up + delays)
 │       ├── agents/                  # Protocol and learning agents
 │       │   ├── __init__.py
-│       │   ├── baseline.py          # Standard IEEE 802.11 BEB heuristic agent
+│       │   ├── baseline.py          # Standard IEEE 802.11 BEB heuristic agent (CW 16..1024, m=6)
 │       │   ├── mab_agent.py         # Stateless MABs: Greedy, Eps-Greedy, Optimistic, D-UCB1
 │       │   └── dqn_agent.py         # Deep Q-Network with parameter sharing & multi-device
 │       └── utils/                   # Utilities and helper modules
@@ -181,7 +183,7 @@ Available interactive options:
 * `[H]` Head-to-Head Multi-Seed Benchmark (20-Seed 95% CI: `BEB` vs. `V4` + Delay CDF)
 * `[S]` Run Scalability & Generalization Stress-Test (20-Seed 95% CI across $N=5..50$)
 * `[P]` Generate Pareto Frontier Analysis Plot
-* `[T]` Run Automated Unit Tests
+* `[T]` Run Automated Unit Tests (16 unit tests)
 * `[R]` Evaluate RL-Specific Protocol Metrics (Convergence $t^*$, Exploration Cost, Overhead, Sensitivity)
 
 #### Option B: Direct CLI Commands
@@ -222,7 +224,7 @@ python main.py --test
 ## 🔬 Scientific Methodology & IEEE 802.11 PHY Model
 
 ### Physical Airtime Accounting
-Channel time is accounted following standard IEEE 802.11 DCF parameters:
+Channel time is accounted following standard IEEE 802.11 DCF parameters (with a $1{,}000$-slot transient warm-up discarded prior to steady-state measurement):
 * Idle backoff slot duration: $\sigma = 1.0$ (e.g. $9\,\mu\text{s}$)
 * Useful data payload duration: $T_{\text{payload}} = 20.0$ slots
 * Successful transmission slot duration: $T_s = 30.0$ slots ($\text{DIFS} + \text{Data} + \text{SIFS} + \text{ACK}$)
@@ -234,7 +236,7 @@ $$S = \frac{\sum T_{\text{payload}}}{T_{\text{total}}}$$
 ### Bianchi (2000) Analytical Validation
 The framework includes an analytical solver for Bianchi's non-linear 2D Markov chain model:
 $$\tau(p) = \frac{2(1-2p)}{(1-2p)(W+1) + pW(1-(2p)^m)}, \quad p = 1 - (1 - \tau)^{N-1}$$
-The fixed point is solved via bisection, validating empirical baseline results against theoretical predictions ($S = 0.4969$ and $24.96\%$ collision probability for $N=10$, $W=16$, $m=3$).
+The fixed point is solved via bisection, validating empirical baseline results against theoretical predictions ($S = 0.5084$ and $22.47\%$ collision probability for $N=10$, $W=16$, $m=6$, matching empirical collision rate $22.34\% \pm 0.14\%$ within $0.13\%$).
 
 ---
 

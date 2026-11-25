@@ -28,7 +28,7 @@ class TestAgents(unittest.TestCase):
         ], dtype=np.float32)
 
         actions = agent.get_actions(obs)
-        np.testing.assert_array_equal(actions, np.array([0, 1, 2, 3, 3]))
+        np.testing.assert_array_equal(actions, np.array([0, 1, 2, 3, 6]))
 
     def test_baseline_agent_v4_observation_format(self):
         """Checks that baseline agent correctly parses last column for V3/V4 (6D state)."""
@@ -42,7 +42,7 @@ class TestAgents(unittest.TestCase):
         ], dtype=np.float32)
 
         actions = agent.get_actions(obs)
-        np.testing.assert_array_equal(actions, np.array([0, 2, 3]))
+        np.testing.assert_array_equal(actions, np.array([0, 2, 5]))
 
     def test_ucb_bandit_agent_initialization_and_update(self):
         """Verifies Discounted UCB1 bandit arm selection, bounds, and MAC outcome feedback."""
