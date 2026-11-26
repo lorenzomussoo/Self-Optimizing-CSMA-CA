@@ -21,9 +21,9 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
    * **V2 (Aggressive RL):** Severe tragedy of the commons ($46.48\%$ collisions, packet jamming).
    * **V3 (History-Augmented RL):** Expanded 6D state space with channel history, constrained by selfish incentives ($31.61\%$ collisions).
    * **V4 (Cooperative MARL & Real CSMA Physics):** **The Balanced Pareto Operating Point.** Combines realistic carrier sense countdown freezing with cooperative social-welfare reward shaping, achieving **$0\text{ bytes}$** of inter-node signaling overhead and **$19.02\text{ KB}$** memory footprint.
-4. **Analytical Validation (Bianchi, 2000):** Exact 2D Markov chain fixed-point solver ($m=6$) and theoretical optimal channel capacity $S^*$.
+4. **Analytical Validation (Bianchi, 2000) & Hand-Worked 2-Node Trace:** Exact 2D Markov chain fixed-point solver ($m=6$), theoretical optimal channel capacity $S^* = 0.5391$, and step-by-step analytical MDP/Bellman verification (`tests/test_tiny_case_hand.py`).
 5. **Scalability & Zero-Shot Generalization Stress-Testing:** Multi-density benchmark evaluating policies across $N \in [5, 10, 20, 30, 50]$ stations over $n = 20$ seeds under Zero-Shot transfer from $N=10$ and optional per-density retraining.
-6. **RL-Specific Protocol Evaluation:** Quantification of convergence episode $t^*$, exploration cost, inference latency, memory overhead, and hyperparameter sensitivity.
+6. **30-Seed Lecture-Aligned Validation (`scripts/experiments.py`):** Benchmarks against a fairly tuned static baseline (`CW=64`) and Bianchi's oracle $S^*$, non-stationary traffic surges ($N: 5 \to 25 \to 10$), $\gamma$ and $\varepsilon$ ablations, and behavioral vs. numerical convergence diagnostics.
 
 ---
 
@@ -89,6 +89,26 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
   <img src="results/scalability_analysis.png" alt="Scalability Stress-Test" width="950"/>
 </p>
 
+### 5. Stationary Tuned Baseline (`CW=64`) vs. Non-Stationary Regime Shift ($N: 5 \to 25 \to 10$, $n = 30$ Seeds)
+
+| Protocol / Policy | Stationary $N=10$ $S$ ($\text{CI}_{95}$) | Stationary $N=10$ Collision % | Non-Stationary ($5 \to 25 \to 10$) $S$ ($\text{CI}_{95}$) |
+| :--- | :---: | :---: | :---: |
+| **Oracle: Bianchi Analytical Limit ($S^*$)** | `0.5391 ± 0.0000` | `11.64% ± 0.00%` | — |
+| **Fairly Tuned Static Rule (`CW=64`)** | **`0.5213 ± 0.0009`** | **`13.50% ± 0.15%`** | `0.4798 ± 0.0006` |
+| **Standard IEEE 802.11 BEB ($m=6$)** | `0.4929 ± 0.0007` | `22.39% ± 0.12%` | **`0.4842 ± 0.0005`** |
+| **Stateless Bandit (Discounted UCB1)** | `0.5133 ± 0.0008` | `16.83% ± 0.17%` | `0.4596 ± 0.0009` |
+| **DQN V4 (Context-Aware Cooperative MARL)** | `0.5027 ± 0.0010` | `20.04% ± 0.18%` | **`0.4836 ± 0.0010`** |
+
+> **When RL Is Warranted:** At fixed, known $N=10$, a fairly tuned static rule (`CW=64`, nearest power-of-two to theoretical $CW^* \approx 74.5$) approaches Bianchi's ceiling ($S = 0.5213$). Under abrupt traffic surges ($N: 5 \to 25 \to 10$), both `CW=64` ($0.4798$) and stateless D-UCB1 ($0.4596$) degrade, whereas **DQN V4** ($0.4836 \pm 0.0010$) adapts via channel history $H_5$ without knowing $N$.
+
+<p align="center">
+  <img src="results/non_stationary_adaptation.png" alt="Non-Stationary Traffic Adaptation (30 Seeds)" width="950"/>
+</p>
+
+<p align="center">
+  <img src="results/epsilon_and_convergence_analysis.png" alt="Exploration Cost and Behavioral vs Numerical Convergence" width="950"/>
+</p>
+
 ---
 
 ## 🗂️ Project Structure
@@ -106,7 +126,7 @@ Self-Optimizing CSMA-CA/
 │       ├── __init__.py              # Package exports
 │       ├── envs/                    # Gymnasium network environments
 │       │   ├── __init__.py
-│       │   └── csma_env.py          # Unified IEEE 802.11 DCF CSMAEnv (V1-V4 + warm-up + delays)
+│       │   └── csma_env.py          # Unified IEEE 802.11 DCF CSMAEnv (V1-V4 + dynamic N + delays)
 │       ├── agents/                  # Protocol and learning agents
 │       │   ├── __init__.py
 │       │   ├── baseline.py          # Standard IEEE 802.11 BEB heuristic agent (CW 16..1024, m=6)
@@ -127,7 +147,8 @@ Self-Optimizing CSMA-CA/
 │   ├── plot_head_to_head.py         # 20-seed 95% CI benchmark, BEB vs. V4 plot & Delay CDF
 │   ├── scalability.py               # 20-seed scalability and zero-shot stress-test (N=5..50)
 │   ├── compare_bandits.py           # 20-seed MAB ablation & CW action distribution script
-│   └── rl_metrics.py                # RL-specific protocol evaluation (t*, overhead, sensitivity)
+│   ├── rl_metrics.py                # RL-specific protocol evaluation (t*, overhead, sensitivity)
+│   └── experiments.py               # 30-seed lecture benchmarks (gamma/eps, non-stationary, CW=64 & S*)
 │
 ├── models/                          # Pre-trained neural network checkpoints & metadata
 │   ├── dqn_csma.pth                 # V1 checkpoint (+ .json metadata)
@@ -143,18 +164,21 @@ Self-Optimizing CSMA-CA/
 │   ├── scalability_analysis.png     # 3-panel 20-seed scalability curve across N stations
 │   ├── bandit_comparison.png        # 2-panel 20-seed MAB action distribution & density scaling
 │   ├── rl_training_vs_eval.png      # Convergence t* & exploration cost vs. frozen evaluation
-│   └── *.json                       # Exported benchmark & RL protocol metrics
+│   ├── non_stationary_adaptation.png # 30-seed non-stationary density shift (N: 5 -> 25 -> 10)
+│   ├── epsilon_and_convergence_analysis.png # 30-seed exploration cost & behavioral vs. TD convergence
+│   └── *.json                       # Exported 20-seed & 30-seed benchmark metrics
 │
 ├── docs/                            # Detailed academic documentation
-│   ├── REPORT.md                    # Master academic report (methodology, 20-seed CI, critique)
+│   ├── REPORT.md                    # Master academic report (methodology, 20/30-seed CI, critique)
 │   ├── PROJECT_GUIDE.md             # Comprehensive Italian study & oral defense guide
 │   └── IMPROVEMENTS.md              # SOTA extensions (MAPPO, Contextual Bandits, Wi-Fi 6/7)
 │
-└── tests/                           # Automated unit testing suite
+└── tests/                           # Automated unit testing suite (20 unit tests)
     ├── __init__.py
     ├── test_metrics.py              # Validation of Jain's fairness and Bianchi analytical solvers
     ├── test_envs.py                 # Gymnasium reset/step and carrier sense freezing tests
-    └── test_agents.py               # Baseline BEB mapping, 4 MAB strategies, and DQN tests
+    ├── test_agents.py               # Baseline BEB mapping, 4 MAB strategies, and DQN tests
+    └── test_tiny_case_hand.py       # Hand-worked 2-node MDP & Bellman update analytical tests
 ```
 
 ## ⚡ Quickstart & Installation
@@ -178,17 +202,18 @@ Available interactive options:
 * `[B]` Run Bandit Baseline (Stateless Adaptive UCB1)
 * `[1]`–`[4]` Train & Evaluate Method 1 to Method 4 (V4 Recommended)
 * `[M]` Multi-Armed Bandit Comparison (20-Seed 95% CI: Greedy vs. $\epsilon$-Greedy vs. Optimistic Init vs. UCB1)
-* `[A]` Run All in Sequence (Full 12-Step Pipeline: Training + 20-Seed CI + Scalability + RL Metrics + Tests)
+* `[A]` Run All in Sequence (Full 13-Step Pipeline: Training + 20-Seed CI + Scalability + RL Metrics + 30-Seed Experiments + Tests)
 * `[E]` Multi-Model Evaluation Table (with Bianchi bounds)
 * `[H]` Head-to-Head Multi-Seed Benchmark (20-Seed 95% CI: `BEB` vs. `V4` + Delay CDF)
 * `[S]` Run Scalability & Generalization Stress-Test (20-Seed 95% CI across $N=5..50$)
 * `[P]` Generate Pareto Frontier Analysis Plot
-* `[T]` Run Automated Unit Tests (16 unit tests)
+* `[T]` Run Automated Unit Tests (20 unit tests including hand-worked 2-node MDP trace)
 * `[R]` Evaluate RL-Specific Protocol Metrics (Convergence $t^*$, Exploration Cost, Overhead, Sensitivity)
+* `[X]` Run 30-Seed Lecture-Aligned Experiments ($\gamma$/$\varepsilon$ Ablations, Non-Stationary $5 \to 25 \to 10$, `CW=64` & Bianchi $S^*$)
 
 #### Option B: Direct CLI Commands
 ```bash
-# Run everything sequentially in order
+# Run everything sequentially in order (13 steps)
 python main.py --all
 
 # Run Method 4 (Cooperative MARL & Real CSMA Physics)
@@ -209,13 +234,16 @@ python main.py --scalability --retrain
 # Run RL-specific protocol evaluation (convergence time, exploration cost, overhead, sensitivity)
 python main.py --rl-metrics
 
+# Run 30-seed lecture benchmarks (gamma/epsilon ablations, non-stationary shift, CW=64 & S*)
+python main.py --experiments
+
 # Print comparative benchmark table with Bianchi analytical bounds
 python main.py --evaluate
 
 # Generate high-resolution Pareto frontier plots
 python main.py --plot
 
-# Run the automated unit test suite
+# Run the automated unit test suite (20 unit tests)
 python main.py --test
 ```
 
