@@ -503,10 +503,10 @@ def plot_delay_cdf(
     ax.grid(True, linestyle=":", alpha=0.6)
 
     plt.tight_layout()
-    Path(save_cdf_path).parent.mkdir(parents=True, exist_ok=True)
-    plt.savefig(save_cdf_path, dpi=300, bbox_inches="tight")
+    Path(save_path).parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(save_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
-    print(f"Packet delay CDF plot saved to '{save_cdf_path}'\n")
+    print(f"Packet delay CDF plot saved to '{save_path}'\n")
 
 
 if __name__ == "__main__":
