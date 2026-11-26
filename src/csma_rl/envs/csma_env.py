@@ -33,7 +33,7 @@ class CSMAEnv(gym.Env):
         history_length: int = 5,
         carrier_sense_freeze: Optional[bool] = None,
         timing: Optional[IEEE80211Timing] = None,
-        warmup_steps: Optional[int] = None
+        warmup_steps: Optional[int] = None,
     ):
         super().__init__()
         self.version = version.lower().strip()
@@ -44,10 +44,10 @@ class CSMAEnv(gym.Env):
         self.max_steps = max_steps
         self.history_length = history_length
         self.current_step = 0
+        self.last_channel_status = 0
 
-        # Default: v4 always freezes; v1..v3 freeze if explicitly requested (e.g., fair benchmark)
         if carrier_sense_freeze is None:
-            self.carrier_sense_freeze = (self.version == "v4")
+            self.carrier_sense_freeze = self.version == "v4"
         else:
             self.carrier_sense_freeze = bool(carrier_sense_freeze)
 
@@ -72,7 +72,9 @@ class CSMAEnv(gym.Env):
         self.useful_airtime = 0.0
         self.hol_arrival_time = np.zeros(self.num_nodes, dtype=np.float64)
         self.packet_delays: List[float] = []
-        self.warmup_steps = int(warmup_steps) if warmup_steps is not None else (1000 if max_steps >= 5000 else 0)
+        self.warmup_steps = (
+            int(warmup_steps) if warmup_steps is not None else (1000 if max_steps >= 5000 else 0)
+        )
 
     def _sample_backoff(self, cw: int) -> int:
         """Samples a new backoff counter according to physical MAC rules."""
@@ -88,6 +90,7 @@ class CSMAEnv(gym.Env):
             np.random.seed(seed)
 
         self.current_step = 0
+        self.last_channel_status = 0
         self.consecutive_collisions.fill(0)
         self.successful_transmissions.fill(0)
         self.total_collisions = 0
@@ -117,12 +120,42 @@ class CSMAEnv(gym.Env):
             obs[:, self.history_length] = self.consecutive_collisions
             return obs
 
+    def set_num_nodes(self, new_num_nodes: int) -> np.ndarray:
+        """Dynamically updates the number of contending stations mid-episode."""
+        if new_num_nodes < 1:
+            raise ValueError(f"new_num_nodes must be >= 1, got {new_num_nodes}")
+        if new_num_nodes == self.num_nodes:
+            return self._get_obs(self.last_channel_status)
+
+        if new_num_nodes > self.num_nodes:
+            added = new_num_nodes - self.num_nodes
+            new_backoffs = np.array(
+                [self._sample_backoff(16) for _ in range(added)], dtype=int
+            )
+            self.backoff_counters = np.concatenate([self.backoff_counters, new_backoffs])
+            self.consecutive_collisions = np.concatenate(
+                [self.consecutive_collisions, np.zeros(added, dtype=int)]
+            )
+            self.successful_transmissions = np.concatenate(
+                [self.successful_transmissions, np.zeros(added, dtype=int)]
+            )
+            self.hol_arrival_time = np.concatenate(
+                [self.hol_arrival_time, np.full(added, self.elapsed_slots, dtype=np.float64)]
+            )
+        else:
+            self.backoff_counters = self.backoff_counters[:new_num_nodes]
+            self.consecutive_collisions = self.consecutive_collisions[:new_num_nodes]
+            self.successful_transmissions = self.successful_transmissions[:new_num_nodes]
+            self.hol_arrival_time = self.hol_arrival_time[:new_num_nodes]
+
+        self.num_nodes = new_num_nodes
+        return self._get_obs(self.last_channel_status)
+
     def step(
         self, actions: np.ndarray
     ) -> Tuple[np.ndarray, np.ndarray, bool, bool, Dict[str, Any]]:
         self.current_step += 1
         rewards = np.zeros(self.num_nodes, dtype=np.float32)
-        # MAC-layer outcome per station: 0 = waiting/deferring, 1 = ACK received, -1 = ACK timeout (collision)
         tx_outcomes = np.zeros(self.num_nodes, dtype=np.int8)
         current_channel_status = 0
         slot_duration = self.timing.sigma
@@ -131,7 +164,6 @@ class CSMAEnv(gym.Env):
         waiting_nodes = np.where(self.backoff_counters > 0)[0]
 
         if len(transmitting_nodes) == 1:
-            # --- SUCCESSFUL TRANSMISSION (MAC ACK RECEIVED) ---
             winner = transmitting_nodes[0]
             tx_outcomes[winner] = 1
             self.successful_transmissions[winner] += 1
@@ -155,11 +187,10 @@ class CSMAEnv(gym.Env):
                 rewards[winner] = 10.0
             elif self.version == "v3":
                 rewards[winner] = 5.0
-            else:  # v1
+            else:
                 rewards[winner] = 1.0
 
         elif len(transmitting_nodes) > 1:
-            # --- COLLISION EVENT (MAC ACK TIMEOUT) ---
             self.total_collisions += 1
             current_channel_status = 1
             slot_duration = self.timing.t_collision
@@ -172,13 +203,12 @@ class CSMAEnv(gym.Env):
 
                 if self.version in ("v4", "v3"):
                     rewards[node] = -2.0
-                else:  # v1, v2
+                else:
                     rewards[node] = -1.0
 
             if self.version == "v4":
                 rewards[waiting_nodes] = 0.0
 
-        # --- CARRIER SENSING & BACKOFF DECREMENTATION ---
         if self.carrier_sense_freeze:
             if current_channel_status == 0:
                 self.backoff_counters[waiting_nodes] -= 1
@@ -186,9 +216,6 @@ class CSMAEnv(gym.Env):
                     rewards[waiting_nodes] -= 0.05
                 elif self.version == "v2":
                     rewards[waiting_nodes] -= 0.1
-            else:
-                # Medium busy: waiting stations freeze backoff timers
-                pass
         else:
             self.backoff_counters[waiting_nodes] -= 1
             if self.version == "v2":
@@ -209,6 +236,7 @@ class CSMAEnv(gym.Env):
             self.channel_history = np.roll(self.channel_history, -1)
             self.channel_history[-1] = current_channel_status
 
+        self.last_channel_status = current_channel_status
         terminated = self.current_step >= self.max_steps
         truncated = False
 
