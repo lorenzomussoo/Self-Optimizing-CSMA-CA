@@ -3,24 +3,24 @@
   "num_nodes": 10,
   "gamma_myopic_ablation": {
     "DQN V4 Myopic (gamma=0.0)": {
-      "normalized_throughput": 0.4810945015444944,
-      "normalized_throughput_ci95": 0.036604446487568595,
-      "collision_rate_pct": 22.44152781249843,
-      "collision_rate_pct_ci95": 8.385440791449703,
-      "delay_median_slots": 308.585,
-      "delay_median_ci95": 42.25175440377476,
-      "jain_fairness": 0.9985073319850502,
-      "jain_fairness_ci95": 0.00033769877556556174
+      "normalized_throughput": 0.5170343365028554,
+      "normalized_throughput_ci95": 0.002968184591068029,
+      "collision_rate_pct": 9.18744317981422,
+      "collision_rate_pct_ci95": 2.0526546044760403,
+      "delay_median_slots": 317.95624999999995,
+      "delay_median_ci95": 41.39643075758458,
+      "jain_fairness": 0.9986658994876956,
+      "jain_fairness_ci95": 0.00025476058543745804
     },
     "DQN V4 Far-Sighted (gamma=0.95)": {
-      "normalized_throughput": 0.44329955661560766,
-      "normalized_throughput_ci95": 0.03714271451937053,
-      "collision_rate_pct": 30.57823742163405,
-      "collision_rate_pct_ci95": 8.619076358628147,
-      "delay_median_slots": 317.78499999999997,
-      "delay_median_ci95": 41.275378202251524,
-      "jain_fairness": 0.9984074046434422,
-      "jain_fairness_ci95": 0.0006122332245885418
+      "normalized_throughput": 0.5122840141650519,
+      "normalized_throughput_ci95": 0.009589960836006309,
+      "collision_rate_pct": 11.323357245604871,
+      "collision_rate_pct_ci95": 4.819176421625135,
+      "delay_median_slots": 348.20000000000005,
+      "delay_median_ci95": 14.744563866518375,
+      "jain_fairness": 0.9990122907127903,
+      "jain_fairness_ci95": 0.00019982855147811197
     }
   },
   "epsilon_and_convergence": {
@@ -66,8 +66,8 @@
         "jain_fairness_ci95": 0.00041521386477654697
       }
     },
-    "policy_agreement_ep50": 56.25,
-    "policy_agreement_final": 51.25
+    "policy_agreement_ep50": 37.5,
+    "policy_agreement_final": 31.25
   },
   "non_stationary_adaptation": {
     "Static Tuned Rule (CW=64)": {

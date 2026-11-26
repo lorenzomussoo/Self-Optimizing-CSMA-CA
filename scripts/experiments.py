@@ -70,7 +70,7 @@ def _train_v4_custom(
     seed: int = 42,
     reference_actions: Optional[np.ndarray] = None,
 ) -> Tuple[DQNAgent, Dict[str, Any]]:
-    """Trains a V4 IDQN agent and optionally tracks behavioral vs. numerical convergence."""
+    """Trains a V4 IDQN agent on active MAC decision transitions."""
     set_global_seed(seed)
     env = make_env(version="v4", num_nodes=num_nodes, max_steps=steps_per_episode)
     agent = DQNAgent(
@@ -96,9 +96,13 @@ def _train_v4_custom(
         ep_losses: List[float] = []
         for step_idx in range(steps_per_episode):
             actions = agent.get_actions(obs)
-            next_obs, rewards, terminated, _, _ = env.step(actions)
+            next_obs, rewards, terminated, _, info = env.step(actions)
+            tx_outcomes = info["tx_outcomes"]
             for i in range(num_nodes):
-                agent.memory.push(obs[i], int(actions[i]), float(rewards[i]), next_obs[i], terminated)
+                if tx_outcomes[i] != 0:
+                    agent.memory.push(
+                        obs[i], int(actions[i]), float(rewards[i]), next_obs[i], terminated
+                    )
             if step_idx % 4 == 0:
                 loss = agent.train_step(batch_size=64)
                 if loss is not None:
@@ -362,7 +366,7 @@ def run_epsilon_and_convergence_study(
     ax_left.set_ylabel("Greedy Policy Agreement [%]", color="#2ca02c", fontsize=10.5)
     ax_right.set_ylabel("Bellman MSE Loss", color="#555555", fontsize=10.5)
     ax_left.set_ylim(0, 122)
-    ax_right.set_ylim(0.50, 1.38)
+    ax_right.set_ylim(0.0, max(1.5, float(loss_mean.max()) * 1.25))
     lines = l1 + l2
     ax_left.legend(lines, [l.get_label() for l in lines], fontsize=8.5, loc="upper right", framealpha=0.92)
     ax_left.grid(True, linestyle=":", alpha=0.6)
