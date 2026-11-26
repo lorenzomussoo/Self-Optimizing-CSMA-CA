@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""30-Seed Scalability and Generalization Stress-Test across varying station densities N."""
+"""30-seed scalability and generalization evaluation across station counts N."""
 
 import argparse
 import json
@@ -24,7 +24,6 @@ from src.csma_rl.utils.metrics import (
 from src.csma_rl.utils.stats import compute_ci_95
 
 DEFAULT_30_SEEDS = list(range(42, 72))
-DEFAULT_20_SEEDS = DEFAULT_30_SEEDS
 
 
 def plot_scalability_results(
@@ -32,8 +31,12 @@ def plot_scalability_results(
     n_seeds: int = 30,
     save_path: str = "results/scalability_analysis.png",
 ) -> None:
-    """Generates a 3-panel publication plot with 95% CI bands comparing protocols as N scales."""
-    plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
+    """Plots throughput, collision probability, and median access delay across N."""
+    plt.style.use(
+        "seaborn-v0_8-whitegrid"
+        if "seaborn-v0_8-whitegrid" in plt.style.available
+        else "default"
+    )
     nodes_list = sorted(scalability_data.keys())
 
     series_styles = {
@@ -51,8 +54,12 @@ def plot_scalability_results(
         if not any(label in scalability_data[n] for n in nodes_list):
             continue
         xs = [n for n in nodes_list if label in scalability_data[n]]
-        ys = np.array([scalability_data[n][label]["normalized_throughput"] for n in xs])
-        cis = np.array([scalability_data[n][label].get("normalized_throughput_ci95", 0.0) for n in xs])
+        ys = np.array(
+            [scalability_data[n][label]["normalized_throughput"] for n in xs]
+        )
+        cis = np.array(
+            [scalability_data[n][label].get("normalized_throughput_ci95", 0.0) for n in xs]
+        )
         axes[0].plot(
             xs,
             ys,
@@ -78,7 +85,9 @@ def plot_scalability_results(
             continue
         xs = [n for n in nodes_list if label in scalability_data[n]]
         ys = np.array([scalability_data[n][label]["collision_rate_pct"] for n in xs])
-        cis = np.array([scalability_data[n][label].get("collision_rate_pct_ci95", 0.0) for n in xs])
+        cis = np.array(
+            [scalability_data[n][label].get("collision_rate_pct_ci95", 0.0) for n in xs]
+        )
         axes[1].plot(
             xs,
             ys,
@@ -111,7 +120,9 @@ def plot_scalability_results(
                 for n in xs
             ]
         )
-        cis = np.array([scalability_data[n][label].get("delay_median_ci95", 0.0) for n in xs])
+        cis = np.array(
+            [scalability_data[n][label].get("delay_median_ci95", 0.0) for n in xs]
+        )
         axes[2].plot(
             xs,
             ys,
@@ -172,7 +183,11 @@ def _eval_multiseed_config(
     c_ci = compute_ci_95([r["collision_rate_pct"] for r in runs])
     service_int_ci = compute_ci_95([r["avg_delay_slots"] for r in runs])
     d_mean_ci = compute_ci_95(
-        [float(np.mean(r["raw_packet_delays"])) for r in runs if len(r["raw_packet_delays"]) > 0]
+        [
+            float(np.mean(r["raw_packet_delays"]))
+            for r in runs
+            if len(r["raw_packet_delays"]) > 0
+        ]
     )
     d_med_ci = compute_ci_95([r["delay_median_slots"] for r in runs])
     d_p95_ci = compute_ci_95([r["delay_p95_slots"] for r in runs])
@@ -203,7 +218,7 @@ def run_scalability_benchmark(
     seeds: Optional[List[int]] = None,
     save_json_path: str = "results/scalability_results.json",
 ) -> Dict[int, Dict[str, Dict[str, Any]]]:
-    """Evaluates Zero-Shot generalization and optional per-N retraining across 30 seeds."""
+    """Evaluates zero-shot transfer and optional per-density retraining across N."""
     if seeds is None:
         seeds = DEFAULT_30_SEEDS
     set_global_seed(seeds[0])
@@ -282,15 +297,26 @@ def run_scalability_benchmark(
                 if "collision_rate_pct_ci95" in m
                 else f"{m['collision_rate_pct']:>16.2f}%"
             )
-            d_str = f"{m['delay_median_slots']:>10.1f}" if "delay_median_slots" in m else f"{'---':>10}"
-            f_str = f"{m['jain_fairness']:>8.4f}" if "jain_fairness" in m else f"{'1.0000':>8}"
+            d_str = (
+                f"{m['delay_median_slots']:>10.1f}"
+                if "delay_median_slots" in m
+                else f"{'---':>10}"
+            )
+            f_str = (
+                f"{m['jain_fairness']:>8.4f}"
+                if "jain_fairness" in m
+                else f"{'1.0000':>8}"
+            )
             print(f"| {n:>3d} | {label:<28} | {s_str:>17} | {c_str:>17} | {d_str} | {f_str} |")
         print("-" * 106)
 
     Path(save_json_path).parent.mkdir(parents=True, exist_ok=True)
     with open(save_json_path, "w", encoding="utf-8") as f:
         json.dump(
-            {"n_seeds": len(seeds), "results": {str(k): v for k, v in all_results.items()}},
+            {
+                "n_seeds": len(seeds),
+                "results": {str(k): v for k, v in all_results.items()},
+            },
             f,
             indent=2,
         )
@@ -301,11 +327,17 @@ def run_scalability_benchmark(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run 30-seed CSMA/CA scalability & generalization benchmark.")
-    parser.add_argument("--nodes-list", type=int, nargs="+", default=[5, 10, 20, 30, 50])
+    parser = argparse.ArgumentParser(
+        description="Run 30-seed CSMA/CA scalability & generalization benchmark."
+    )
+    parser.add_argument(
+        "--nodes-list", type=int, nargs="+", default=[5, 10, 20, 30, 50]
+    )
     parser.add_argument("--eval-steps", type=int, default=50000)
     parser.add_argument("--n-seeds", type=int, default=30)
-    parser.add_argument("--retrain", action="store_true", help="Also retrain V4 separately for each N")
+    parser.add_argument(
+        "--retrain", action="store_true", help="Also retrain V4 separately for each N"
+    )
     parser.add_argument("--episodes", type=int, default=300)
     args = parser.parse_args()
 

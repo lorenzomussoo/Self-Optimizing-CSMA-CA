@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Lecture-aligned RL protocol experiments (30-seed 95% CI):
-1. Myopic (gamma=0) vs. Far-Sighted (gamma=0.95) DQN V4 ablation
-2. Exploration tax (fixed epsilon vs. epsilon-decreasing) & Behavioral vs. Numerical convergence
-3. Non-stationary density shift stress-test (N: 5 -> 25 -> 10)
-4. 30-seed master benchmark including Fairly Tuned Static CW Baseline & Bianchi Oracle S*
-"""
+"""Lecture-aligned RL protocol experiments across 30 seeds with 95% confidence intervals."""
 
 import argparse
 import json
@@ -48,7 +43,7 @@ CANONICAL_PROBE_STATES = np.array(
 
 
 class StaticCWAgent:
-    """Fairly tuned static Contention Window rule (no learning, fixed CW)."""
+    """Static Contention Window policy with a fixed action index."""
 
     def __init__(self, num_nodes: int = 10, fixed_action: int = 2):
         self.num_nodes = num_nodes
@@ -135,7 +130,7 @@ def _eval_policy_multiseed(
     eval_steps: int = 30000,
     seeds: List[int] = DEFAULT_30_SEEDS,
 ) -> Dict[str, float]:
-    """Evaluates any policy factory across multiple seeds with 95% CIs."""
+    """Evaluates a policy across multiple seeds and computes 95% confidence intervals."""
     runs = []
     for s in seeds:
         set_global_seed(s)
@@ -183,7 +178,9 @@ def run_gamma_myopic_ablation(
     eval_steps: int = 30000,
 ) -> Dict[str, Dict[str, float]]:
     """Compares myopic DQN V4 (gamma=0.0) vs. far-sighted DQN V4 (gamma=0.95)."""
-    print("\n[Lecture Exp 1] Running Myopic (gamma=0.0) vs. Far-Sighted (gamma=0.95) Ablation...")
+    print(
+        "\n[Lecture Exp 1] Running Myopic (gamma=0.0) vs. Far-Sighted (gamma=0.95) Ablation..."
+    )
     results: Dict[str, Dict[str, float]] = {}
 
     for label, gamma_val in [
@@ -240,19 +237,27 @@ def run_epsilon_and_convergence_study(
     v4_weights_path: str = "models/dqn_csma_v4.pth",
     save_plot_path: str = "results/epsilon_and_convergence_analysis.png",
 ) -> Dict[str, Any]:
-    """Measures exploration cost (fixed eps vs. eps-decreasing) and behavioral vs. numerical convergence."""
-    print("\n[Lecture Exp 2] Running Exploration Cost & Behavioral vs. Numerical Convergence Study...")
+    """Evaluates fixed vs. decreasing epsilon and tracks behavioral vs. TD convergence."""
+    print(
+        "\n[Lecture Exp 2] Running Exploration Cost & Behavioral vs. Numerical Convergence Study..."
+    )
 
-    ref_agent = DQNAgent(num_nodes=num_nodes, state_dim=6, action_dim=4, device=torch.device("cpu"))
+    ref_agent = DQNAgent(
+        num_nodes=num_nodes, state_dim=6, action_dim=4, device=torch.device("cpu")
+    )
     if os.path.exists(v4_weights_path):
         ref_agent.load(v4_weights_path, eval_mode=True)
     else:
-        ref_agent, _ = _train_v4_custom(num_nodes=num_nodes, episodes=250, steps_per_episode=1000, seed=42)
+        ref_agent, _ = _train_v4_custom(
+            num_nodes=num_nodes, episodes=250, steps_per_episode=1000, seed=42
+        )
         ref_agent.epsilon = 0.0
         ref_agent.policy_net.eval()
 
     with torch.no_grad():
-        ref_q = ref_agent.policy_net(torch.as_tensor(CANONICAL_PROBE_STATES, dtype=torch.float32))
+        ref_q = ref_agent.policy_net(
+            torch.as_tensor(CANONICAL_PROBE_STATES, dtype=torch.float32)
+        )
         ref_actions = ref_q.argmax(dim=1).numpy()
 
     eps_configs = [
@@ -264,13 +269,17 @@ def run_epsilon_and_convergence_study(
     exp_tax_summary: Dict[str, Dict[str, float]] = {}
     for label, eps_val in eps_configs:
         def make_eps_agent(n, eps=eps_val):
-            ag = DQNAgent(num_nodes=n, state_dim=6, action_dim=4, device=torch.device("cpu"))
+            ag = DQNAgent(
+                num_nodes=n, state_dim=6, action_dim=4, device=torch.device("cpu")
+            )
             ag.policy_net.load_state_dict(ref_agent.policy_net.state_dict())
             ag.policy_net.eval()
             ag.epsilon = eps
             return ag
 
-        res = _eval_policy_multiseed(make_eps_agent, num_nodes=num_nodes, eval_steps=30000, seeds=eval_seeds)
+        res = _eval_policy_multiseed(
+            make_eps_agent, num_nodes=num_nodes, eval_steps=30000, seeds=eval_seeds
+        )
         exp_tax_summary[label] = res
         print(
             f"  {label:<30} -> S = {res['normalized_throughput']:.4f} ± {res['normalized_throughput_ci95']:.4f} | "
@@ -303,7 +312,6 @@ def run_epsilon_and_convergence_study(
 
     fig, axes = plt.subplots(1, 2, figsize=(14.5, 5.2))
 
-    # Panel 1: Exploration Cost across 30 seeds (legend in upper right)
     labels = [c[0] for c in eps_configs]
     s_means = [exp_tax_summary[l]["normalized_throughput"] for l in labels]
     s_cis = [exp_tax_summary[l]["normalized_throughput_ci95"] for l in labels]
@@ -311,23 +319,37 @@ def run_epsilon_and_convergence_study(
     bar_colors = ["#1f77b4", "#9467bd", "#ff7f0e", "#d62728"]
 
     x_pos = np.arange(len(labels))
-    bars = axes[0].bar(x_pos, s_means, yerr=s_cis, capsize=5, color=bar_colors, alpha=0.88, width=0.52)
-    b_opt = calculate_bianchi_optimal_limit(num_nodes=num_nodes)["max_normalized_throughput"]
-    axes[0].axhline(b_opt, color="#2ca02c", linestyle=":", linewidth=1.8, label=f"Bianchi Oracle S* = {b_opt:.4f}")
+    bars = axes[0].bar(
+        x_pos, s_means, yerr=s_cis, capsize=5, color=bar_colors, alpha=0.88, width=0.52
+    )
+    b_opt = calculate_bianchi_optimal_limit(num_nodes=num_nodes)[
+        "max_normalized_throughput"
+    ]
+    axes[0].axhline(
+        b_opt,
+        color="#2ca02c",
+        linestyle=":",
+        linewidth=1.8,
+        label=f"Bianchi Oracle S* = {b_opt:.4f}",
+    )
     axes[0].set_xticks(x_pos)
     axes[0].set_xticklabels(
         ["ε-Decreasing\n(ε → 0)", "Fixed\nε = 0.05", "Fixed\nε = 0.10", "Fixed\nε = 0.20"],
         fontsize=9.5,
     )
-    axes[0].set_ylim(0.42, 0.575)
-    axes[0].set_title("Exploration Cost: Fixed ε vs. ε-Decreasing (30 Seeds)", fontsize=12, fontweight="bold")
+    axes[0].set_ylim(0.0, 0.65)
+    axes[0].set_title(
+        "Exploration Cost: Fixed ε vs. ε-Decreasing (30 Seeds)",
+        fontsize=12,
+        fontweight="bold",
+    )
     axes[0].set_ylabel("Steady-State Normalized Throughput S", fontsize=10.5)
     axes[0].legend(fontsize=8.5, loc="upper right", framealpha=0.92)
     axes[0].grid(True, axis="y", linestyle=":", alpha=0.6)
     for bar, s_val, c_val in zip(bars, s_means, c_means):
         axes[0].text(
             bar.get_x() + bar.get_width() / 2.0,
-            s_val + 0.0025,
+            s_val + 0.015,
             f"S={s_val:.4f}\n({c_val:.1f}% coll)",
             ha="center",
             va="bottom",
@@ -335,7 +357,6 @@ def run_epsilon_and_convergence_study(
             fontweight="bold",
         )
 
-    # Panel 2: Behavioral vs Numerical Convergence (legend in upper right)
     eps_x = np.arange(1, episodes + 1)
     ax_left = axes[1]
     ax_right = ax_left.twinx()
@@ -361,14 +382,18 @@ def run_epsilon_and_convergence_study(
         linewidth=1.8,
         label="Numerical Convergence: Bellman TD Loss",
     )
-    ax_left.set_title("Behavioral vs. Numerical Convergence", fontsize=12, fontweight="bold")
+    ax_left.set_title(
+        "Behavioral vs. Numerical Convergence", fontsize=12, fontweight="bold"
+    )
     ax_left.set_xlabel("Training Episode", fontsize=10.5)
     ax_left.set_ylabel("Greedy Policy Agreement [%]", color="#2ca02c", fontsize=10.5)
     ax_right.set_ylabel("Bellman MSE Loss", color="#555555", fontsize=10.5)
     ax_left.set_ylim(0, 122)
     ax_right.set_ylim(0.0, max(1.5, float(loss_mean.max()) * 1.25))
     lines = l1 + l2
-    ax_left.legend(lines, [l.get_label() for l in lines], fontsize=8.5, loc="upper right", framealpha=0.92)
+    ax_left.legend(
+        lines, [l.get_label() for l in lines], fontsize=8.5, loc="upper right", framealpha=0.92
+    )
     ax_left.grid(True, linestyle=":", alpha=0.6)
 
     plt.tight_layout()
@@ -389,18 +414,24 @@ def run_non_stationary_adaptation_test(
     v4_weights_path: str = "models/dqn_csma_v4.pth",
     save_plot_path: str = "results/non_stationary_adaptation.png",
 ) -> Dict[str, Dict[str, float]]:
-    """Tests non-stationary density shifts N: 5 -> 25 -> 10 across 30 seeds."""
-    print("\n[Lecture Exp 3] Running Non-Stationary Regime Shift Stress-Test (N: 5 -> 25 -> 10, 30 seeds)...")
+    """Evaluates adaptation across station density shifts N: 5 -> 25 -> 10 over 30 seeds."""
+    print(
+        "\n[Lecture Exp 3] Running Non-Stationary Regime Shift Stress-Test (N: 5 -> 25 -> 10, 30 seeds)..."
+    )
     phases = [(5, phase_steps), (25, phase_steps), (10, phase_steps)]
     total_steps = phase_steps * len(phases)
     window_size = 1500
     n_windows = total_steps // window_size
 
-    shared_v4 = DQNAgent(num_nodes=10, state_dim=6, action_dim=4, device=torch.device("cpu"))
+    shared_v4 = DQNAgent(
+        num_nodes=10, state_dim=6, action_dim=4, device=torch.device("cpu")
+    )
     if os.path.exists(v4_weights_path):
         shared_v4.load(v4_weights_path, eval_mode=True)
     else:
-        shared_v4, _ = _train_v4_custom(num_nodes=10, episodes=250, steps_per_episode=1000, seed=42)
+        shared_v4, _ = _train_v4_custom(
+            num_nodes=10, episodes=250, steps_per_episode=1000, seed=42
+        )
         shared_v4.epsilon = 0.0
         shared_v4.policy_net.eval()
 
@@ -410,13 +441,20 @@ def run_non_stationary_adaptation_test(
         "Stateless Bandit (D-UCB1)",
         "DQN V4 (Context-Aware)",
     ]
-    trajectories: Dict[str, np.ndarray] = {p: np.zeros((len(seeds), n_windows)) for p in protocols}
+    trajectories: Dict[str, np.ndarray] = {
+        p: np.zeros((len(seeds), n_windows)) for p in protocols
+    }
     overall_summary: Dict[str, List[float]] = {p: [] for p in protocols}
 
     for s_idx, seed in enumerate(seeds):
         for proto in protocols:
             set_global_seed(seed)
-            env = CSMAEnv(version="v4", num_nodes=phases[0][0], max_steps=total_steps, warmup_steps=0)
+            env = CSMAEnv(
+                version="v4",
+                num_nodes=phases[0][0],
+                max_steps=total_steps,
+                warmup_steps=0,
+            )
             obs, _ = env.reset(seed=seed)
 
             if proto == "Static Tuned Rule (CW=64)":
@@ -484,13 +522,17 @@ def run_non_stationary_adaptation_test(
                         win_elapsed = 0.0
                         w_idx += 1
 
-            overall_summary[proto].append((tot_useful / tot_elapsed) if tot_elapsed > 0 else 0.0)
+            overall_summary[proto].append(
+                (tot_useful / tot_elapsed) if tot_elapsed > 0 else 0.0
+            )
 
     summary_out: Dict[str, Dict[str, float]] = {}
     for proto in protocols:
         ci = compute_ci_95(overall_summary[proto])
         summary_out[proto] = {"overall_s": ci.mean, "overall_s_ci95": ci.margin}
-        print(f"  {proto:<28} -> Overall Non-Stationary S = {ci.mean:.4f} ± {ci.margin:.4f}")
+        print(
+            f"  {proto:<28} -> Overall Non-Stationary S = {ci.mean:.4f} ± {ci.margin:.4f}"
+        )
 
     fig, ax = plt.subplots(figsize=(11.5, 4.8))
     x_steps = np.arange(1, n_windows + 1) * window_size
@@ -504,14 +546,48 @@ def run_non_stationary_adaptation_test(
     for proto, (col, ls) in styles.items():
         mean_curve = trajectories[proto].mean(axis=0)
         ci_curve = trajectories[proto].std(axis=0, ddof=1) * z
-        ax.plot(x_steps, mean_curve, label=proto, color=col, linestyle=ls, linewidth=2.2)
-        ax.fill_between(x_steps, mean_curve - ci_curve, mean_curve + ci_curve, color=col, alpha=0.14)
+        ax.plot(
+            x_steps,
+            mean_curve,
+            label=proto,
+            color=col,
+            linestyle=ls,
+            linewidth=2.2,
+        )
+        ax.fill_between(
+            x_steps,
+            mean_curve - ci_curve,
+            mean_curve + ci_curve,
+            color=col,
+            alpha=0.14,
+        )
 
     ax.axvline(phase_steps, color="#222222", linestyle="--", alpha=0.6)
     ax.axvline(2 * phase_steps, color="#222222", linestyle="--", alpha=0.6)
-    ax.text(phase_steps * 0.5, 0.565, "Phase 1: Light (N=5)", ha="center", fontsize=9.5, fontweight="bold")
-    ax.text(phase_steps * 1.5, 0.565, "Phase 2: Surge (N=25)", ha="center", fontsize=9.5, fontweight="bold")
-    ax.text(phase_steps * 2.5, 0.565, "Phase 3: Moderate (N=10)", ha="center", fontsize=9.5, fontweight="bold")
+    ax.text(
+        phase_steps * 0.5,
+        0.565,
+        "Phase 1: Light (N=5)",
+        ha="center",
+        fontsize=9.5,
+        fontweight="bold",
+    )
+    ax.text(
+        phase_steps * 1.5,
+        0.565,
+        "Phase 2: Surge (N=25)",
+        ha="center",
+        fontsize=9.5,
+        fontweight="bold",
+    )
+    ax.text(
+        phase_steps * 2.5,
+        0.565,
+        "Phase 3: Moderate (N=10)",
+        ha="center",
+        fontsize=9.5,
+        fontweight="bold",
+    )
     ax.set_ylim(0.32, 0.60)
     ax.set_title(
         "Non-Stationary Traffic Adaptation (N: 5 → 25 → 10, n=30 Seeds ± 95% CI)",
@@ -537,16 +613,22 @@ def run_experiments(
     seeds: List[int] = DEFAULT_30_SEEDS,
     save_json_path: str = "results/lecture_benchmarks_30seeds.json",
 ) -> Dict[str, Any]:
-    """Runs all 4 experiments and saves consolidated 30-seed JSON."""
+    """Runs all 30-seed experiments and writes consolidated results to JSON."""
     print("\n" + "=" * 84)
-    print(f"RUNNING LECTURE-ALIGNED RL PROTOCOL EXPERIMENTS (n={len(seeds)} SEEDS, 95% CI)")
+    print(
+        f"RUNNING LECTURE-ALIGNED RL PROTOCOL EXPERIMENTS (n={len(seeds)} SEEDS, 95% CI)"
+    )
     print("=" * 84)
 
-    gamma_res = run_gamma_myopic_ablation(num_nodes=num_nodes, eval_seeds=seeds, eval_steps=eval_steps)
+    gamma_res = run_gamma_myopic_ablation(
+        num_nodes=num_nodes, eval_seeds=seeds, eval_steps=eval_steps
+    )
     eps_res = run_epsilon_and_convergence_study(num_nodes=num_nodes, eval_seeds=seeds)
     nonstat_res = run_non_stationary_adaptation_test(seeds=seeds)
 
-    print("\n[Lecture Exp 4] Running 30-Seed Master Comparison (Static Tuned Baseline vs. RL vs. Oracle S*)...")
+    print(
+        "\n[Lecture Exp 4] Running 30-Seed Master Comparison (Static Tuned Baseline vs. RL vs. Oracle S*)..."
+    )
     master_30: Dict[str, Dict[str, float]] = {}
     master_30["Static Tuned Rule (CW=64)"] = _eval_policy_multiseed(
         lambda n: StaticCWAgent(num_nodes=n, fixed_action=2),
@@ -573,10 +655,15 @@ def run_experiments(
         seeds=seeds,
     )
     if os.path.exists("models/dqn_csma_v4.pth"):
-        v4_agent = DQNAgent(num_nodes=num_nodes, state_dim=6, action_dim=4, device=torch.device("cpu"))
+        v4_agent = DQNAgent(
+            num_nodes=num_nodes, state_dim=6, action_dim=4, device=torch.device("cpu")
+        )
         v4_agent.load("models/dqn_csma_v4.pth", eval_mode=True)
         master_30["DQN V4 (Cooperative MARL)"] = _eval_policy_multiseed(
-            lambda n, ag=v4_agent: ag, num_nodes=num_nodes, eval_steps=eval_steps, seeds=seeds
+            lambda n, ag=v4_agent: ag,
+            num_nodes=num_nodes,
+            eval_steps=eval_steps,
+            seeds=seeds,
         )
 
     b_opt = calculate_bianchi_optimal_limit(num_nodes=num_nodes)
@@ -609,7 +696,9 @@ def run_experiments(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run lecture-aligned RL protocol experiments (30 seeds).")
+    parser = argparse.ArgumentParser(
+        description="Run lecture-aligned RL protocol experiments (30 seeds)."
+    )
     parser.add_argument("--nodes", type=int, default=10)
     parser.add_argument("--eval-steps", type=int, default=30000)
     parser.add_argument("--n-seeds", type=int, default=30)

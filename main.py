@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Autonomous Networking: CSMA/CA Multi-Agent Reinforcement Learning Master Runner."""
+"""Master CLI and interactive runner for the CSMA/CA RL project."""
 
 import os
+
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
 import argparse
@@ -39,36 +40,66 @@ def execute_method(
     eval_steps: int = 50000,
     seed: int = 42,
 ):
-    """Executes a single simulation, bandit benchmark, or training session."""
+    """Runs a single baseline, bandit evaluation, or DQN training/evaluation task."""
     method_norm = str(method).lower().strip()
     if method_norm in ("0", "baseline", "beb"):
         print("\n>>> Running Baseline: Standard IEEE 802.11 CSMA/CA (BEB)...")
-        run_baseline(num_nodes=nodes, max_steps=eval_steps, env_version="v4", carrier_sense_freeze=True, seed=seed)
+        run_baseline(
+            num_nodes=nodes,
+            max_steps=eval_steps,
+            env_version="v4",
+            carrier_sense_freeze=True,
+            seed=seed,
+        )
     elif method_norm in ("b", "bandit", "mab", "ucb"):
         print("\n>>> Evaluating Bandit: Decentralized Adaptive UCB1 Multi-Armed Bandit...")
         metrics = evaluate_single_agent(
-            version="v4", agent_type="bandit", num_nodes=nodes, eval_steps=eval_steps, seed=seed
+            version="v4",
+            agent_type="bandit",
+            num_nodes=nodes,
+            eval_steps=eval_steps,
+            seed=seed,
         )
         print_table({"Bandit (Adaptive UCB1)": metrics}, num_nodes=nodes)
     elif method_norm in ("1", "v1"):
         print("\n>>> Training & Evaluating Method 1 (V1: Conservative RL)...")
         train_csma_agent(
-            version="v1", num_nodes=nodes, episodes=episodes, steps_per_episode=steps, eval_steps=eval_steps, seed=seed
+            version="v1",
+            num_nodes=nodes,
+            episodes=episodes,
+            steps_per_episode=steps,
+            eval_steps=eval_steps,
+            seed=seed,
         )
     elif method_norm in ("2", "v2"):
         print("\n>>> Training & Evaluating Method 2 (V2: Aggressive Reward Shaping)...")
         train_csma_agent(
-            version="v2", num_nodes=nodes, episodes=episodes, steps_per_episode=steps, eval_steps=eval_steps, seed=seed
+            version="v2",
+            num_nodes=nodes,
+            episodes=episodes,
+            steps_per_episode=steps,
+            eval_steps=eval_steps,
+            seed=seed,
         )
     elif method_norm in ("3", "v3"):
         print("\n>>> Training & Evaluating Method 3 (V3: Channel History Observation)...")
         train_csma_agent(
-            version="v3", num_nodes=nodes, episodes=episodes, steps_per_episode=steps, eval_steps=eval_steps, seed=seed
+            version="v3",
+            num_nodes=nodes,
+            episodes=episodes,
+            steps_per_episode=steps,
+            eval_steps=eval_steps,
+            seed=seed,
         )
     elif method_norm in ("4", "v4"):
         print("\n>>> Training & Evaluating Method 4 (V4: Cooperative MARL & Real CSMA Physics)...")
         train_csma_agent(
-            version="v4", num_nodes=nodes, episodes=episodes, steps_per_episode=steps, eval_steps=eval_steps, seed=seed
+            version="v4",
+            num_nodes=nodes,
+            episodes=episodes,
+            steps_per_episode=steps,
+            eval_steps=eval_steps,
+            seed=seed,
         )
     else:
         print(f"Error: Unknown method '{method}'. Choose from 0, B, 1, 2, 3, or 4.")
@@ -81,44 +112,74 @@ def run_all_in_order(
     eval_steps: int = 50000,
     seed: int = 42,
 ):
-    """Runs the entire experimental and evaluation pipeline end-to-end."""
+    """Runs the full 13-step training, evaluation, and testing pipeline."""
     seeds_30 = list(range(seed, seed + 30))
     total_steps = 13
 
     print("\n" + "=" * 76)
     print("STARTING FULL SEQUENTIAL EXPERIMENT & EVALUATION PIPELINE (ALL 13 STEPS)")
-    print(f"Nodes: {nodes} | Training Episodes: {episodes} | Eval Steps: {eval_steps} | n=30 Seeds")
+    print(
+        f"Nodes: {nodes} | Training Episodes: {episodes} | Eval Steps: {eval_steps} | n=30 Seeds"
+    )
     print("=" * 76)
 
     print(f"\n[STEP 1/{total_steps}] Running Standard BEB Baseline...")
-    run_baseline(num_nodes=nodes, max_steps=eval_steps, env_version="v4", carrier_sense_freeze=True, seed=seed)
+    run_baseline(
+        num_nodes=nodes,
+        max_steps=eval_steps,
+        env_version="v4",
+        carrier_sense_freeze=True,
+        seed=seed,
+    )
 
     print(f"\n[STEP 2/{total_steps}] Running Decentralized UCB1 Bandit...")
     execute_method("b", nodes=nodes, eval_steps=eval_steps, seed=seed)
 
     print(f"\n[STEP 3/{total_steps}] Training & Evaluating V1 (Conservative RL)...")
     train_csma_agent(
-        version="v1", num_nodes=nodes, episodes=episodes, steps_per_episode=steps, eval_steps=eval_steps, seed=seed
+        version="v1",
+        num_nodes=nodes,
+        episodes=episodes,
+        steps_per_episode=steps,
+        eval_steps=eval_steps,
+        seed=seed,
     )
 
     print(f"\n[STEP 4/{total_steps}] Training & Evaluating V2 (Aggressive Reward Shaping)...")
     train_csma_agent(
-        version="v2", num_nodes=nodes, episodes=episodes, steps_per_episode=steps, eval_steps=eval_steps, seed=seed
+        version="v2",
+        num_nodes=nodes,
+        episodes=episodes,
+        steps_per_episode=steps,
+        eval_steps=eval_steps,
+        seed=seed,
     )
 
     print(f"\n[STEP 5/{total_steps}] Training & Evaluating V3 (Channel History State)...")
     train_csma_agent(
-        version="v3", num_nodes=nodes, episodes=episodes, steps_per_episode=steps, eval_steps=eval_steps, seed=seed
+        version="v3",
+        num_nodes=nodes,
+        episodes=episodes,
+        steps_per_episode=steps,
+        eval_steps=eval_steps,
+        seed=seed,
     )
 
     print(f"\n[STEP 6/{total_steps}] Training & Evaluating V4 (Cooperative MARL & Real CSMA Physics)...")
     train_csma_agent(
-        version="v4", num_nodes=nodes, episodes=episodes, steps_per_episode=steps, eval_steps=eval_steps, seed=seed
+        version="v4",
+        num_nodes=nodes,
+        episodes=episodes,
+        steps_per_episode=steps,
+        eval_steps=eval_steps,
+        seed=seed,
     )
 
     print(f"\n[STEP 7/{total_steps}] Generating Single-Seed Benchmark & Pareto Plots...")
     results = evaluate_all(eval_steps=eval_steps, num_nodes=nodes, seed=seed)
-    generate_pareto_plots(results=results, num_nodes=nodes, save_path="results/pareto_front_v4.png")
+    generate_pareto_plots(
+        results=results, num_nodes=nodes, save_path="results/pareto_front_v4.png"
+    )
 
     print(f"\n[STEP 8/{total_steps}] Running 30-Seed Multi-Armed Bandit Comparison (95% CI)...")
     run_bandit_comparison(num_nodes=nodes, eval_steps=eval_steps, seeds=seeds_30)
@@ -128,7 +189,10 @@ def run_all_in_order(
 
     print(f"\n[STEP 10/{total_steps}] Running 30-Seed Scalability Stress-Test (N=5..50)...")
     run_scalability_benchmark(
-        node_counts=[5, 10, 20, 30, 50], eval_steps=eval_steps, retrain_each_n=False, seeds=seeds_30
+        node_counts=[5, 10, 20, 30, 50],
+        eval_steps=eval_steps,
+        retrain_each_n=False,
+        seeds=seeds_30,
     )
 
     print(f"\n[STEP 11/{total_steps}] Evaluating RL-Specific Protocol Metrics...")
@@ -141,12 +205,12 @@ def run_all_in_order(
     run_unit_tests()
 
     print("\n" + "=" * 76)
-    print("FULL PIPELINE COMPLETED SUCCESSFULLY! All models, 95% CI JSONs, and plots are up to date.")
+    print("FULL PIPELINE COMPLETED SUCCESSFULLY.")
     print("=" * 76 + "\n")
 
 
-def run_unit_tests():
-    """Discovers and runs all automated unit tests in the tests/ directory."""
+def run_unit_tests() -> bool:
+    """Discovers and runs all unit tests under tests/."""
     print("\n>>> Running Automated Unit Test Suite...")
     loader = unittest.TestLoader()
     suite = loader.discover(start_dir="tests", pattern="test_*.py")
@@ -162,52 +226,82 @@ def interactive_menu(
     eval_steps: int = 50000,
     seed: int = 42,
 ):
-    """Displays an interactive console menu when main.py is run without flags."""
+    """Runs an interactive menu for selecting individual tasks or the full pipeline."""
     print(BANNER)
     seeds_30 = list(range(seed, seed + 30))
     while True:
-        print("""Select an operation:
+        print(
+            """Select an operation:
   [0] Run Baseline (Standard IEEE 802.11 BEB Heuristic)
   [B] Run Bandit Baseline (Stateless Adaptive UCB1)
   [1] Train & Evaluate Method 1 (Conservative RL)
   [2] Train & Evaluate Method 2 (Aggressive Reward Shaping)
   [3] Train & Evaluate Method 3 (Channel History Observation)
-  [4] Train & Evaluate Method 4 (Cooperative MARL & Real CSMA Physics — Breakthrough)
+  [4] Train & Evaluate Method 4 (Cooperative MARL & Real CSMA Physics)
   [M] Multi-Armed Bandit Comparison (30-Seed 95% CI: Greedy vs Eps-Greedy vs Optimistic vs UCB1)
-  [A] Run All in Sequence (Full 13-Step Pipeline: Training + 30-Seed CI + Scalability + RL Metrics + Tests)
+  [A] Run All in Sequence (Full 13-Step Pipeline)
   [E] Multi-Model Evaluation Table (Compare Checkpoints vs Baseline & Bianchi Theory)
   [H] Head-to-Head Multi-Seed Benchmark (30-Seed 95% CI: BEB vs. V4 + Delay CDF)
   [S] Run Scalability Stress-Test (30-Seed 95% CI across 5 to 50 Contending Stations)
   [L] Run Experiments (30-Seed CI: Gamma=0 Ablation, Eps-Decay, Non-Stationary N)
   [P] Generate Pareto Frontier Analysis Plot
-  [T] Run Automated Unit Tests (pytest / unittest)
+  [T] Run Automated Unit Tests
   [R] Evaluate RL-Specific Protocol Metrics (Learning Time, Exploration Cost, Overhead, Sensitivity)
   [Q] Exit
-""")
+"""
+        )
         try:
-            choice = input("Enter choice [0/B/1/2/3/4/M/A/E/H/S/L/P/T/R/Q]: ").strip().upper()
+            choice = (
+                input(
+                    "Enter choice [0/B/1/2/3/4/M/A/E/H/S/L/P/T/R/Q]: "
+                )
+                .strip()
+                .upper()
+            )
         except (KeyboardInterrupt, EOFError):
             print("\nExiting.")
             break
 
         if choice in ("0", "B", "1", "2", "3", "4"):
-            execute_method(choice, nodes=nodes, episodes=episodes, steps=steps, eval_steps=eval_steps, seed=seed)
+            execute_method(
+                choice,
+                nodes=nodes,
+                episodes=episodes,
+                steps=steps,
+                eval_steps=eval_steps,
+                seed=seed,
+            )
         elif choice == "M":
-            run_bandit_comparison(num_nodes=nodes, eval_steps=eval_steps, seeds=seeds_30)
+            run_bandit_comparison(
+                num_nodes=nodes, eval_steps=eval_steps, seeds=seeds_30
+            )
         elif choice == "A":
-            run_all_in_order(nodes=nodes, episodes=episodes, steps=steps, eval_steps=eval_steps, seed=seed)
+            run_all_in_order(
+                nodes=nodes,
+                episodes=episodes,
+                steps=steps,
+                eval_steps=eval_steps,
+                seed=seed,
+            )
         elif choice == "E":
             evaluate_all(eval_steps=eval_steps, num_nodes=nodes, seed=seed)
         elif choice == "H":
-            run_multiseed_and_head_to_head(num_nodes=nodes, eval_steps=eval_steps, seeds=seeds_30)
+            run_multiseed_and_head_to_head(
+                num_nodes=nodes, eval_steps=eval_steps, seeds=seeds_30
+            )
         elif choice == "S":
             run_scalability_benchmark(
-                node_counts=[5, 10, 20, 30, 50], eval_steps=eval_steps, retrain_each_n=False, seeds=seeds_30
+                node_counts=[5, 10, 20, 30, 50],
+                eval_steps=eval_steps,
+                retrain_each_n=False,
+                seeds=seeds_30,
             )
         elif choice == "L":
             run_experiments(num_nodes=nodes, eval_steps=30000, seeds=seeds_30)
         elif choice == "P":
-            generate_pareto_plots(num_nodes=nodes, save_path="results/pareto_front_v4.png")
+            generate_pareto_plots(
+                num_nodes=nodes, save_path="results/pareto_front_v4.png"
+            )
         elif choice == "T":
             run_unit_tests()
         elif choice == "R":
@@ -223,30 +317,44 @@ def interactive_menu(
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="All-in-one execution runner for the CSMA/CA MARL project.",
+        description="Execution runner for the CSMA/CA MARL project.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""CLI Examples:
-  python main.py                  # Launches interactive selector menu
-  python main.py --run 4          # Trains and evaluates Method 4 (recommended)
-  python main.py --run b          # Evaluates Adaptive UCB1 Bandit baseline
-  python main.py --run 0          # Runs standard BEB baseline
-  python main.py --bandits        # Runs 30-seed comparison of all 4 MAB strategies
-  python main.py --all            # Runs full 13-step pipeline sequentially
-  python main.py --scalability    # Runs 30-seed scalability stress-test across N=[5, 10, 20, 30, 50]
-  python main.py --scalability --retrain  # Scalability with dedicated retraining for each N
-  python main.py --head-to-head   # Runs 30-seed benchmark across all models, 95% CI & Delay CDF
-  python main.py --experiments    # Runs 30-seed experiments (Gamma=0, Eps-Decay, Non-Stationary N)
-  python main.py --rl-metrics     # Evaluates RL-specific metrics (learning time, exploration cost, overhead, sensitivity)
-  python main.py --evaluate       # Prints comparative evaluation table for all models
-  python main.py --plot           # Generates Pareto trade-off curve figure
-  python main.py --test           # Runs test suite
+  python main.py
+  python main.py --run 4
+  python main.py --run b
+  python main.py --run 0
+  python main.py --bandits
+  python main.py --all
+  python main.py --scalability
+  python main.py --scalability --retrain
+  python main.py --head-to-head
+  python main.py --experiments
+  python main.py --rl-metrics
+  python main.py --evaluate
+  python main.py --plot
+  python main.py --test
         """,
     )
     parser.add_argument(
         "--run",
         type=str,
         default=None,
-        choices=["0", "b", "1", "2", "3", "4", "baseline", "bandit", "mab", "v1", "v2", "v3", "v4"],
+        choices=[
+            "0",
+            "b",
+            "1",
+            "2",
+            "3",
+            "4",
+            "baseline",
+            "bandit",
+            "mab",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+        ],
         help="Execute a specific method: 0 (Baseline), B (Bandit), 1 (V1), 2 (V2), 3 (V3), 4 (V4)",
     )
     parser.add_argument(
@@ -257,34 +365,34 @@ def parse_args():
     parser.add_argument(
         "--all",
         action="store_true",
-        help="Execute all 13 steps in order (Training + 30-Seed CI + Scalability + RL Metrics + Lecture Exp + Tests)",
+        help="Execute all 13 pipeline steps sequentially",
     )
     parser.add_argument(
         "--scalability",
         action="store_true",
-        help="Run 30-seed scalability stress-test across varying station densities N (5 to 50 nodes)",
+        help="Run 30-seed scalability benchmark across station counts N",
     )
     parser.add_argument(
         "--retrain",
         action="store_true",
-        help="In scalability test: also retrain V4 models dedicated for each density N",
+        help="Retrain V4 per density N during scalability evaluation",
     )
     parser.add_argument(
         "--nodes-list",
         type=int,
         nargs="+",
         default=[5, 10, 20, 30, 50],
-        help="List of station counts to test in scalability benchmark (default: 5 10 20 30 50)",
+        help="Station counts for scalability evaluation (default: 5 10 20 30 50)",
     )
     parser.add_argument(
         "--evaluate",
         action="store_true",
-        help="Evaluate all trained checkpoints and print the comparative markdown table",
+        help="Evaluate trained checkpoints against baseline and Bianchi theory",
     )
     parser.add_argument(
         "--plot",
         action="store_true",
-        help="Generate Pareto trade-off analysis plots in results/",
+        help="Generate Pareto trade-off analysis plot in results/",
     )
     parser.add_argument(
         "--test",
@@ -294,18 +402,28 @@ def parse_args():
     parser.add_argument(
         "--head-to-head",
         action="store_true",
-        help="Run 30-seed benchmark across all models, 95% CI & Delay CDF",
+        help="Run 30-seed benchmark across models with 95% CI and delay CDF",
     )
     parser.add_argument(
         "--experiments",
         action="store_true",
-        help="Run 30-seed experiments (Gamma=0, Eps-Decay, Non-Stationary N)",
+        help="Run 30-seed experiments (gamma=0, epsilon decay, non-stationary density)",
     )
-    parser.add_argument("--nodes", type=int, default=10, help="Number of wireless stations (default: 10)")
-    parser.add_argument("--episodes", type=int, default=300, help="Training episodes (default: 300)")
-    parser.add_argument("--steps", type=int, default=1000, help="Steps per training episode (default: 1000)")
-    parser.add_argument("--eval-steps", type=int, default=50000, help="Evaluation steps (default: 50000)")
-    parser.add_argument("--seed", type=int, default=42, help="Base random seed (default: 42)")
+    parser.add_argument(
+        "--nodes", type=int, default=10, help="Number of wireless stations (default: 10)"
+    )
+    parser.add_argument(
+        "--episodes", type=int, default=300, help="Training episodes (default: 300)"
+    )
+    parser.add_argument(
+        "--steps", type=int, default=1000, help="Steps per training episode (default: 1000)"
+    )
+    parser.add_argument(
+        "--eval-steps", type=int, default=50000, help="Evaluation steps (default: 50000)"
+    )
+    parser.add_argument(
+        "--seed", type=int, default=42, help="Base random seed (default: 42)"
+    )
     parser.add_argument(
         "--rl-metrics",
         action="store_true",
@@ -328,9 +446,13 @@ def main():
             seed=args.seed,
         )
     elif args.bandits:
-        run_bandit_comparison(num_nodes=args.nodes, eval_steps=args.eval_steps, seeds=seeds_30)
+        run_bandit_comparison(
+            num_nodes=args.nodes, eval_steps=args.eval_steps, seeds=seeds_30
+        )
     elif args.head_to_head:
-        run_multiseed_and_head_to_head(num_nodes=args.nodes, eval_steps=args.eval_steps, seeds=seeds_30)
+        run_multiseed_and_head_to_head(
+            num_nodes=args.nodes, eval_steps=args.eval_steps, seeds=seeds_30
+        )
     elif args.scalability:
         run_scalability_benchmark(
             node_counts=args.nodes_list,
@@ -353,7 +475,9 @@ def main():
     elif args.evaluate:
         evaluate_all(eval_steps=args.eval_steps, num_nodes=args.nodes, seed=args.seed)
     elif args.plot:
-        generate_pareto_plots(num_nodes=args.nodes, save_path="results/pareto_front_v4.png")
+        generate_pareto_plots(
+            num_nodes=args.nodes, save_path="results/pareto_front_v4.png"
+        )
     elif args.test:
         run_unit_tests()
     elif args.rl_metrics:

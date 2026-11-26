@@ -1,4 +1,4 @@
-"""Deep Q-Network (DQN) implementation with parameter sharing for CSMA/CA."""
+"""Deep Q-Network (DQN) agent with parameter sharing for decentralized CSMA/CA."""
 
 from collections import deque
 import random
@@ -10,16 +10,16 @@ import torch.optim as optim
 
 
 def get_optimal_device() -> torch.device:
-    """Detects and returns the most performant available PyTorch computation device."""
+    """Selects the available PyTorch device (CUDA, MPS, or CPU)."""
     if torch.cuda.is_available():
         return torch.device("cuda")
-    elif torch.backends.mps.is_available():
+    if torch.backends.mps.is_available():
         return torch.device("mps")
     return torch.device("cpu")
 
 
 class DQN(nn.Module):
-    """Multi-Layer Perceptron representing the Q-value function approximator."""
+    """Feed-forward Q-value approximator network."""
 
     def __init__(self, input_dim: int, output_dim: int, hidden_dim: int = 64):
         super().__init__()
@@ -31,14 +31,14 @@ class DQN(nn.Module):
             nn.Linear(hidden_dim, output_dim),
         )
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.net(x)
+    def forward(self, state: torch.Tensor) -> torch.Tensor:
+        return self.net(state)
 
 
 class ReplayBuffer:
-    """Experience replay buffer for off-policy Q-learning."""
+    """Fixed-capacity experience replay buffer for off-policy Q-learning."""
 
-    def __init__(self, capacity: int = 10000):
+    def __init__(self, capacity: int = 20000):
         self.buffer = deque(maxlen=capacity)
 
     def push(
@@ -55,19 +55,15 @@ class ReplayBuffer:
         self, batch_size: int
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         batch = random.sample(self.buffer, batch_size)
-        state, action, reward, next_state, done = map(np.stack, zip(*batch))
-        return state, action, reward, next_state, done
+        states, actions, rewards, next_states, dones = map(np.stack, zip(*batch))
+        return states, actions, rewards, next_states, dones
 
     def __len__(self) -> int:
         return len(self.buffer)
 
 
 class DQNAgent:
-    """Deep Q-Network agent operating across homogeneous stations via parameter sharing.
-
-    All nodes share the same policy network weights, which enables decentralized
-    execution while pooling training experiences into a shared replay memory.
-    """
+    """Decentralized Q-learning agent with shared policy and target networks."""
 
     def __init__(
         self,
@@ -78,8 +74,8 @@ class DQNAgent:
         gamma: float = 0.99,
         epsilon_start: float = 1.0,
         epsilon_min: float = 0.05,
-        epsilon_decay: float = 0.995,
-        replay_capacity: int = 10000,
+        epsilon_decay: float = 0.99,
+        replay_capacity: int = 20000,
         hidden_dim: int = 64,
         device: Optional[torch.device] = None,
     ):
@@ -89,7 +85,6 @@ class DQNAgent:
         self.gamma = gamma
         self.device = device or get_optimal_device()
 
-        # Policy & Target Networks
         self.policy_net = DQN(state_dim, action_dim, hidden_dim).to(self.device)
         self.target_net = DQN(state_dim, action_dim, hidden_dim).to(self.device)
         self.target_net.load_state_dict(self.policy_net.state_dict())
@@ -98,38 +93,24 @@ class DQNAgent:
         self.optimizer = optim.Adam(self.policy_net.parameters(), lr=lr)
         self.memory = ReplayBuffer(capacity=replay_capacity)
 
-        # Exploration scheduling
         self.epsilon = epsilon_start
         self.epsilon_min = epsilon_min
         self.epsilon_decay = epsilon_decay
 
     def get_actions(self, observations: np.ndarray) -> np.ndarray:
-        """Selects actions for all nodes using an epsilon-greedy policy.
-
-        Args:
-            observations: Array of shape (num_nodes, state_dim).
-
-        Returns:
-            np.ndarray: Selected discrete actions for each node.
-        """
-        # Epsilon exploration
+        """Selects discrete CW actions across all stations via epsilon-greedy policy."""
         if np.random.rand() <= self.epsilon:
             return np.random.randint(0, self.action_dim, size=self.num_nodes)
 
-        # Greedy exploitation
         with torch.no_grad():
-            obs_tensor = torch.as_tensor(observations, dtype=torch.float32, device=self.device)
+            obs_tensor = torch.as_tensor(
+                observations, dtype=torch.float32, device=self.device
+            )
             q_values = self.policy_net(obs_tensor)
-            actions = q_values.argmax(dim=1).cpu().numpy()
-
-        return actions
+            return q_values.argmax(dim=1).cpu().numpy()
 
     def train_step(self, batch_size: int = 64) -> Optional[float]:
-        """Performs one gradient descent step on a mini-batch from replay memory.
-
-        Returns:
-            Optional[float]: Scalar loss value, or None if buffer has insufficient samples.
-        """
+        """Runs a single mini-batch gradient update on the policy network."""
         if len(self.memory) < batch_size:
             return None
 
@@ -138,13 +119,15 @@ class DQNAgent:
         states_t = torch.as_tensor(states, dtype=torch.float32, device=self.device)
         actions_t = torch.as_tensor(actions, dtype=torch.int64, device=self.device)
         rewards_t = torch.as_tensor(rewards, dtype=torch.float32, device=self.device)
-        next_states_t = torch.as_tensor(next_states, dtype=torch.float32, device=self.device)
+        next_states_t = torch.as_tensor(
+            next_states, dtype=torch.float32, device=self.device
+        )
         dones_t = torch.as_tensor(dones, dtype=torch.float32, device=self.device)
 
-        # Predicted Q-value for chosen actions: Q(s, a)
-        q_values = self.policy_net(states_t).gather(1, actions_t.unsqueeze(1)).squeeze(1)
+        q_values = (
+            self.policy_net(states_t).gather(1, actions_t.unsqueeze(1)).squeeze(1)
+        )
 
-        # Target Q-value: r + gamma * max_a' Q_target(s', a') * (1 - done)
         with torch.no_grad():
             next_q_values = self.target_net(next_states_t).max(1)[0]
             target_q_values = rewards_t + self.gamma * next_q_values * (1.0 - dones_t)
@@ -158,19 +141,19 @@ class DQNAgent:
         return float(loss.item())
 
     def update_epsilon(self) -> None:
-        """Decays the exploration rate according to the scheduled decay factor."""
+        """Decays epsilon toward epsilon_min."""
         self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_decay)
 
     def update_target_network(self) -> None:
-        """Copies policy network weights to the target network."""
+        """Synchronizes target network weights with policy network weights."""
         self.target_net.load_state_dict(self.policy_net.state_dict())
 
     def save(self, file_path: str) -> None:
-        """Saves policy network weights to disk."""
+        """Saves policy network parameters to disk."""
         torch.save(self.policy_net.state_dict(), file_path)
 
     def load(self, file_path: str, eval_mode: bool = True) -> None:
-        """Loads policy network weights from disk."""
+        """Loads policy network parameters and optionally switches to evaluation mode."""
         state_dict = torch.load(file_path, map_location=self.device, weights_only=True)
         self.policy_net.load_state_dict(state_dict)
         self.target_net.load_state_dict(state_dict)

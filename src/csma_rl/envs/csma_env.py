@@ -1,4 +1,4 @@
-"""Unified IEEE 802.11 DCF CSMA/CA Gymnasium Environment (V1 - V4 + Fair Physical MAC)."""
+"""IEEE 802.11 DCF CSMA/CA Gymnasium simulation environment."""
 
 from typing import Any, Dict, List, Optional, Tuple
 import gymnasium as gym
@@ -9,19 +9,7 @@ from src.csma_rl.utils.config import IEEE80211Timing
 
 
 class CSMAEnv(gym.Env):
-    """Discrete-Time Slotted IEEE 802.11 DCF CSMA/CA Simulation Environment.
-
-    Parameters:
-        version (str): Protocol/reward variant: 'v1', 'v2', 'v3', or 'v4'.
-        num_nodes (int): Number of competing wireless stations (default: 10).
-        max_steps (int): Total virtual MAC decision slots per episode (default: 10000).
-        history_length (int): Past channel observation window for v3/v4 (default: 5).
-        carrier_sense_freeze (Optional[bool]): If True, enforces realistic 802.11 carrier sense
-            freezing (waiting stations freeze backoff timers while medium is busy) and DIFS
-            lower bound [1, CW]. Defaults to True for 'v4' and False for legacy 'v1'..'v3'
-            unless explicitly overridden.
-        timing (Optional[IEEE80211Timing]): Physical layer slot durations (sigma, Ts, Tc, T_payload).
-    """
+    """Discrete-time slotted IEEE 802.11 DCF CSMA/CA environment."""
 
     metadata = {"render_modes": []}
 
@@ -38,7 +26,9 @@ class CSMAEnv(gym.Env):
         super().__init__()
         self.version = version.lower().strip()
         if self.version not in ("v1", "v2", "v3", "v4"):
-            raise ValueError(f"Unknown version '{version}'. Expected 'v1', 'v2', 'v3', or 'v4'.")
+            raise ValueError(
+                f"Unknown version '{version}'. Expected 'v1', 'v2', 'v3', or 'v4'."
+            )
 
         self.num_nodes = num_nodes
         self.max_steps = max_steps
@@ -53,9 +43,7 @@ class CSMAEnv(gym.Env):
 
         self.timing = timing or IEEE80211Timing()
 
-        # Actions: 0 -> CW=16, 1 -> CW=32, 2 -> CW=64, 3 -> CW=128
         self.action_space = spaces.Discrete(4)
-
         self.obs_dim = (self.history_length + 1) if self.version in ("v3", "v4") else 2
         self.observation_space = spaces.Box(
             low=0, high=np.inf, shape=(self.obs_dim,), dtype=np.float32
@@ -65,7 +53,6 @@ class CSMAEnv(gym.Env):
         self.consecutive_collisions = np.zeros(self.num_nodes, dtype=int)
         self.channel_history = np.zeros(self.history_length, dtype=np.float32)
 
-        # Packet-level and physical airtime metrics
         self.successful_transmissions = np.zeros(self.num_nodes, dtype=int)
         self.total_collisions = 0
         self.elapsed_slots = 0.0
@@ -73,18 +60,21 @@ class CSMAEnv(gym.Env):
         self.hol_arrival_time = np.zeros(self.num_nodes, dtype=np.float64)
         self.packet_delays: List[float] = []
         self.warmup_steps = (
-            int(warmup_steps) if warmup_steps is not None else (1000 if max_steps >= 5000 else 0)
+            int(warmup_steps)
+            if warmup_steps is not None
+            else (1000 if max_steps >= 5000 else 0)
         )
 
-    def _sample_backoff(self, cw: int) -> int:
-        """Samples a new backoff counter according to physical MAC rules."""
+    def _sample_backoff(self, contention_window: int) -> int:
+        """Samples a backoff counter in [1, CW] with carrier-sense freeze or [0, CW - 1] otherwise."""
         if self.carrier_sense_freeze:
-            return int(np.random.randint(1, cw + 1))
-        return int(np.random.randint(0, cw))
+            return int(np.random.randint(1, contention_window + 1))
+        return int(np.random.randint(0, contention_window))
 
     def reset(
         self, seed: Optional[int] = None, options: Optional[Dict[str, Any]] = None
     ) -> Tuple[np.ndarray, Dict[str, Any]]:
+        """Resets environment state and counters for a new episode."""
         super().reset(seed=seed)
         if seed is not None:
             np.random.seed(seed)
@@ -114,14 +104,14 @@ class CSMAEnv(gym.Env):
             obs[:, 0] = channel_status
             obs[:, 1] = self.consecutive_collisions
             return obs
-        else:
-            obs = np.zeros((self.num_nodes, self.history_length + 1), dtype=np.float32)
-            obs[:, : self.history_length] = self.channel_history
-            obs[:, self.history_length] = self.consecutive_collisions
-            return obs
+
+        obs = np.zeros((self.num_nodes, self.history_length + 1), dtype=np.float32)
+        obs[:, : self.history_length] = self.channel_history
+        obs[:, self.history_length] = self.consecutive_collisions
+        return obs
 
     def set_num_nodes(self, new_num_nodes: int) -> np.ndarray:
-        """Dynamically updates the number of contending stations mid-episode."""
+        """Dynamically updates the number of active stations during a simulation."""
         if new_num_nodes < 1:
             raise ValueError(f"new_num_nodes must be >= 1, got {new_num_nodes}")
         if new_num_nodes == self.num_nodes:
@@ -140,7 +130,10 @@ class CSMAEnv(gym.Env):
                 [self.successful_transmissions, np.zeros(added, dtype=int)]
             )
             self.hol_arrival_time = np.concatenate(
-                [self.hol_arrival_time, np.full(added, self.elapsed_slots, dtype=np.float64)]
+                [
+                    self.hol_arrival_time,
+                    np.full(added, self.elapsed_slots, dtype=np.float64),
+                ]
             )
         else:
             self.backoff_counters = self.backoff_counters[:new_num_nodes]
@@ -154,6 +147,7 @@ class CSMAEnv(gym.Env):
     def step(
         self, actions: np.ndarray
     ) -> Tuple[np.ndarray, np.ndarray, bool, bool, Dict[str, Any]]:
+        """Advances the simulation by one MAC decision slot."""
         self.current_step += 1
         rewards = np.zeros(self.num_nodes, dtype=np.float32)
         tx_outcomes = np.zeros(self.num_nodes, dtype=np.int8)
@@ -177,8 +171,8 @@ class CSMAEnv(gym.Env):
             self.packet_delays.append(pkt_delay)
             self.hol_arrival_time[winner] = completion_time
 
-            cw = 16 * (2 ** int(actions[winner]))
-            self.backoff_counters[winner] = self._sample_backoff(cw)
+            contention_window = 16 * (2 ** int(actions[winner]))
+            self.backoff_counters[winner] = self._sample_backoff(contention_window)
 
             if self.version == "v4":
                 rewards[winner] = 5.0
@@ -198,8 +192,8 @@ class CSMAEnv(gym.Env):
             for node in transmitting_nodes:
                 tx_outcomes[node] = -1
                 self.consecutive_collisions[node] += 1
-                cw = 16 * (2 ** int(actions[node]))
-                self.backoff_counters[node] = self._sample_backoff(cw)
+                contention_window = 16 * (2 ** int(actions[node]))
+                self.backoff_counters[node] = self._sample_backoff(contention_window)
 
                 if self.version in ("v4", "v3"):
                     rewards[node] = -2.0
@@ -258,7 +252,7 @@ def make_env(
     carrier_sense_freeze: Optional[bool] = None,
     timing: Optional[IEEE80211Timing] = None,
 ) -> gym.Env:
-    """Factory helper to instantiate any CSMA/CA environment version."""
+    """Instantiates a CSMAEnv configured for the requested protocol version."""
     return CSMAEnv(
         version=version,
         num_nodes=num_nodes,
@@ -270,20 +264,72 @@ def make_env(
 
 
 class CSMAEnvV1(CSMAEnv):
-    def __init__(self, num_nodes: int = 10, max_steps: int = 10000, carrier_sense_freeze: Optional[bool] = None):
-        super().__init__(version="v1", num_nodes=num_nodes, max_steps=max_steps, carrier_sense_freeze=carrier_sense_freeze)
+    """V1 environment wrapper."""
+
+    def __init__(
+        self,
+        num_nodes: int = 10,
+        max_steps: int = 10000,
+        carrier_sense_freeze: Optional[bool] = None,
+    ):
+        super().__init__(
+            version="v1",
+            num_nodes=num_nodes,
+            max_steps=max_steps,
+            carrier_sense_freeze=carrier_sense_freeze,
+        )
 
 
 class CSMAEnvV2(CSMAEnv):
-    def __init__(self, num_nodes: int = 10, max_steps: int = 10000, carrier_sense_freeze: Optional[bool] = None):
-        super().__init__(version="v2", num_nodes=num_nodes, max_steps=max_steps, carrier_sense_freeze=carrier_sense_freeze)
+    """V2 environment wrapper."""
+
+    def __init__(
+        self,
+        num_nodes: int = 10,
+        max_steps: int = 10000,
+        carrier_sense_freeze: Optional[bool] = None,
+    ):
+        super().__init__(
+            version="v2",
+            num_nodes=num_nodes,
+            max_steps=max_steps,
+            carrier_sense_freeze=carrier_sense_freeze,
+        )
 
 
 class CSMAEnvV3(CSMAEnv):
-    def __init__(self, num_nodes: int = 10, max_steps: int = 10000, history_length: int = 5, carrier_sense_freeze: Optional[bool] = None):
-        super().__init__(version="v3", num_nodes=num_nodes, max_steps=max_steps, history_length=history_length, carrier_sense_freeze=carrier_sense_freeze)
+    """V3 environment wrapper."""
+
+    def __init__(
+        self,
+        num_nodes: int = 10,
+        max_steps: int = 10000,
+        history_length: int = 5,
+        carrier_sense_freeze: Optional[bool] = None,
+    ):
+        super().__init__(
+            version="v3",
+            num_nodes=num_nodes,
+            max_steps=max_steps,
+            history_length=history_length,
+            carrier_sense_freeze=carrier_sense_freeze,
+        )
 
 
 class CSMAEnvV4(CSMAEnv):
-    def __init__(self, num_nodes: int = 10, max_steps: int = 10000, history_length: int = 5, carrier_sense_freeze: Optional[bool] = None):
-        super().__init__(version="v4", num_nodes=num_nodes, max_steps=max_steps, history_length=history_length, carrier_sense_freeze=carrier_sense_freeze)
+    """V4 environment wrapper."""
+
+    def __init__(
+        self,
+        num_nodes: int = 10,
+        max_steps: int = 10000,
+        history_length: int = 5,
+        carrier_sense_freeze: Optional[bool] = None,
+    ):
+        super().__init__(
+            version="v4",
+            num_nodes=num_nodes,
+            max_steps=max_steps,
+            history_length=history_length,
+            carrier_sense_freeze=carrier_sense_freeze,
+        )

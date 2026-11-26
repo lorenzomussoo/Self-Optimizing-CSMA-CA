@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""20-Seed Statistical Comparison of Stateless Multi-Armed Bandit Strategies in CSMA/CA."""
+"""30-seed statistical comparison of stateless Multi-Armed Bandit strategies in CSMA/CA."""
 
 import argparse
 import json
@@ -31,22 +31,29 @@ from src.csma_rl.utils.metrics import (
 )
 from src.csma_rl.utils.stats import compute_ci_95, summarize_skewed
 
-DEFAULT_20_SEEDS = list(range(42, 62))
+DEFAULT_30_SEEDS = list(range(42, 72))
 
 
 def measure_bandit_with_cw_dist(
     strategy: str, num_nodes: int, eval_steps: int, seed: int
 ) -> Dict[str, Any]:
-    """Evaluates a MAB strategy and extracts its learned Contention Window distribution."""
+    """Evaluates a MAB strategy and extracts its empirical Contention Window distribution."""
     set_global_seed(seed)
     cfg = MABConfig()
-    env = make_env(version="v4", num_nodes=num_nodes, max_steps=eval_steps, carrier_sense_freeze=True)
+    env = make_env(
+        version="v4", num_nodes=num_nodes, max_steps=eval_steps, carrier_sense_freeze=True
+    )
 
     if strategy == "greedy":
-        agent = GreedyBanditAgent(num_nodes=num_nodes, discount=cfg.discount, delay_penalty=cfg.delay_penalty)
+        agent = GreedyBanditAgent(
+            num_nodes=num_nodes, discount=cfg.discount, delay_penalty=cfg.delay_penalty
+        )
     elif strategy == "eps_greedy":
         agent = EpsilonGreedyBanditAgent(
-            num_nodes=num_nodes, epsilon=cfg.epsilon, discount=cfg.discount, delay_penalty=cfg.delay_penalty
+            num_nodes=num_nodes,
+            epsilon=cfg.epsilon,
+            discount=cfg.discount,
+            delay_penalty=cfg.delay_penalty,
         )
     elif strategy == "optimistic":
         agent = OptimisticBanditAgent(
@@ -79,7 +86,9 @@ def measure_bandit_with_cw_dist(
     )
     raw_delays = np.asarray(getattr(env, "packet_delays", []), dtype=np.float64)
     skew = summarize_skewed(raw_delays)
-    metrics["pkt_delay_mean_slots"] = float(np.mean(raw_delays)) if len(raw_delays) > 0 else metrics["avg_delay_slots"]
+    metrics["pkt_delay_mean_slots"] = (
+        float(np.mean(raw_delays)) if len(raw_delays) > 0 else metrics["avg_delay_slots"]
+    )
     metrics["delay_median_slots"] = skew.median
     metrics["delay_p95_slots"] = skew.p95
     metrics["cw_dist_pct"] = agent.get_action_distribution().tolist()
@@ -95,12 +104,14 @@ def run_bandit_comparison(
     save_json: str = "results/bandit_comparison.json",
     save_plot: str = "results/bandit_comparison.png",
 ) -> None:
-    """Runs 20-seed statistical comparison (95% CI) and density sweep across MAB strategies."""
+    """Runs multi-seed statistical comparison (95% CI) and density sweep across MAB strategies."""
     if seeds is None:
-        seeds = DEFAULT_20_SEEDS
+        seeds = DEFAULT_30_SEEDS
 
     print("\n" + "=" * 102)
-    print(f"STATELESS ADAPTIVE CSMA/CA: MULTI-ARMED BANDIT BENCHMARK (N={num_nodes}, n={len(seeds)} Seeds)")
+    print(
+        f"STATELESS ADAPTIVE CSMA/CA: MULTI-ARMED BANDIT BENCHMARK (N={num_nodes}, n={len(seeds)} Seeds)"
+    )
     print("=" * 102)
 
     methods = [
@@ -120,20 +131,34 @@ def run_bandit_comparison(
         for s in seeds:
             if key == "baseline":
                 m = evaluate_single_agent(
-                    version="v4", weights_path=None, num_nodes=num_nodes,
-                    eval_steps=eval_steps, seed=s, return_raw_delays=True
+                    version="v4",
+                    weights_path=None,
+                    num_nodes=num_nodes,
+                    eval_steps=eval_steps,
+                    seed=s,
+                    return_raw_delays=True,
                 )
                 raw_d = np.asarray(m["raw_packet_delays"], dtype=np.float64)
-                m["pkt_delay_mean_slots"] = float(np.mean(raw_d)) if len(raw_d) > 0 else m["avg_delay_slots"]
+                m["pkt_delay_mean_slots"] = (
+                    float(np.mean(raw_d)) if len(raw_d) > 0 else m["avg_delay_slots"]
+                )
             elif key == "dqn_v4":
                 m = evaluate_single_agent(
-                    version="v4", weights_path=v4_weights, num_nodes=num_nodes,
-                    eval_steps=eval_steps, seed=s, return_raw_delays=True
+                    version="v4",
+                    weights_path=v4_weights,
+                    num_nodes=num_nodes,
+                    eval_steps=eval_steps,
+                    seed=s,
+                    return_raw_delays=True,
                 )
                 raw_d = np.asarray(m["raw_packet_delays"], dtype=np.float64)
-                m["pkt_delay_mean_slots"] = float(np.mean(raw_d)) if len(raw_d) > 0 else m["avg_delay_slots"]
+                m["pkt_delay_mean_slots"] = (
+                    float(np.mean(raw_d)) if len(raw_d) > 0 else m["avg_delay_slots"]
+                )
             else:
-                m = measure_bandit_with_cw_dist(strategy=key, num_nodes=num_nodes, eval_steps=eval_steps, seed=s)
+                m = measure_bandit_with_cw_dist(
+                    strategy=key, num_nodes=num_nodes, eval_steps=eval_steps, seed=s
+                )
             runs.append(m)
 
         s_ci = compute_ci_95([r["normalized_throughput"] for r in runs])
@@ -162,10 +187,13 @@ def run_bandit_comparison(
             entry["cw_dist_mean"] = np.mean(cw_matrix, axis=0).tolist()
         summary_n10[label] = entry
 
-    # Print Table 1: Multi-seed Mean +/- 95% CI at N = 10
-    print(f"\n[1] MULTI-SEED PERFORMANCE SUMMARY AT N = {num_nodes} STATIONS (MEAN ± 95% CI, n={len(seeds)}):")
+    print(
+        f"\n[1] MULTI-SEED PERFORMANCE SUMMARY AT N = {num_nodes} STATIONS (MEAN ± 95% CI, n={len(seeds)}):"
+    )
     print("-" * 116)
-    print(f"| {'Protocol / Bandit Strategy':<34} | {'Norm. S (95% CI)':>17} | {'Collision % (CI)':>17} | {'Delay Med/P95':>15} | {'Fairness':>8} |")
+    print(
+        f"| {'Protocol / Bandit Strategy':<34} | {'Norm. S (95% CI)':>17} | {'Collision % (CI)':>17} | {'Delay Med/P95':>15} | {'Fairness':>8} |"
+    )
     print("-" * 116)
     for label, d in summary_n10.items():
         print(
@@ -178,22 +206,28 @@ def run_bandit_comparison(
     b_beb = calculate_bianchi_beb_theoretical(num_nodes=num_nodes)
     b_opt = calculate_bianchi_optimal_limit(num_nodes=num_nodes)
     print("-" * 116)
-    print(f"| {'Bianchi Analytical BEB (Theory)':<34} | {b_beb['normalized_throughput']:>17.4f} | {b_beb['event_collision_rate_pct']:>16.2f}% | {'---':>15} | {'1.0000':>8} |")
-    print(f"| {'Bianchi Theoretical Optimal S*':<34} | {b_opt['max_normalized_throughput']:>17.4f} | {b_opt['optimal_collision_rate_pct']:>16.2f}% | {'---':>15} | {'1.0000':>8} |")
+    print(
+        f"| {'Bianchi Analytical BEB (Theory)':<34} | {b_beb['normalized_throughput']:>17.4f} | {b_beb['event_collision_rate_pct']:>16.2f}% | {'---':>15} | {'1.0000':>8} |"
+    )
+    print(
+        f"| {'Bianchi Theoretical Optimal S*':<34} | {b_opt['max_normalized_throughput']:>17.4f} | {b_opt['optimal_collision_rate_pct']:>16.2f}% | {'---':>15} | {'1.0000':>8} |"
+    )
     print("-" * 116)
 
-    # Print Table 2: Learned Contention Window Distribution
     print("\n[2] EMPIRICAL CONTENTION WINDOW SELECTION DISTRIBUTION (N = 10):")
     print("-" * 82)
-    print(f"| {'Bandit Strategy':<34} | {'CW=16':>9} | {'CW=32':>9} | {'CW=64':>9} | {'CW=128':>9} |")
+    print(
+        f"| {'Bandit Strategy':<34} | {'CW=16':>9} | {'CW=32':>9} | {'CW=64':>9} | {'CW=128':>9} |"
+    )
     print("-" * 82)
     for label, d in summary_n10.items():
         if "cw_dist_mean" in d:
             cw = d["cw_dist_mean"]
-            print(f"| {label:<34} | {cw[0]:8.1f}% | {cw[1]:8.1f}% | {cw[2]:8.1f}% | {cw[3]:8.1f}% |")
+            print(
+                f"| {label:<34} | {cw[0]:8.1f}% | {cw[1]:8.1f}% | {cw[2]:8.1f}% | {cw[3]:8.1f}% |"
+            )
     print("-" * 82)
 
-    # Density sweep across N in nodes_sweep (multi-seed 95% CI)
     sweep_seeds = seeds[:10]
     sweep_results: Dict[int, Dict[str, Dict[str, float]]] = {}
     for n in nodes_sweep:
@@ -203,11 +237,29 @@ def run_bandit_comparison(
             c_runs = []
             for s in sweep_seeds:
                 if key == "baseline":
-                    m = evaluate_single_agent(version="v4", weights_path=None, num_nodes=n, eval_steps=30000, seed=s)
+                    m = evaluate_single_agent(
+                        version="v4",
+                        weights_path=None,
+                        num_nodes=n,
+                        eval_steps=30000,
+                        seed=s,
+                    )
                 elif key == "dqn_v4":
-                    m = evaluate_single_agent(version="v4", weights_path=v4_weights, num_nodes=n, eval_steps=30000, seed=s)
+                    m = evaluate_single_agent(
+                        version="v4",
+                        weights_path=v4_weights,
+                        num_nodes=n,
+                        eval_steps=30000,
+                        seed=s,
+                    )
                 else:
-                    m = evaluate_single_agent(version="v4", agent_type=f"mab_{key}", num_nodes=n, eval_steps=30000, seed=s)
+                    m = evaluate_single_agent(
+                        version="v4",
+                        agent_type=f"mab_{key}",
+                        num_nodes=n,
+                        eval_steps=30000,
+                        seed=s,
+                    )
                 s_runs.append(m["normalized_throughput"])
                 c_runs.append(m["collision_rate_pct"])
             s_ci = compute_ci_95(s_runs)
@@ -222,14 +274,21 @@ def run_bandit_comparison(
     Path(save_json).parent.mkdir(parents=True, exist_ok=True)
     with open(save_json, "w", encoding="utf-8") as f:
         json.dump(
-            {"n_seeds": len(seeds), "n10_multiseed": summary_n10, "density_sweep": {str(k): v for k, v in sweep_results.items()}},
+            {
+                "n_seeds": len(seeds),
+                "n10_multiseed": summary_n10,
+                "density_sweep": {str(k): v for k, v in sweep_results.items()},
+            },
             f,
             indent=2,
         )
     print(f"\nBandit comparison metrics saved to '{save_json}'")
 
-    # Generate 2-panel comparative figure (honest zero-origin axes + 95% CI bands)
-    plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
+    plt.style.use(
+        "seaborn-v0_8-whitegrid"
+        if "seaborn-v0_8-whitegrid" in plt.style.available
+        else "default"
+    )
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.2))
 
     mab_labels = [k for k in summary_n10 if "cw_dist_mean" in summary_n10[k]]
@@ -240,12 +299,18 @@ def run_bandit_comparison(
     cw_colors = ["#d62728", "#ff7f0e", "#1f77b4", "#2ca02c"]
     for idx in range(4):
         vals = [summary_n10[k]["cw_dist_mean"][idx] for k in mab_labels]
-        ax1.bar(x + (idx - 1.5) * width, vals, width, label=cw_names[idx], color=cw_colors[idx])
+        ax1.bar(
+            x + (idx - 1.5) * width, vals, width, label=cw_names[idx], color=cw_colors[idx]
+        )
     ax1.set_ylim(0, 100)
     ax1.set_xticks(x)
     ax1.set_xticklabels(short_names, rotation=15, ha="right", fontsize=9.5)
     ax1.set_ylabel("Action Selection Frequency [%]", fontsize=10.5)
-    ax1.set_title(f"Learned CW Action Distribution (N={num_nodes}, n={len(seeds)} Seeds)", fontsize=11.5, fontweight="bold")
+    ax1.set_title(
+        f"Learned CW Action Distribution (N={num_nodes}, n={len(seeds)} Seeds)",
+        fontsize=11.5,
+        fontweight="bold",
+    )
     ax1.legend(frameon=True, fontsize=9)
     ax1.grid(True, linestyle=":", alpha=0.6)
 
@@ -260,14 +325,31 @@ def run_bandit_comparison(
     for label, (col, mk, ls) in styles.items():
         if label not in sweep_results[nodes_sweep[0]]:
             continue
-        ys = np.array([sweep_results[n][label]["normalized_throughput"] for n in nodes_sweep])
-        cis = np.array([sweep_results[n][label]["normalized_throughput_ci95"] for n in nodes_sweep])
-        ax2.plot(nodes_sweep, ys, label=label, color=col, marker=mk, linestyle=ls, linewidth=2.0, markersize=7)
+        ys = np.array(
+            [sweep_results[n][label]["normalized_throughput"] for n in nodes_sweep]
+        )
+        cis = np.array(
+            [sweep_results[n][label]["normalized_throughput_ci95"] for n in nodes_sweep]
+        )
+        ax2.plot(
+            nodes_sweep,
+            ys,
+            label=label,
+            color=col,
+            marker=mk,
+            linestyle=ls,
+            linewidth=2.0,
+            markersize=7,
+        )
         ax2.fill_between(nodes_sweep, ys - cis, ys + cis, color=col, alpha=0.14)
     ax2.set_ylim(0, 1.0)
     ax2.set_xlabel("Contending Wireless Stations N [nodes]", fontsize=10.5)
     ax2.set_ylabel("Normalized Throughput S [dimensionless]", fontsize=10.5)
-    ax2.set_title("Stateless MABs vs. Context-Aware DQN (Mean ± 95% CI)", fontsize=11.5, fontweight="bold")
+    ax2.set_title(
+        "Stateless MABs vs. Context-Aware DQN (Mean ± 95% CI)",
+        fontsize=11.5,
+        fontweight="bold",
+    )
     ax2.legend(loc="best", frameon=True, fontsize=8.5)
     ax2.grid(True, linestyle=":", alpha=0.6)
 
@@ -278,10 +360,12 @@ def run_bandit_comparison(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Compare Stateless MAB exploration strategies in CSMA/CA.")
+    parser = argparse.ArgumentParser(
+        description="Compare Stateless MAB exploration strategies in CSMA/CA."
+    )
     parser.add_argument("--nodes", type=int, default=10)
     parser.add_argument("--steps", type=int, default=50000)
-    parser.add_argument("--n-seeds", type=int, default=20)
+    parser.add_argument("--n-seeds", type=int, default=30)
     args = parser.parse_args()
     run_bandit_comparison(
         num_nodes=args.nodes,
