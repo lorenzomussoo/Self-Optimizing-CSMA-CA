@@ -36,11 +36,9 @@ class CSMAEnv(gym.Env):
         self.current_step = 0
         self.last_channel_status = 0
 
-        if carrier_sense_freeze is None:
-            self.carrier_sense_freeze = self.version == "v4"
-        else:
-            self.carrier_sense_freeze = bool(carrier_sense_freeze)
-
+        self.carrier_sense_freeze = (
+            True if carrier_sense_freeze is None else bool(carrier_sense_freeze)
+        )
         self.timing = timing or IEEE80211Timing()
 
         self.action_space = spaces.Discrete(4)
@@ -66,9 +64,7 @@ class CSMAEnv(gym.Env):
         )
 
     def _sample_backoff(self, contention_window: int) -> int:
-        """Samples a backoff counter in [1, CW] with carrier-sense freeze or [0, CW - 1] otherwise."""
-        if self.carrier_sense_freeze:
-            return int(np.random.randint(1, contention_window + 1))
+        """Samples a discrete backoff counter uniformly in {0, 1, ..., CW - 1}."""
         return int(np.random.randint(0, contention_window))
 
     def reset(
@@ -91,10 +87,8 @@ class CSMAEnv(gym.Env):
         self.hol_arrival_time = np.zeros(self.num_nodes, dtype=np.float64)
         self.packet_delays = []
 
-        if self.carrier_sense_freeze:
-            self.backoff_counters = np.random.randint(1, 17, size=self.num_nodes)
-        else:
-            self.backoff_counters = np.random.randint(0, 16, size=self.num_nodes)
+        # IEEE 802.11a/g standard initial contention window: aCWmin = 15 -> {0, ..., 15} (CW = 16 states)
+        self.backoff_counters = np.random.randint(0, 16, size=self.num_nodes)
 
         return self._get_obs(channel_status=0), {}
 

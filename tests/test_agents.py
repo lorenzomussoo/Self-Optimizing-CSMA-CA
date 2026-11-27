@@ -11,11 +11,12 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.csma_rl.agents.baseline import StandardCSMAAgent
 from src.csma_rl.agents.mab_agent import UCBBanditAgent
+from src.csma_rl.agents.dqn_agent import DQNAgent
 
 
 class TestAgents(unittest.TestCase):
     def test_baseline_agent_action_mapping(self):
-        """Verifies deterministic BEB mapping: action = min(collisions, 3)."""
+        """Verifies deterministic BEB mapping: action = min(collisions, 6)."""
         num_nodes = 5
         agent = StandardCSMAAgent(num_nodes=num_nodes)
 
@@ -24,7 +25,7 @@ class TestAgents(unittest.TestCase):
             [1, 1],
             [1, 2],
             [1, 3],
-            [1, 7],  # Exceeds max action 3
+            [1, 7],
         ], dtype=np.float32)
 
         actions = agent.get_actions(obs)
@@ -55,14 +56,11 @@ class TestAgents(unittest.TestCase):
         self.assertEqual(len(actions), num_nodes)
         self.assertTrue(np.all(actions >= 0) and np.all(actions < action_dim))
 
-        # MAC feedback simulation: node 0 ACK (1), node 1 ACK timeout (-1), others waiting (0)
         info = {"tx_outcomes": np.array([1, -1, 0, 0], dtype=np.int8), "slot_duration": 30.0}
         bandit.update(info)
 
-        # Ensure node 0 and node 1 counts were updated
         self.assertGreater(bandit.counts[0, actions[0]], 0.0)
         self.assertGreater(bandit.counts[1, actions[1]], 0.0)
-
 
     def test_mab_strategies_mac_outcome_updates(self):
         """Verifies Greedy, Epsilon-Greedy, Optimistic Init, and UCB1 MAC outcome updates."""
@@ -84,10 +82,18 @@ class TestAgents(unittest.TestCase):
         for agent in agents:
             actions = agent.get_actions(dummy_obs)
             self.assertEqual(actions.shape, (4,))
-            # Simulate ACK for node 0, ACK timeout for nodes 1 & 2, waiting for node 3
             info = {"tx_outcomes": np.array([1, -1, -1, 0], dtype=np.int8), "slot_duration": 30.0}
             agent.update(info)
             self.assertAlmostEqual(np.sum(agent.get_action_distribution()), 100.0, places=4)
+
+    def test_dqn_per_agent_decentralized_exploration(self):
+        """Verifies DQNAgent selects actions independently per station and adapts to dynamic N."""
+        agent = DQNAgent(num_nodes=5, state_dim=6, action_dim=4, epsilon_start=0.5)
+        obs = np.zeros((12, 6), dtype=np.float32)
+        actions = agent.get_actions(obs)
+        self.assertEqual(actions.shape, (12,))
+        self.assertTrue(np.all(actions >= 0) and np.all(actions < 4))
+
 
 if __name__ == "__main__":
     unittest.main()

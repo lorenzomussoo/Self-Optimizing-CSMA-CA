@@ -70,8 +70,8 @@ class DQNAgent:
         num_nodes: int = 10,
         state_dim: int = 2,
         action_dim: int = 4,
-        lr: float = 1e-3,
-        gamma: float = 0.99,
+        lr: float = 5e-4,
+        gamma: float = 0.95,
         epsilon_start: float = 1.0,
         epsilon_min: float = 0.05,
         epsilon_decay: float = 0.99,
@@ -98,19 +98,29 @@ class DQNAgent:
         self.epsilon_decay = epsilon_decay
 
     def get_actions(self, observations: np.ndarray) -> np.ndarray:
-        """Selects discrete CW actions across all stations via epsilon-greedy policy."""
-        if np.random.rand() <= self.epsilon:
-            return np.random.randint(0, self.action_dim, size=self.num_nodes)
+        """Selects discrete CW actions independently per station via epsilon-greedy policy."""
+        num_agents = observations.shape[0]
+        if self.epsilon >= 1.0:
+            return np.random.randint(0, self.action_dim, size=num_agents)
 
         with torch.no_grad():
             obs_tensor = torch.as_tensor(
                 observations, dtype=torch.float32, device=self.device
             )
             q_values = self.policy_net(obs_tensor)
-            return q_values.argmax(dim=1).cpu().numpy()
+            greedy_actions = q_values.argmax(dim=1).cpu().numpy()
+
+        if self.epsilon <= 0.0:
+            return greedy_actions
+
+        explore_mask = np.random.rand(num_agents) < self.epsilon
+        if np.any(explore_mask):
+            random_actions = np.random.randint(0, self.action_dim, size=num_agents)
+            greedy_actions = np.where(explore_mask, random_actions, greedy_actions)
+        return greedy_actions
 
     def train_step(self, batch_size: int = 64) -> Optional[float]:
-        """Runs a single mini-batch gradient update on the policy network."""
+        """Runs a single mini-batch gradient update with Huber loss and gradient clipping."""
         if len(self.memory) < batch_size:
             return None
 
@@ -132,10 +142,11 @@ class DQNAgent:
             next_q_values = self.target_net(next_states_t).max(1)[0]
             target_q_values = rewards_t + self.gamma * next_q_values * (1.0 - dones_t)
 
-        loss = nn.MSELoss()(q_values, target_q_values)
+        loss = nn.SmoothL1Loss()(q_values, target_q_values)
 
         self.optimizer.zero_grad()
         loss.backward()
+        torch.nn.utils.clip_grad_norm_(self.policy_net.parameters(), max_norm=10.0)
         self.optimizer.step()
 
         return float(loss.item())

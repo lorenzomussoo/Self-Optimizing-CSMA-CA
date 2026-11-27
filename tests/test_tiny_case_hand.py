@@ -72,7 +72,7 @@ class TestTinyCaseByHand(unittest.TestCase):
         )
 
     def test_bellman_update_matches_hand_calculation(self):
-        """Verifies DQNAgent Bellman target and MSE loss against exact hand arithmetic."""
+        """Verifies DQNAgent Bellman target and Huber (SmoothL1) loss against exact hand arithmetic."""
         torch.manual_seed(0)
         agent = DQNAgent(
             num_nodes=2, state_dim=6, action_dim=4, gamma=0.95, device=torch.device("cpu")
@@ -87,12 +87,12 @@ class TestTinyCaseByHand(unittest.TestCase):
             agent.target_net.load_state_dict(agent.policy_net.state_dict())
             agent.target_net.net[-1].bias.copy_(torch.tensor([1.0, 2.0, 4.0, 0.0]))
 
-        # target = 2.0 + 0.95 * 4.0 = 5.80; loss = (2.0 - 5.80)^2 = 14.44
+        # target = 2.0 + 0.95 * 4.0 = 5.80; |2.0 - 5.80| = 3.80 >= 1.0 -> SmoothL1 = 3.80 - 0.5 = 3.30
         agent.memory.push(
             np.zeros(6, dtype=np.float32), 1, 2.0, np.ones(6, dtype=np.float32), False
         )
         loss = agent.train_step(batch_size=1)
-        self.assertAlmostEqual(loss, 14.44, places=5)
+        self.assertAlmostEqual(loss, 3.30, places=5)
 
     def test_myopic_gamma_zero_ignores_future_state_value(self):
         """Verifies that gamma=0 eliminates future Q_target(s', a') from Bellman targets."""
@@ -110,7 +110,7 @@ class TestTinyCaseByHand(unittest.TestCase):
             agent.target_net.load_state_dict(agent.policy_net.state_dict())
             agent.target_net.net[-1].bias.copy_(torch.tensor([1.0, 2.0, 100.0, 0.0]))
 
-        # target = 2.0 + 0.0 * 100.0 = 2.0; loss = (2.0 - 2.0)^2 = 0.0
+        # target = 2.0 + 0.0 * 100.0 = 2.0; SmoothL1(2.0, 2.0) = 0.0
         agent.memory.push(
             np.zeros(6, dtype=np.float32), 1, 2.0, np.ones(6, dtype=np.float32), False
         )

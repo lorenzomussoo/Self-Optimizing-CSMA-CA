@@ -54,18 +54,8 @@ def calculate_bianchi_beb_theoretical(
 ) -> Dict[str, float]:
     """Solves Bianchi's (2000) 2D Markov chain fixed-point equations for standard IEEE 802.11 BEB.
 
-    Args:
-        num_nodes: Number of saturated contending stations (N).
-        cw_min: Minimum contention window W (default: 16).
-        max_backoff_stage: Maximum doubling stage m such that CW_max = 2^m * W (default: 6 -> 1024).
-        sigma: Idle slot duration (default: 1.0).
-        t_payload: Payload duration in slot units (default: 20.0).
-        t_success: Successful transmission duration Ts in slot units (default: 30.0).
-        t_collision: Collision duration Tc in slot units (default: 26.0).
-
-    Returns:
-        dict: Analytical normalized_throughput (S), event_collision_rate_pct,
-              station_collision_prob_pct (p), and attempt_prob (tau).
+    Assumes standard discrete backoff b in {0, 1, ..., CW - 1} where CW = aCWmin + 1 = 16
+    and CW_max = 2^m * CW = 1024 (m = 6), with DIFS included inside Ts.
     """
     if num_nodes <= 1:
         s_single = t_payload / (t_success + (cw_min - 1) / 2.0 * sigma)
@@ -83,7 +73,6 @@ def calculate_bianchi_beb_theoretical(
         den = (1.0 - 2.0 * p) * (cw_min + 1.0) + p * cw_min * (1.0 - (2.0 * p) ** max_backoff_stage)
         return num / den
 
-    # Bisection on p in [0, 1 - 1e-9] for f(p) = p - (1 - (1 - tau(p))^(N - 1)) = 0
     low, high = 0.0, 1.0 - 1e-9
     for _ in range(80):
         mid = 0.5 * (low + high)
@@ -118,10 +107,7 @@ def calculate_bianchi_optimal_limit(
     t_success: float = 30.0,
     t_collision: float = 26.0,
 ) -> Dict[str, float]:
-    """Computes the theoretical maximum normalized throughput S* of slotted random-access DCF.
-
-    Maximizes Bianchi's throughput formula over all possible attempt probabilities tau in (0, 1).
-    """
+    """Computes the theoretical maximum normalized throughput S* of slotted random-access DCF."""
     if num_nodes <= 1:
         return {
             "max_normalized_throughput": float(t_payload / t_success),
@@ -160,7 +146,6 @@ def summarize_metrics(
     fairness = calculate_jain_fairness(successful_transmissions)
     efficiency = calculate_channel_efficiency(total_tx, total_steps)
 
-    # IEEE 802.11 normalized physical throughput S = useful_airtime / total_elapsed_time
     if elapsed_time is not None and elapsed_time > 0 and useful_airtime is not None:
         norm_throughput = float(useful_airtime / elapsed_time)
         avg_delay_slots = float(elapsed_time / total_tx) if total_tx > 0 else float("inf")

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Lecture-aligned RL protocol experiments across 30 seeds with 95% confidence intervals."""
+"""RL protocol experiments across 30 seeds with 95% confidence intervals."""
 
 import argparse
 import json
 import os
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -63,9 +63,9 @@ def _train_v4_custom(
     epsilon_min: float = 0.05,
     epsilon_decay: float = 0.990,
     seed: int = 42,
-    reference_actions: Optional[np.ndarray] = None,
+    track_convergence: bool = False,
 ) -> Tuple[DQNAgent, Dict[str, Any]]:
-    """Trains a V4 IDQN agent on active MAC decision transitions."""
+    """Trains a V4 IDQN agent and optionally tracks TD loss vs. policy self-consistency."""
     set_global_seed(seed)
     env = make_env(version="v4", num_nodes=num_nodes, max_steps=steps_per_episode)
     agent = DQNAgent(
@@ -83,8 +83,10 @@ def _train_v4_custom(
 
     history: Dict[str, Any] = {
         "td_loss": [],
-        "policy_agreement": [],
+        "policy_stability": [],
     }
+    probe_tensor = torch.as_tensor(CANONICAL_PROBE_STATES, dtype=torch.float32)
+    greedy_snapshots: List[np.ndarray] = []
 
     for ep in range(episodes):
         obs, _ = env.reset(seed=seed + ep * 17)
@@ -110,16 +112,17 @@ def _train_v4_custom(
         if (ep + 1) % 10 == 0:
             agent.update_target_network()
 
-        if reference_actions is not None:
+        if track_convergence:
             history["td_loss"].append(float(np.mean(ep_losses)) if ep_losses else 0.0)
             with torch.no_grad():
-                q_probe = agent.policy_net(
-                    torch.as_tensor(CANONICAL_PROBE_STATES, dtype=torch.float32)
-                )
-                greedy_acts = q_probe.argmax(dim=1).numpy()
-                history["policy_agreement"].append(
-                    float(np.mean(greedy_acts == reference_actions)) * 100.0
-                )
+                greedy_acts = agent.policy_net(probe_tensor).argmax(dim=1).numpy()
+                greedy_snapshots.append(greedy_acts)
+
+    if track_convergence and greedy_snapshots:
+        final_policy = greedy_snapshots[-1]
+        history["policy_stability"] = [
+            float(np.mean(snap == final_policy)) * 100.0 for snap in greedy_snapshots
+        ]
 
     return agent, history
 
@@ -179,7 +182,7 @@ def run_gamma_myopic_ablation(
 ) -> Dict[str, Dict[str, float]]:
     """Compares myopic DQN V4 (gamma=0.0) vs. far-sighted DQN V4 (gamma=0.95)."""
     print(
-        "\n[Lecture Exp 1] Running Myopic (gamma=0.0) vs. Far-Sighted (gamma=0.95) Ablation..."
+        "\n[Exp 1] Running Myopic (gamma=0.0) vs. Far-Sighted (gamma=0.95) Ablation..."
     )
     results: Dict[str, Dict[str, float]] = {}
 
@@ -239,7 +242,7 @@ def run_epsilon_and_convergence_study(
 ) -> Dict[str, Any]:
     """Evaluates fixed vs. decreasing epsilon and tracks behavioral vs. TD convergence."""
     print(
-        "\n[Lecture Exp 2] Running Exploration Cost & Behavioral vs. Numerical Convergence Study..."
+        "\n[Exp 2] Running Exploration Cost & Behavioral vs. Numerical Convergence Study..."
     )
 
     ref_agent = DQNAgent(
@@ -253,12 +256,6 @@ def run_epsilon_and_convergence_study(
         )
         ref_agent.epsilon = 0.0
         ref_agent.policy_net.eval()
-
-    with torch.no_grad():
-        ref_q = ref_agent.policy_net(
-            torch.as_tensor(CANONICAL_PROBE_STATES, dtype=torch.float32)
-        )
-        ref_actions = ref_q.argmax(dim=1).numpy()
 
     eps_configs = [
         ("ε-Decreasing (ε → 0)", 0.0),
@@ -287,7 +284,7 @@ def run_epsilon_and_convergence_study(
         )
 
     all_loss = []
-    all_agree = []
+    all_stab = []
     for ts in train_seeds:
         _, hist = _train_v4_custom(
             num_nodes=num_nodes,
@@ -298,17 +295,17 @@ def run_epsilon_and_convergence_study(
             epsilon_min=0.05,
             epsilon_decay=0.990,
             seed=ts,
-            reference_actions=ref_actions,
+            track_convergence=True,
         )
         all_loss.append(hist["td_loss"])
-        all_agree.append(hist["policy_agreement"])
+        all_stab.append(hist["policy_stability"])
 
     loss_arr = np.asarray(all_loss)
-    agree_arr = np.asarray(all_agree)
+    stab_arr = np.asarray(all_stab)
     z = 1.96 / np.sqrt(len(train_seeds))
     loss_mean = loss_arr.mean(axis=0)
-    agree_mean = agree_arr.mean(axis=0)
-    agree_ci = agree_arr.std(axis=0, ddof=1) * z
+    stab_mean = stab_arr.mean(axis=0)
+    stab_ci = stab_arr.std(axis=0, ddof=1) * z
 
     fig, axes = plt.subplots(1, 2, figsize=(14.5, 5.2))
 
@@ -320,7 +317,7 @@ def run_epsilon_and_convergence_study(
 
     x_pos = np.arange(len(labels))
     bars = axes[0].bar(
-        x_pos, s_means, yerr=s_cis, capsize=5, color=bar_colors, alpha=0.88, width=0.52
+        x_pos, s_means, yerr=s_cis, capsize=5, color=bar_colors, alpha=0.90, width=0.52, zorder=3
     )
     b_opt = calculate_bianchi_optimal_limit(num_nodes=num_nodes)[
         "max_normalized_throughput"
@@ -329,8 +326,9 @@ def run_epsilon_and_convergence_study(
         b_opt,
         color="#2ca02c",
         linestyle=":",
-        linewidth=1.8,
+        linewidth=1.9,
         label=f"Bianchi Oracle S* = {b_opt:.4f}",
+        zorder=4,
     )
     axes[0].set_xticks(x_pos)
     axes[0].set_xticklabels(
@@ -344,17 +342,19 @@ def run_epsilon_and_convergence_study(
         fontweight="bold",
     )
     axes[0].set_ylabel("Steady-State Normalized Throughput S", fontsize=10.5)
-    axes[0].legend(fontsize=8.5, loc="upper right", framealpha=0.92)
-    axes[0].grid(True, axis="y", linestyle=":", alpha=0.6)
+    axes[0].legend(fontsize=8.5, loc="upper right", framealpha=0.94)
+    axes[0].grid(True, axis="y", linestyle=":", alpha=0.6, zorder=0)
     for bar, s_val, c_val in zip(bars, s_means, c_means):
         axes[0].text(
             bar.get_x() + bar.get_width() / 2.0,
-            s_val + 0.015,
+            s_val * 0.52,
             f"S={s_val:.4f}\n({c_val:.1f}% coll)",
             ha="center",
-            va="bottom",
+            va="center",
             fontsize=8.5,
             fontweight="bold",
+            color="white",
+            zorder=5,
         )
 
     eps_x = np.arange(1, episodes + 1)
@@ -362,15 +362,15 @@ def run_epsilon_and_convergence_study(
     ax_right = ax_left.twinx()
     l1 = ax_left.plot(
         eps_x,
-        agree_mean,
+        stab_mean,
         color="#2ca02c",
         linewidth=2.2,
-        label="Behavioral Convergence: Reference Policy Match [%]",
+        label="Behavioral Convergence: Policy Self-Stability π_t = π_T [%]",
     )
     ax_left.fill_between(
         eps_x,
-        np.clip(agree_mean - agree_ci, 0, 100),
-        np.clip(agree_mean + agree_ci, 0, 100),
+        np.clip(stab_mean - stab_ci, 0, 100),
+        np.clip(stab_mean + stab_ci, 0, 100),
         color="#2ca02c",
         alpha=0.15,
     )
@@ -380,19 +380,19 @@ def run_epsilon_and_convergence_study(
         color="#7f7f7f",
         linestyle="--",
         linewidth=1.8,
-        label="Numerical Convergence: Bellman TD Loss",
+        label="Numerical Convergence: Bellman Huber TD Loss",
     )
     ax_left.set_title(
         "Behavioral vs. Numerical Convergence", fontsize=12, fontweight="bold"
     )
     ax_left.set_xlabel("Training Episode", fontsize=10.5)
-    ax_left.set_ylabel("Greedy Policy Agreement [%]", color="#2ca02c", fontsize=10.5)
-    ax_right.set_ylabel("Bellman MSE Loss", color="#555555", fontsize=10.5)
-    ax_left.set_ylim(0, 122)
+    ax_left.set_ylabel("Greedy Policy Stability [%]", color="#2ca02c", fontsize=10.5)
+    ax_right.set_ylabel("Bellman Huber TD Loss", color="#555555", fontsize=10.5)
+    ax_left.set_ylim(0, 118)
     ax_right.set_ylim(0.0, max(1.5, float(loss_mean.max()) * 1.25))
     lines = l1 + l2
     ax_left.legend(
-        lines, [l.get_label() for l in lines], fontsize=8.5, loc="upper right", framealpha=0.92
+        lines, [l.get_label() for l in lines], fontsize=8.3, loc="lower right", framealpha=0.94
     )
     ax_left.grid(True, linestyle=":", alpha=0.6)
 
@@ -403,8 +403,9 @@ def run_epsilon_and_convergence_study(
     print(f"  Saved epsilon & convergence figure to '{save_plot_path}'")
     return {
         "exploration_cost": exp_tax_summary,
-        "policy_agreement_ep50": float(agree_mean[49]),
-        "policy_agreement_final": float(agree_mean[-1]),
+        "policy_stability_ep50": float(stab_mean[49]),
+        "policy_stability_ep150": float(stab_mean[149]),
+        "policy_stability_final": float(stab_mean[-1]),
     }
 
 
@@ -416,7 +417,7 @@ def run_non_stationary_adaptation_test(
 ) -> Dict[str, Dict[str, float]]:
     """Evaluates adaptation across station density shifts N: 5 -> 25 -> 10 over 30 seeds."""
     print(
-        "\n[Lecture Exp 3] Running Non-Stationary Regime Shift Stress-Test (N: 5 -> 25 -> 10, 30 seeds)..."
+        "\n[Exp 3] Running Non-Stationary Regime Shift Stress-Test (N: 5 -> 25 -> 10, 30 seeds)..."
     )
     phases = [(5, phase_steps), (25, phase_steps), (10, phase_steps)]
     total_steps = phase_steps * len(phases)
@@ -566,7 +567,7 @@ def run_non_stationary_adaptation_test(
     ax.axvline(2 * phase_steps, color="#222222", linestyle="--", alpha=0.6)
     ax.text(
         phase_steps * 0.5,
-        0.565,
+        0.575,
         "Phase 1: Light (N=5)",
         ha="center",
         fontsize=9.5,
@@ -574,7 +575,7 @@ def run_non_stationary_adaptation_test(
     )
     ax.text(
         phase_steps * 1.5,
-        0.565,
+        0.575,
         "Phase 2: Surge (N=25)",
         ha="center",
         fontsize=9.5,
@@ -582,13 +583,13 @@ def run_non_stationary_adaptation_test(
     )
     ax.text(
         phase_steps * 2.5,
-        0.565,
+        0.575,
         "Phase 3: Moderate (N=10)",
         ha="center",
         fontsize=9.5,
         fontweight="bold",
     )
-    ax.set_ylim(0.32, 0.60)
+    ax.set_ylim(0.32, 0.61)
     ax.set_title(
         "Non-Stationary Traffic Adaptation (N: 5 → 25 → 10, n=30 Seeds ± 95% CI)",
         fontsize=12,
@@ -611,12 +612,12 @@ def run_experiments(
     num_nodes: int = 10,
     eval_steps: int = 30000,
     seeds: List[int] = DEFAULT_30_SEEDS,
-    save_json_path: str = "results/lecture_benchmarks_30seeds.json",
+    save_json_path: str = "results/benchmarks_30seeds.json",
 ) -> Dict[str, Any]:
     """Runs all 30-seed experiments and writes consolidated results to JSON."""
     print("\n" + "=" * 84)
     print(
-        f"RUNNING LECTURE-ALIGNED RL PROTOCOL EXPERIMENTS (n={len(seeds)} SEEDS, 95% CI)"
+        f"RUNNING RL PROTOCOL EXPERIMENTS (n={len(seeds)} SEEDS, 95% CI)"
     )
     print("=" * 84)
 
@@ -627,7 +628,7 @@ def run_experiments(
     nonstat_res = run_non_stationary_adaptation_test(seeds=seeds)
 
     print(
-        "\n[Lecture Exp 4] Running 30-Seed Master Comparison (Static Tuned Baseline vs. RL vs. Oracle S*)..."
+        "\n[Exp 4] Running 30-Seed Master Comparison (Static Tuned Baseline vs. RL vs. Oracle S*)..."
     )
     master_30: Dict[str, Dict[str, float]] = {}
     master_30["Static Tuned Rule (CW=64)"] = _eval_policy_multiseed(
@@ -691,13 +692,13 @@ def run_experiments(
     Path(save_json_path).parent.mkdir(parents=True, exist_ok=True)
     with open(save_json_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
-    print(f"\nAll 30-seed lecture benchmark metrics saved to '{save_json_path}'")
+    print(f"\nAll 30-seed benchmark metrics saved to '{save_json_path}'")
     return payload
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Run lecture-aligned RL protocol experiments (30 seeds)."
+        description="Run RL protocol experiments (30 seeds)."
     )
     parser.add_argument("--nodes", type=int, default=10)
     parser.add_argument("--eval-steps", type=int, default=30000)

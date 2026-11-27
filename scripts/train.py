@@ -42,7 +42,7 @@ def train_csma_agent(
     print(f"\n{'='*65}")
     print(f"MARL CSMA/CA Training Session — Version: {version.upper()} (Unified 802.11 PHY)")
     print(f"Nodes: {num_nodes} | Episodes: {episodes} | Steps/Ep: {steps_per_episode}")
-    print(f"State Dim: {state_dim} | Epsilon Decay: {rl_cfg.epsilon_decay} | Save: {save_path}")
+    print(f"State Dim: {state_dim} | LR: {rl_cfg.learning_rate} | Gamma: {rl_cfg.gamma} | Save: {save_path}")
     print(f"{'='*65}\n")
 
     env = make_env(
@@ -128,7 +128,6 @@ def train_csma_agent(
         plot_learning_curves(history_throughput, history_collisions, save_path=fig_path)
         print(f"Learning curves plot saved to '{fig_path}'")
 
-    # --- EVALUATION PHASE ---
     print(f"\n--- Running Evaluation Benchmark (Epsilon=0.0, Steps={eval_steps}) ---")
     eval_env = make_env(
         version=version,

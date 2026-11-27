@@ -15,9 +15,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 import matplotlib.pyplot as plt
 import numpy as np
-import torch
 
-from scripts.evaluate import evaluate_single_agent
 from src.csma_rl.agents import DQNAgent
 from src.csma_rl.envs import make_env
 from src.csma_rl.utils.config import RLConfig, set_global_seed
@@ -36,7 +34,6 @@ def measure_model_overhead(weights_path: str = "models/dqn_csma_v4.pth", num_nod
     param_bytes = sum(p.numel() * p.element_size() for p in agent.policy_net.parameters())
     dummy_obs = np.zeros((num_nodes, 6), dtype=np.float32)
 
-    # Warm-up
     for _ in range(50):
         _ = agent.get_actions(dummy_obs)
 
@@ -64,12 +61,7 @@ def evaluate_learning_and_exploration(
     n_training_runs: int = 10,
     save_plot: str = "results/rl_training_vs_eval.png",
 ) -> Dict[str, Any]:
-    """
-    Measures:
-    1) Learning time (convergence episode within 2% of asymptotic return)
-    2) Performance while learning (exploration cost under epsilon-greedy)
-    3) Frozen evaluation performance (epsilon = 0 on fresh seeds)
-    """
+    """Measures learning time (t*), exploration cost while learning, and frozen evaluation return."""
     rl_cfg = RLConfig()
     all_ep_s = np.zeros((n_training_runs, episodes), dtype=np.float64)
     all_ep_coll = np.zeros((n_training_runs, episodes), dtype=np.float64)
@@ -116,7 +108,6 @@ def evaluate_learning_and_exploration(
             all_ep_s[run_idx, ep] = env.useful_airtime / max(env.elapsed_slots, 1e-9)
             all_ep_coll[run_idx, ep] = (coll / max(tx + coll, 1)) * 100.0
 
-        # Frozen evaluation (epsilon = 0) on fresh seed
         agent.policy_net.eval()
         agent.epsilon = 0.0
         eval_env = make_env(version="v4", num_nodes=num_nodes, max_steps=20000, carrier_sense_freeze=True)
@@ -130,7 +121,6 @@ def evaluate_learning_and_exploration(
         eval_s_runs.append(eval_env.useful_airtime / max(eval_env.elapsed_slots, 1e-9))
         eval_coll_runs.append((e_coll / max(e_tx + e_coll, 1)) * 100.0)
 
-    # Moving average (window = 15 episodes)
     window = 15
     kernel = np.ones(window) / window
     smooth_s = np.array([np.convolve(all_ep_s[r], kernel, mode="valid") for r in range(n_training_runs)])
@@ -148,7 +138,6 @@ def evaluate_learning_and_exploration(
     train_coll_ci = compute_ci_95(np.mean(all_ep_coll[:, convergence_episode:], axis=1))
     eval_coll_ci = compute_ci_95(eval_coll_runs)
 
-    # Plot Training (epsilon > 0) vs Evaluation (epsilon = 0) — Slide 54 style
     plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
     fig, ax = plt.subplots(figsize=(9.5, 4.8))
     xs = np.arange(window, episodes + 1)

@@ -202,10 +202,13 @@ def run_all_in_order(
     run_experiments(num_nodes=nodes, eval_steps=30000, seeds=seeds_30)
 
     print(f"\n[STEP 13/{total_steps}] Running Automated Unit Tests...")
-    run_unit_tests()
+    success = run_unit_tests()
 
     print("\n" + "=" * 76)
-    print("FULL PIPELINE COMPLETED SUCCESSFULLY.")
+    if success:
+        print("FULL PIPELINE COMPLETED SUCCESSFULLY (ALL TESTS PASSED).")
+    else:
+        print("FULL PIPELINE COMPLETED WITH UNIT TEST WARNINGS — CHECK OUTPUT ABOVE.")
     print("=" * 76 + "\n")
 
 
@@ -239,7 +242,6 @@ def interactive_menu(
   [3] Train & Evaluate Method 3 (Channel History Observation)
   [4] Train & Evaluate Method 4 (Cooperative MARL & Real CSMA Physics)
   [M] Multi-Armed Bandit Comparison (30-Seed 95% CI: Greedy vs Eps-Greedy vs Optimistic vs UCB1)
-  [A] Run All in Sequence (Full 13-Step Pipeline)
   [E] Multi-Model Evaluation Table (Compare Checkpoints vs Baseline & Bianchi Theory)
   [H] Head-to-Head Multi-Seed Benchmark (30-Seed 95% CI: BEB vs. V4 + Delay CDF)
   [S] Run Scalability Stress-Test (30-Seed 95% CI across 5 to 50 Contending Stations)
@@ -247,6 +249,7 @@ def interactive_menu(
   [P] Generate Pareto Frontier Analysis Plot
   [T] Run Automated Unit Tests
   [R] Evaluate RL-Specific Protocol Metrics (Learning Time, Exploration Cost, Overhead, Sensitivity)
+  [A] Run All in Sequence
   [Q] Exit
 """
         )
@@ -445,25 +448,10 @@ def main():
             eval_steps=args.eval_steps,
             seed=args.seed,
         )
-    elif args.bandits:
-        run_bandit_comparison(
-            num_nodes=args.nodes, eval_steps=args.eval_steps, seeds=seeds_30
-        )
-    elif args.head_to_head:
-        run_multiseed_and_head_to_head(
-            num_nodes=args.nodes, eval_steps=args.eval_steps, seeds=seeds_30
-        )
-    elif args.scalability:
-        run_scalability_benchmark(
-            node_counts=args.nodes_list,
-            eval_steps=args.eval_steps,
-            retrain_each_n=args.retrain,
-            episodes=args.episodes,
-            seeds=seeds_30,
-        )
-    elif args.experiments:
-        run_experiments(num_nodes=args.nodes, eval_steps=30000, seeds=seeds_30)
-    elif args.run is not None:
+        return
+
+    ran_any = False
+    if args.run is not None:
         execute_method(
             args.run,
             nodes=args.nodes,
@@ -472,17 +460,45 @@ def main():
             eval_steps=args.eval_steps,
             seed=args.seed,
         )
-    elif args.evaluate:
+        ran_any = True
+    if args.evaluate:
         evaluate_all(eval_steps=args.eval_steps, num_nodes=args.nodes, seed=args.seed)
-    elif args.plot:
+        ran_any = True
+    if args.plot:
         generate_pareto_plots(
             num_nodes=args.nodes, save_path="results/pareto_front_v4.png"
         )
-    elif args.test:
-        run_unit_tests()
-    elif args.rl_metrics:
+        ran_any = True
+    if args.bandits:
+        run_bandit_comparison(
+            num_nodes=args.nodes, eval_steps=args.eval_steps, seeds=seeds_30
+        )
+        ran_any = True
+    if args.head_to_head:
+        run_multiseed_and_head_to_head(
+            num_nodes=args.nodes, eval_steps=args.eval_steps, seeds=seeds_30
+        )
+        ran_any = True
+    if args.scalability:
+        run_scalability_benchmark(
+            node_counts=args.nodes_list,
+            eval_steps=args.eval_steps,
+            retrain_each_n=args.retrain,
+            episodes=args.episodes,
+            seeds=seeds_30,
+        )
+        ran_any = True
+    if args.rl_metrics:
         run_rl_specific_metrics()
-    else:
+        ran_any = True
+    if args.experiments:
+        run_experiments(num_nodes=args.nodes, eval_steps=30000, seeds=seeds_30)
+        ran_any = True
+    if args.test:
+        run_unit_tests()
+        ran_any = True
+
+    if not ran_any:
         interactive_menu(
             nodes=args.nodes,
             episodes=args.episodes,

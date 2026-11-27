@@ -270,39 +270,40 @@ def plot_beb_vs_v4_head_to_head(
         bianchi_beb["normalized_throughput"],
         color="#555555",
         linestyle="--",
-        linewidth=1.3,
+        linewidth=1.4,
         label=f"Bianchi BEB Theory ({bianchi_beb['normalized_throughput']:.4f})",
-        zorder=2,
+        zorder=4,
     )
     axes[0].axhline(
         bianchi_opt["max_normalized_throughput"],
         color="#2ca02c",
         linestyle=":",
-        linewidth=1.6,
+        linewidth=1.8,
         label=f"Bianchi Optimal S* ({bianchi_opt['max_normalized_throughput']:.4f})",
-        zorder=2,
+        zorder=4,
     )
-    axes[0].set_ylim(0, max(s_means + [bianchi_opt["max_normalized_throughput"]]) * 1.30)
+    axes[0].set_ylim(0, max(s_means + [bianchi_opt["max_normalized_throughput"]]) * 1.24)
     axes[0].set_xticks(x)
     axes[0].set_xticklabels(labels, fontsize=10, fontweight="bold")
     axes[0].set_ylabel("Normalized Throughput S [dimensionless]", fontsize=10)
     axes[0].set_title(
-        f"Channel Efficiency S (+{s_delta_pct:.1f}%)", fontsize=12, fontweight="bold"
+        f"Channel Efficiency S ({s_delta_pct:+.1f}%)", fontsize=12, fontweight="bold"
     )
-    axes[0].legend(loc="lower right", frameon=True, framealpha=0.92, fontsize=8.5)
+    axes[0].legend(loc="upper right", frameon=True, framealpha=0.94, fontsize=8.5)
     axes[0].grid(True, linestyle=":", alpha=0.6, zorder=0)
 
     for idx, bar in enumerate(bars1):
         val_txt = f"{s_means[idx]:.4f}\n(± {s_cis[idx]:.4f})"
         axes[0].text(
             bar.get_x() + bar.get_width() / 2.0,
-            s_means[idx] + s_cis[idx] + 0.015,
+            s_means[idx] * 0.52,
             val_txt,
             ha="center",
-            va="bottom",
-            fontsize=9.0,
+            va="center",
+            fontsize=9.2,
             fontweight="bold",
-            color="#111111",
+            color="white" if idx == 0 else "#111111",
+            zorder=5,
         )
 
     c_means = [beb["coll_pct_mean"], v4["coll_pct_mean"]]
@@ -325,31 +326,32 @@ def plot_beb_vs_v4_head_to_head(
         bianchi_beb["event_collision_rate_pct"],
         color="#d62728",
         linestyle="--",
-        linewidth=1.3,
+        linewidth=1.4,
         label=f"Bianchi BEB Theory ({bianchi_beb['event_collision_rate_pct']:.2f}%)",
-        zorder=2,
+        zorder=4,
     )
-    axes[1].set_ylim(0, max(c_means) * 1.30)
+    axes[1].set_ylim(0, max(c_means + [bianchi_beb["event_collision_rate_pct"]]) * 1.28)
     axes[1].set_xticks(x)
     axes[1].set_xticklabels(labels, fontsize=10, fontweight="bold")
     axes[1].set_ylabel("Collision Probability [%]", fontsize=10)
     axes[1].set_title(
-        f"Collision Rate ({c_delta_pct:.1f}% Relative)", fontsize=12, fontweight="bold"
+        f"Collision Rate ({c_delta_pct:+.1f}% Relative)", fontsize=12, fontweight="bold"
     )
-    axes[1].legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=8.5)
+    axes[1].legend(loc="upper right", frameon=True, framealpha=0.94, fontsize=8.5)
     axes[1].grid(True, linestyle=":", alpha=0.6, zorder=0)
 
     for idx, bar in enumerate(bars2):
         val_txt = f"{c_means[idx]:.2f}%\n(± {c_cis[idx]:.2f}%)"
         axes[1].text(
             bar.get_x() + bar.get_width() / 2.0,
-            c_means[idx] + c_cis[idx] + 0.7,
+            c_means[idx] * 0.52,
             val_txt,
             ha="center",
-            va="bottom",
-            fontsize=9.0,
+            va="center",
+            fontsize=9.2,
             fontweight="bold",
-            color="#111111",
+            color="white" if idx == 0 else "#111111",
+            zorder=5,
         )
 
     d_meds = [beb["delay_median"], v4["delay_median"]]
@@ -377,23 +379,23 @@ def plot_beb_vs_v4_head_to_head(
         label="Tail Delay (95th Percentile)",
         zorder=3,
     )
-    y_max_p3 = max(d_p95s) * 1.34
+    y_max_p3 = max(d_p95s) * 1.36
     offset_p3 = y_max_p3 * 0.018
     axes[2].set_ylim(0, y_max_p3)
     axes[2].set_xticks(x)
     axes[2].set_xticklabels(labels, fontsize=10, fontweight="bold")
     axes[2].set_ylabel("MAC Access Delay [slots/packet]", fontsize=10)
     axes[2].set_title(
-        f"Access Delay Median ({d_delta_pct:.1f}%) & P95", fontsize=12, fontweight="bold"
+        f"Access Delay Median ({d_delta_pct:+.1f}%) & P95", fontsize=12, fontweight="bold"
     )
-    axes[2].legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=8.5)
+    axes[2].legend(loc="upper right", frameon=True, framealpha=0.94, fontsize=8.5)
     axes[2].grid(True, linestyle=":", alpha=0.6, zorder=0)
 
     f_vals = [beb["fairness_mean"], v4["fairness_mean"]]
     label_bbox = {
         "boxstyle": "round,pad=0.15",
         "facecolor": "white",
-        "alpha": 0.80,
+        "alpha": 0.85,
         "edgecolor": "none",
     }
     for idx in range(2):

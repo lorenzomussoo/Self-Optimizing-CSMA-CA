@@ -48,8 +48,8 @@ class SimulationConfig:
 class RLConfig:
     """Default Deep Q-Network hyperparameters."""
 
-    learning_rate: float = 1e-3
-    gamma: float = 0.99
+    learning_rate: float = 5e-4
+    gamma: float = 0.95
     batch_size: int = 64
     replay_buffer_capacity: int = 20000
     epsilon_start: float = 1.0

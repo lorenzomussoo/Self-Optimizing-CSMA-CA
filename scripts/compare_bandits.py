@@ -91,6 +91,7 @@ def measure_bandit_with_cw_dist(
     )
     metrics["delay_median_slots"] = skew.median
     metrics["delay_p95_slots"] = skew.p95
+    metrics["raw_packet_delays"] = raw_delays
     metrics["cw_dist_pct"] = agent.get_action_distribution().tolist()
     return metrics
 
@@ -166,6 +167,11 @@ def run_bandit_comparison(
         d_ci = compute_ci_95([r["pkt_delay_mean_slots"] for r in runs])
         f_ci = compute_ci_95([r["jain_fairness"] for r in runs])
 
+        pooled_d = np.concatenate(
+            [r["raw_packet_delays"] for r in runs if len(r["raw_packet_delays"]) > 0]
+        )
+        pooled_skew = summarize_skewed(pooled_d)
+
         entry: Dict[str, Any] = {
             "n_runs": len(seeds),
             "norm_s_mean": s_ci.mean,
@@ -177,8 +183,8 @@ def run_bandit_comparison(
             "delay_mean": d_ci.mean,
             "delay_std": d_ci.std,
             "delay_ci95_margin": d_ci.margin,
-            "delay_median": float(np.mean([r["delay_median_slots"] for r in runs])),
-            "delay_p95": float(np.mean([r["delay_p95_slots"] for r in runs])),
+            "delay_median": pooled_skew.median,
+            "delay_p95": pooled_skew.p95,
             "fairness_mean": f_ci.mean,
             "fairness_ci95_margin": f_ci.margin,
         }
@@ -289,7 +295,7 @@ def run_bandit_comparison(
         if "seaborn-v0_8-whitegrid" in plt.style.available
         else "default"
     )
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.2))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.2, 5.2))
 
     mab_labels = [k for k in summary_n10 if "cw_dist_mean" in summary_n10[k]]
     short_names = [k.replace("MAB: ", "") for k in mab_labels]
@@ -304,7 +310,7 @@ def run_bandit_comparison(
         )
     ax1.set_ylim(0, 100)
     ax1.set_xticks(x)
-    ax1.set_xticklabels(short_names, rotation=15, ha="right", fontsize=9.5)
+    ax1.set_xticklabels(short_names, rotation=18, ha="right", fontsize=9.0)
     ax1.set_ylabel("Action Selection Frequency [%]", fontsize=10.5)
     ax1.set_title(
         f"Learned CW Action Distribution (N={num_nodes}, n={len(seeds)} Seeds)",

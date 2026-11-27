@@ -105,7 +105,6 @@ def evaluate_single_agent(
         useful_airtime=env.useful_airtime,
     )
 
-    # Skewed packet delay statistics (Median, 95th percentile, CoV)
     delay_summary = summarize_skewed(getattr(env, "packet_delays", []))
     metrics["delay_median_slots"] = delay_summary.median
     metrics["delay_p95_slots"] = delay_summary.p95

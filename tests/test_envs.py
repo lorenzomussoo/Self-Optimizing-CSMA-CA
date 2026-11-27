@@ -38,6 +38,16 @@ class TestCSMAEnvironments(unittest.TestCase):
         obs_v4, _ = env_v4.reset()
         self.assertEqual(obs_v4.shape, (4, 6))
 
+    def test_backoff_bounds_zero_to_cw_minus_one(self):
+        """Verifies IEEE 802.11 DCF backoff convention b in {0, 1, ..., CW - 1}."""
+        env = CSMAEnv(version="v4", num_nodes=10, max_steps=100)
+        env.reset(seed=42)
+        self.assertTrue(np.all(env.backoff_counters >= 0))
+        self.assertTrue(np.all(env.backoff_counters < 16))
+        samples = [env._sample_backoff(32) for _ in range(500)]
+        self.assertGreaterEqual(min(samples), 0)
+        self.assertLess(max(samples), 32)
+
     def test_step_execution(self):
         """Tests that environment steps execute properly without raising exceptions."""
         env = make_env("v4", num_nodes=6, max_steps=50)
@@ -56,14 +66,11 @@ class TestCSMAEnvironments(unittest.TestCase):
         env = CSMAEnv(version="v4", num_nodes=3, max_steps=100)
         env.reset()
 
-        # Artificially set node 0 to transmit (counter = 0), nodes 1 and 2 waiting (counter = 5)
         env.backoff_counters = np.array([0, 5, 5])
         actions = np.array([0, 0, 0])
 
         env.step(actions)
 
-        # Node 0 was transmitting, so channel was busy (current_channel_status == 1).
-        # In realistic CSMA/CA (V4), node 1 and 2's timers MUST FREEZE at 5!
         self.assertEqual(env.backoff_counters[1], 5)
         self.assertEqual(env.backoff_counters[2], 5)
 

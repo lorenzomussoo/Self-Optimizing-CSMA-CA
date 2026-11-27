@@ -101,7 +101,7 @@ def plot_pareto_front(
     bianchi_beb: Optional[Dict[str, float]] = None,
     show: bool = False,
 ) -> None:
-    """Plots throughput vs. collision rate with zero-anchored axes."""
+    """Plots throughput vs. collision rate with zero-anchored axes and clean label offsets."""
     plt.style.use(
         "seaborn-v0_8-whitegrid"
         if "seaborn-v0_8-whitegrid" in plt.style.available
@@ -122,6 +122,15 @@ def plot_pareto_front(
     colors = [models_data[k].get("color", "#1f77b4") for k in names]
     markers = [models_data[k].get("marker", "o") for k in names]
 
+    custom_offsets = {
+        "Baseline (BEB Standard)": (10, -18),
+        "Bandit (Adaptive UCB1)": (-12, 13),
+        "V1 (Conservative RL)": (22, -16),
+        "V2 (Aggressive RL)": (0, -18),
+        "V3 (RL + History)": (0, 14),
+        "V4 (Cooperative MARL & Real CSMA)": (-18, 15),
+    }
+
     for i, name in enumerate(names):
         is_v4 = "V4" in name or markers[i] == "*"
         size = 260 if is_v4 else 150
@@ -139,11 +148,11 @@ def plot_pareto_front(
             zorder=z_order,
         )
 
-        direction = 1 if (i % 2 == 0) else -1.35
+        dx, dy = custom_offsets.get(name, (0, 12 if (i % 2 == 0) else -16))
         ax.annotate(
             name,
             xy=(collisions[i], throughputs[i]),
-            xytext=(0, 12 * direction),
+            xytext=(dx, dy),
             textcoords="offset points",
             ha="center",
             fontsize=9.0,
@@ -153,8 +162,9 @@ def plot_pareto_front(
                 boxstyle="round,pad=0.2",
                 facecolor="white",
                 edgecolor="none",
-                alpha=0.75,
+                alpha=0.82,
             ),
+            zorder=7,
         )
 
     frontier = compute_pareto_frontier(list(zip(collisions, throughputs)))
@@ -188,7 +198,7 @@ def plot_pareto_front(
     ax.set_xlabel("Collision Rate (%) [Lower is Better]", fontsize=11.5)
     ax.set_ylabel("Throughput (Successful Packets) [Higher is Better]", fontsize=11.5)
     ax.grid(True, linestyle=":", alpha=0.7)
-    ax.legend(loc="best", frameon=True, framealpha=0.92, fontsize=9.2)
+    ax.legend(loc="lower right", frameon=True, framealpha=0.92, fontsize=9.0)
 
     plt.tight_layout()
     plt.savefig(save_path, dpi=300, bbox_inches="tight")
