@@ -1,0 +1,70 @@
+
+============================================================================
+STARTING FULL SEQUENTIAL EXPERIMENT & EVALUATION PIPELINE (ALL 13 STEPS)
+Nodes: 10 | Training Episodes: 300 | Eval Steps: 50000 | n=30 Seeds
+============================================================================
+
+[STEP 1/13] Running Standard BEB Baseline...
+
+=================================================================
+CSMA/CA Baseline Simulation (IEEE 802.11 DCF BEB Standard)
+Nodes: 10 | Virtual Slots: 50000 | Real Carrier Sense: True
+=================================================================
+
+--- EMPIRICAL BASELINE RESULTS (IEEE 802.11 BEB) ---
+Total Throughput (Delivered Packets) : 12199
+Total Collisions                     : 3404
+Collision Rate                       : 21.82%
+Normalized Airtime Throughput (S)    : 0.5001
+Average Access Delay (Slots/Packet)  : 39.99
+Jain's Fairness Index (1.0 = optimal): 0.9906
+
+--- BIANCHI (2000) ANALYTICAL VALIDATION ---
+Bianchi Theoretical BEB Collision %  : 22.47%
+Bianchi Theoretical BEB Norm. S      : 0.5084
+Bianchi Theoretical Optimal Limit S* : 0.5391 (at 11.64% coll.)
+
+Per-Node Packet Deliveries:
+  Node 00:  1344 packets
+  Node 01:  1311 packets
+  Node 02:  1293 packets
+  Node 03:  1140 packets
+  Node 04:  1236 packets
+  Node 05:  1198 packets
+  Node 06:  1352 packets
+  Node 07:  1286 packets
+  Node 08:  1059 packets
+  Node 09:   980 packets
+=================================================================
+
+
+[STEP 2/13] Running Decentralized UCB1 Bandit...
+
+>>> Evaluating Bandit: Decentralized Adaptive UCB1 Multi-Armed Bandit...
+
+|----------------------------------|------------|-------------|----------|-----------------|----------|
+| Model / Protocol                 | Throughput | Collision % |  Norm. S |   Delay Med/P95 | Fairness |
+|----------------------------------|------------|-------------|----------|-----------------|----------|
+| Bandit (Adaptive UCB1)           |      10358 |      16.17% |   0.5188 |  225.0 / 1282.1 |   0.9932 |
+|----------------------------------|------------|-------------|----------|-----------------|----------|
+| Bianchi Analytical BEB (Theory)  |        --- |      22.47% |   0.5084 |             --- |   1.0000 |
+| Bianchi Theoretical Optimal S*   |        --- |      11.64% |   0.5391 |             --- |   1.0000 |
+|----------------------------------|------------|-------------|----------|-----------------|----------|
+
+
+[STEP 3/13] Training & Evaluating V1 (Conservative RL)...
+
+=================================================================
+MARL CSMA/CA Training Session — Version: V1 (Unified 802.11 PHY)
+Nodes: 10 | Episodes: 300 | Steps/Ep: 1000
+State Dim: 2 | LR: 0.0005 | Gamma: 0.95 | Save: models/dqn_csma.pth
+=================================================================
+
+Episode 030/300 | Throughput:  193 | Collision Rate: 18.91% | Epsilon: 0.740
+Episode 060/300 | Throughput:  193 | Collision Rate: 14.22% | Epsilon: 0.547
+Episode 090/300 | Throughput:  210 | Collision Rate: 15.32% | Epsilon: 0.405
+Episode 120/300 | Throughput:  178 | Collision Rate: 14.83% | Epsilon: 0.299
+Episode 150/300 | Throughput:  137 | Collision Rate:  9.87% | Epsilon: 0.221
+Episode 180/300 | Throughput:  142 | Collision Rate: 11.25% | Epsilon: 0.164
+Episode 210/300 | Throughput:  135 | Collision Rate: 13.46% | Epsilon: 0.121
+Episode 240/300 | Throughput:  119 | Collision Rate: 18.49% | Epsilon: 0.090

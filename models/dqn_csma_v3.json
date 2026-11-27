@@ -6,8 +6,8 @@
   "state_dim": 6,
   "seed": 42,
   "hyperparameters": {
-    "learning_rate": 0.001,
-    "gamma": 0.99,
+    "learning_rate": 0.0005,
+    "gamma": 0.95,
     "batch_size": 64,
     "replay_buffer_capacity": 20000,
     "epsilon_start": 1.0,

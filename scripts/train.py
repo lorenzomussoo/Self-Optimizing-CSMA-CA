@@ -75,10 +75,14 @@ def train_csma_agent(
         while not terminated:
             global_step += 1
             actions = agent.get_actions(obs)
-            next_obs, rewards, terminated, truncated, _ = env.step(actions)
+            next_obs, rewards, terminated, truncated, info = env.step(actions)
+            tx_outcomes = info["tx_outcomes"]
 
             for i in range(num_nodes):
-                agent.memory.push(obs[i], actions[i], rewards[i], next_obs[i], terminated)
+                if tx_outcomes[i] != 0:
+                    agent.memory.push(
+                        obs[i], int(actions[i]), float(rewards[i]), next_obs[i], terminated
+                    )
 
             obs = next_obs
             if global_step % rl_cfg.train_frequency == 0:

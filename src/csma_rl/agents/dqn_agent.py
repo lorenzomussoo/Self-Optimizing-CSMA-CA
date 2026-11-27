@@ -120,7 +120,7 @@ class DQNAgent:
         return greedy_actions
 
     def train_step(self, batch_size: int = 64) -> Optional[float]:
-        """Runs a single mini-batch gradient update with Huber loss and gradient clipping."""
+        """Runs a single mini-batch Bellman MSE gradient update with gradient clipping."""
         if len(self.memory) < batch_size:
             return None
 
@@ -142,7 +142,7 @@ class DQNAgent:
             next_q_values = self.target_net(next_states_t).max(1)[0]
             target_q_values = rewards_t + self.gamma * next_q_values * (1.0 - dones_t)
 
-        loss = nn.SmoothL1Loss()(q_values, target_q_values)
+        loss = nn.MSELoss()(q_values, target_q_values)
 
         self.optimizer.zero_grad()
         loss.backward()

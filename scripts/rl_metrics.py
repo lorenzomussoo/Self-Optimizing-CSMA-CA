@@ -93,9 +93,13 @@ def evaluate_learning_and_exploration(
             while not terminated:
                 global_step += 1
                 actions = agent.get_actions(obs)
-                next_obs, rewards, terminated, truncated, _ = env.step(actions)
+                next_obs, rewards, terminated, truncated, info = env.step(actions)
+                tx_outcomes = info["tx_outcomes"]
                 for i in range(num_nodes):
-                    agent.memory.push(obs[i], actions[i], rewards[i], next_obs[i], terminated)
+                    if tx_outcomes[i] != 0:
+                        agent.memory.push(
+                            obs[i], int(actions[i]), float(rewards[i]), next_obs[i], terminated
+                        )
                 obs = next_obs
                 if global_step % rl_cfg.train_frequency == 0:
                     agent.train_step(batch_size=rl_cfg.batch_size)
@@ -204,9 +208,13 @@ def evaluate_hyperparameter_sensitivity(
                 while not done:
                     g_step += 1
                     act = agent.get_actions(obs)
-                    n_obs, rew, done, _, _ = env.step(act)
+                    n_obs, rew, done, _, info = env.step(act)
+                    tx_outcomes = info["tx_outcomes"]
                     for i in range(num_nodes):
-                        agent.memory.push(obs[i], act[i], rew[i], n_obs[i], done)
+                        if tx_outcomes[i] != 0:
+                            agent.memory.push(
+                                obs[i], int(act[i]), float(rew[i]), n_obs[i], done
+                            )
                     obs = n_obs
                     if g_step % 4 == 0:
                         agent.train_step(batch_size=64)
