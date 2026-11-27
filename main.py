@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Master CLI and interactive runner for the CSMA/CA RL project."""
+"""CSMA/CA RL project."""
 
 import os
 
