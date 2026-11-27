@@ -68,3 +68,29 @@ Episode 150/300 | Throughput:  137 | Collision Rate:  9.87% | Epsilon: 0.221
 Episode 180/300 | Throughput:  142 | Collision Rate: 11.25% | Epsilon: 0.164
 Episode 210/300 | Throughput:  135 | Collision Rate: 13.46% | Epsilon: 0.121
 Episode 240/300 | Throughput:  119 | Collision Rate: 18.49% | Epsilon: 0.090
+Episode 270/300 | Throughput:  143 | Collision Rate: 10.06% | Epsilon: 0.066
+Episode 300/300 | Throughput:  165 | Collision Rate: 13.16% | Epsilon: 0.050
+
+Model weights saved to 'models/dqn_csma.pth' (metadata: 'models/dqn_csma.json')
+Learning curves plot saved to 'results/learning_curves_v1.png'
+
+--- Running Evaluation Benchmark (Epsilon=0.0, Steps=50000) ---
+
+--- FINAL EVALUATION RESULTS ---
+Throughput (Packets)     : 5863
+Total Collisions         : 445
+Collision Rate           : 7.05%
+Normalized Throughput S  : 0.5095
+Jain's Fairness Index    : 0.9995
+=================================================================
+
+
+[STEP 4/13] Training & Evaluating V2 (Aggressive Reward Shaping)...
+
+=================================================================
+MARL CSMA/CA Training Session — Version: V2 (Unified 802.11 PHY)
+Nodes: 10 | Episodes: 300 | Steps/Ep: 1000
+State Dim: 2 | LR: 0.0005 | Gamma: 0.95 | Save: models/dqn_csma_v2.pth
+=================================================================
+
+Episode 030/300 | Throughput:  168 | Collision Rate: 15.15% | Epsilon: 0.740

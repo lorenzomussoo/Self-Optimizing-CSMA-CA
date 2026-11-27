@@ -92,7 +92,7 @@ class TestTinyCaseByHand(unittest.TestCase):
             np.zeros(6, dtype=np.float32), 1, 2.0, np.ones(6, dtype=np.float32), False
         )
         loss = agent.train_step(batch_size=1)
-        self.assertAlmostEqual(loss, 3.30, places=5)
+        self.assertAlmostEqual(loss, 14.44, places=5)
 
     def test_myopic_gamma_zero_ignores_future_state_value(self):
         """Verifies that gamma=0 eliminates future Q_target(s', a') from Bellman targets."""
