@@ -1,0 +1,139 @@
+{
+  "n_seeds": 30,
+  "num_nodes": 10,
+  "gamma_myopic_ablation": {
+    "DQN V4 Myopic (gamma=0.0)": {
+      "normalized_throughput": 0.5214785632115468,
+      "normalized_throughput_ci95": 0.0033967570160529635,
+      "collision_rate_pct": 9.836714210417862,
+      "collision_rate_pct_ci95": 2.361370248971514,
+      "delay_median_slots": 299.90625,
+      "delay_median_ci95": 39.19758457186914,
+      "jain_fairness": 0.9985289376655192,
+      "jain_fairness_ci95": 0.0002479592196847401
+    },
+    "DQN V4 Far-Sighted (gamma=0.95)": {
+      "normalized_throughput": 0.5157393722086622,
+      "normalized_throughput_ci95": 0.003626667426277683,
+      "collision_rate_pct": 7.978749145673923,
+      "collision_rate_pct_ci95": 1.2253951544343455,
+      "delay_median_slots": 351.6625,
+      "delay_median_ci95": 15.257584828928266,
+      "jain_fairness": 0.9987939601508415,
+      "jain_fairness_ci95": 0.00017654047285640238
+    }
+  },
+  "epsilon_and_convergence": {
+    "exploration_cost": {
+      "\u03b5-Decreasing (\u03b5 \u2192 0)": {
+        "normalized_throughput": 0.5183834036639277,
+        "normalized_throughput_ci95": 0.001025003931943486,
+        "collision_rate_pct": 16.061100992157144,
+        "collision_rate_pct_ci95": 0.17044241905284402,
+        "delay_median_slots": 321.5,
+        "delay_median_ci95": 1.7116719786932535,
+        "jain_fairness": 0.9988331986129526,
+        "jain_fairness_ci95": 0.00015636781900954034
+      },
+      "Fixed \u03b5 = 0.05": {
+        "normalized_throughput": 0.5190514694214612,
+        "normalized_throughput_ci95": 0.0008153341416639306,
+        "collision_rate_pct": 15.91898264851661,
+        "collision_rate_pct_ci95": 0.1331062827424711,
+        "delay_median_slots": 317.2,
+        "delay_median_ci95": 1.6535353348048767,
+        "jain_fairness": 0.9987367806995138,
+        "jain_fairness_ci95": 0.00021035290212576043
+      },
+      "Fixed \u03b5 = 0.10": {
+        "normalized_throughput": 0.5190674087796296,
+        "normalized_throughput_ci95": 0.0008544800535632676,
+        "collision_rate_pct": 15.828032926283813,
+        "collision_rate_pct_ci95": 0.13931338778674626,
+        "delay_median_slots": 313.46666666666664,
+        "delay_median_ci95": 2.1357930299676133,
+        "jain_fairness": 0.9986755064438518,
+        "jain_fairness_ci95": 0.0002593036171417143
+      },
+      "Fixed \u03b5 = 0.20": {
+        "normalized_throughput": 0.5192581603001059,
+        "normalized_throughput_ci95": 0.0008544307484723729,
+        "collision_rate_pct": 15.672310898178027,
+        "collision_rate_pct_ci95": 0.13435675707092873,
+        "delay_median_slots": 304.15,
+        "delay_median_ci95": 2.0978800299281333,
+        "jain_fairness": 0.9986685241540155,
+        "jain_fairness_ci95": 0.00023363776883253144
+      }
+    },
+    "policy_stability_ep50": 31.25,
+    "policy_stability_ep150": 43.75,
+    "policy_stability_final": 100.0
+  },
+  "non_stationary_adaptation": {
+    "Static Tuned Rule (CW=64)": {
+      "overall_s": 0.48226332432906305,
+      "overall_s_ci95": 0.0008461777003264128
+    },
+    "Standard BEB (m=6)": {
+      "overall_s": 0.492527370357995,
+      "overall_s_ci95": 0.0007030321940415534
+    },
+    "Stateless Bandit (D-UCB1)": {
+      "overall_s": 0.46385812844218977,
+      "overall_s_ci95": 0.0010755787965384311
+    },
+    "DQN V4 (Context-Aware)": {
+      "overall_s": 0.47174536814184026,
+      "overall_s_ci95": 0.0006387160593745528
+    }
+  },
+  "master_30_seed_benchmark": {
+    "Static Tuned Rule (CW=64)": {
+      "normalized_throughput": 0.5232332134242719,
+      "normalized_throughput_ci95": 0.0008750307779046692,
+      "collision_rate_pct": 13.4793476305839,
+      "collision_rate_pct_ci95": 0.1458830719033174,
+      "delay_median_slots": 352.78333333333336,
+      "delay_median_ci95": 1.875608758201186,
+      "jain_fairness": 0.9991669670602475,
+      "jain_fairness_ci95": 0.00013039896719167597
+    },
+    "Baseline (BEB Standard, m=6)": {
+      "normalized_throughput": 0.5012057018931318,
+      "normalized_throughput_ci95": 0.0006767913413018956,
+      "collision_rate_pct": 21.439925764049008,
+      "collision_rate_pct_ci95": 0.11786744672682617,
+      "delay_median_slots": 189.43333333333334,
+      "delay_median_ci95": 0.828703440755682,
+      "jain_fairness": 0.9828033825182328,
+      "jain_fairness_ci95": 0.0028292754966347715
+    },
+    "Bandit (Discounted UCB1)": {
+      "normalized_throughput": 0.5184984747180104,
+      "normalized_throughput_ci95": 0.0010036154878540302,
+      "collision_rate_pct": 16.379337067294138,
+      "collision_rate_pct_ci95": 0.21718257080433923,
+      "delay_median_slots": 222.36666666666667,
+      "delay_median_ci95": 1.153844908882814,
+      "jain_fairness": 0.9933690480358692,
+      "jain_fairness_ci95": 0.0011382007841350555
+    },
+    "DQN V4 (Cooperative MARL)": {
+      "normalized_throughput": 0.5183834036639277,
+      "normalized_throughput_ci95": 0.001025003931943486,
+      "collision_rate_pct": 16.061100992157144,
+      "collision_rate_pct_ci95": 0.17044241905284402,
+      "delay_median_slots": 321.5,
+      "delay_median_ci95": 1.7116719786932535,
+      "jain_fairness": 0.9988331986129526,
+      "jain_fairness_ci95": 0.00015636781900954034
+    },
+    "Oracle: Bianchi Optimal S*": {
+      "normalized_throughput": 0.5390682232583774,
+      "normalized_throughput_ci95": 0.0,
+      "collision_rate_pct": 11.639847548495164,
+      "collision_rate_pct_ci95": 0.0
+    }
+  }
+}
