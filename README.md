@@ -23,7 +23,7 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
    * **V4 (Cooperative MARL & Real CSMA Physics):** **The Balanced Pareto Operating Point.** Combines realistic carrier sense countdown freezing with cooperative/congestion-aware reward shaping, achieving **$0\text{ bytes}$** of inter-node signaling overhead, **$19.02\text{ KB}$** memory footprint, and **$55.12\,\mu\text{s}$** per-station inference latency. Across 30 seeds at $N=10$, V4 achieves **$S = 0.5230 \pm 0.0007$** and **$13.50\% \pm 0.12\%$** collisions (`9,194 TX` and `13.08%` collisions at `seed=42`).
 4. **Analytical Validation (Bianchi, 2000) & Hand-Worked 2-Node Trace:** Exact 2D Markov chain fixed-point solver ($m=6$), theoretical optimal channel capacity $S^* = 0.5391$, and step-by-step analytical MDP/Bellman verification (`tests/test_tiny_case_hand.py`).
 5. **Scalability & Zero-Shot Generalization Stress-Testing:** Multi-density benchmark evaluating policies across $N \in [5, 10, 20, 30, 50]$ stations over $n = 30$ seeds under Zero-Shot transfer from $N=10$ and optional per-density retraining.
-6. **30-Seed Lecture-Aligned Validation (`scripts/experiments.py`):** Benchmarks against a static tuned baseline (`CW=64`) and Bianchi's oracle $S^*$, non-stationary traffic shifts ($N: 5 \to 25 \to 10$), $\gamma$ and $\varepsilon$ ablations, and behavioral vs. numerical convergence diagnostics.
+6. **30-Seed Validation (`scripts/experiments.py`):** Benchmarks against a static tuned baseline (`CW=64`) and Bianchi's oracle $S^*$, non-stationary traffic shifts ($N: 5 \to 25 \to 10$), $\gamma$ and $\varepsilon$ ablations, and behavioral vs. numerical convergence diagnostics.
 
 ---
 
@@ -87,7 +87,7 @@ In the single-seed evaluation (`results/benchmark_results.json`), `Baseline (BEB
   <img src="results/scalability_analysis.png" alt="Scalability Stress-Test" width="950"/>
 </p>
 
-### 5. 30-Seed Lecture Benchmarks (`benchmarks_30seeds.json`, $n = 30$ Seeds)
+### 5. 30-Seed Benchmarks (`benchmarks_30seeds.json`, $n = 30$ Seeds)
 
 | Protocol / Policy | Stationary $N=10$ $S$ ($\text{CI}_{95}$) | Stationary $N=10$ Collision % ($\text{CI}_{95}$) | Non-Stationary ($5 \to 25 \to 10$) $S$ ($\text{CI}_{95}$) |
 | :--- | :---: | :---: | :---: |
@@ -146,7 +146,7 @@ Self-Optimizing CSMA-CA/
 │   ├── scalability.py               # 30-seed scalability and zero-shot stress-test (N=5..50)
 │   ├── compare_bandits.py           # 30-seed MAB ablation & CW action distribution script
 │   ├── rl_metrics.py                # RL-specific protocol evaluation (t*, overhead, sensitivity)
-│   └── experiments.py               # 30-seed lecture benchmarks (gamma/eps, non-stationary, CW=64 & S*)
+│   └── experiments.py               # 30-seed benchmarks (gamma/eps, non-stationary, CW=64 & S*)
 │
 ├── models/                          # Pre-trained neural network checkpoints & metadata
 │   ├── dqn_csma.pth                 # V1 checkpoint (+ .json metadata)
@@ -225,7 +225,7 @@ python main.py --scalability --retrain
 # Run RL-specific protocol evaluation (convergence time, exploration cost, overhead, sensitivity)
 python main.py --rl-metrics
 
-# Run 30-seed lecture benchmarks (gamma/epsilon ablations, non-stationary shift, CW=64 & S*)
+# Run 30-seed benchmarks (gamma/epsilon ablations, non-stationary shift, CW=64 & S*)
 python main.py --experiments
 
 # Print comparative benchmark table with Bianchi analytical bounds

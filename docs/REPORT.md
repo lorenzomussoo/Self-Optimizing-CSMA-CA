@@ -317,7 +317,7 @@ To evaluate practical protocol deployability (`scripts/rl_metrics.py`, `results/
 
 ---
 
-## 8. Lecture-Aligned Protocol Validation (30 Seeds, 95% CI)
+## 8. Protocol Validation (30 Seeds, 95% CI)
 
 To rigorously answer *when reinforcement learning is genuinely justified over tuned static rules* and to verify mathematical mechanics from first principles (`scripts/experiments.py`, `results/benchmarks_30seeds.json`, `tests/test_tiny_case_hand.py`), four additional 30-seed experiments (`seeds 42..71`) and a hand-worked 2-node analytical trace were conducted.
 
@@ -367,7 +367,7 @@ python main.py --head-to-head   # 30-seed 95% CI benchmark across all models, BE
 python main.py --bandits        # 30-seed 95% CI comparison of all 4 Multi-Armed Bandit strategies
 python main.py --scalability    # 30-seed Zero-Shot scalability stress-test across N=[5, 10, 20, 30, 50]
 python main.py --rl-metrics     # RL-specific protocol evaluation (t*, exploration cost, overhead, sensitivity)
-python main.py --experiments    # 30-seed lecture benchmarks (gamma/epsilon ablations, non-stationary shift, CW=64 & S*)
+python main.py --experiments    # 30-seed benchmarks (gamma/epsilon ablations, non-stationary shift, CW=64 & S*)
 python main.py --evaluate       # Single-seed comparative benchmark table with Bianchi bounds
 python main.py --test           # Run automated unit test suite (incl. hand-worked 2-node MDP)
 ```
