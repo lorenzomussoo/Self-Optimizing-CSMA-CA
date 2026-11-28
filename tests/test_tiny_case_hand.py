@@ -55,14 +55,15 @@ class TestTinyCaseByHand(unittest.TestCase):
         np.testing.assert_array_equal(env.backoff_counters, np.array([0, 0]))
         self.assertAlmostEqual(env.elapsed_slots, 32.0, places=6)
 
-        # Step 4: Both nodes reach 0 -> Collision (Tc = 26.0), r = [-2.0, -2.0]
+        # Step 4: Both nodes reach 0 -> Collision (Tc = 26.0), busy_fraction=0.4 -> r = [-2.5, -2.5]
         with patch.object(env, "_sample_backoff", side_effect=[4, 9]) as mock_backoff_coll:
             obs4, r4, _, _, info4 = env.step(np.array([1, 2]))
             self.assertEqual(mock_backoff_coll.call_args_list[0][0][0], 32)
             self.assertEqual(mock_backoff_coll.call_args_list[1][0][0], 64)
 
         self.assertTrue(info4["channel_busy"])
-        np.testing.assert_allclose(r4, np.array([-2.0, -2.0], dtype=np.float32), atol=1e-6)
+        np.testing.assert_allclose(r4, np.array([-2.5, -2.5], dtype=np.float32), atol=1e-6)
+
         np.testing.assert_array_equal(env.backoff_counters, np.array([4, 9]))
         np.testing.assert_array_equal(env.consecutive_collisions, np.array([1, 1]))
         self.assertEqual(env.total_collisions, 1)

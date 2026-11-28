@@ -3,71 +3,71 @@
   "num_nodes": 10,
   "gamma_myopic_ablation": {
     "DQN V4 Myopic (gamma=0.0)": {
-      "normalized_throughput": 0.5214785632115468,
-      "normalized_throughput_ci95": 0.0033967570160529635,
-      "collision_rate_pct": 9.836714210417862,
-      "collision_rate_pct_ci95": 2.361370248971514,
-      "delay_median_slots": 299.90625,
-      "delay_median_ci95": 39.19758457186914,
-      "jain_fairness": 0.9985289376655192,
-      "jain_fairness_ci95": 0.0002479592196847401
+      "normalized_throughput": 0.5178560536372431,
+      "normalized_throughput_ci95": 0.0023812004595542315,
+      "collision_rate_pct": 7.927197582470688,
+      "collision_rate_pct_ci95": 0.4335805245282502,
+      "delay_median_slots": 342.83125,
+      "delay_median_ci95": 11.598040052627882,
+      "jain_fairness": 0.9987236003327843,
+      "jain_fairness_ci95": 0.0002536021342107685
     },
     "DQN V4 Far-Sighted (gamma=0.95)": {
-      "normalized_throughput": 0.5157393722086622,
-      "normalized_throughput_ci95": 0.003626667426277683,
-      "collision_rate_pct": 7.978749145673923,
-      "collision_rate_pct_ci95": 1.2253951544343455,
-      "delay_median_slots": 351.6625,
-      "delay_median_ci95": 15.257584828928266,
-      "jain_fairness": 0.9987939601508415,
-      "jain_fairness_ci95": 0.00017654047285640238
+      "normalized_throughput": 0.5174323131367495,
+      "normalized_throughput_ci95": 0.005338339253899161,
+      "collision_rate_pct": 10.041962089719666,
+      "collision_rate_pct_ci95": 3.2003256346591678,
+      "delay_median_slots": 329.75625,
+      "delay_median_ci95": 27.631610414266454,
+      "jain_fairness": 0.9987586047491489,
+      "jain_fairness_ci95": 0.0001600763810393994
     }
   },
   "epsilon_and_convergence": {
     "exploration_cost": {
       "\u03b5-Decreasing (\u03b5 \u2192 0)": {
-        "normalized_throughput": 0.5183834036639277,
-        "normalized_throughput_ci95": 0.001025003931943486,
-        "collision_rate_pct": 16.061100992157144,
-        "collision_rate_pct_ci95": 0.17044241905284402,
-        "delay_median_slots": 321.5,
-        "delay_median_ci95": 1.7116719786932535,
-        "jain_fairness": 0.9988331986129526,
-        "jain_fairness_ci95": 0.00015636781900954034
+        "normalized_throughput": 0.5227159393681834,
+        "normalized_throughput_ci95": 0.0009156396229714209,
+        "collision_rate_pct": 13.561947232334457,
+        "collision_rate_pct_ci95": 0.15774263461531438,
+        "delay_median_slots": 353.5,
+        "delay_median_ci95": 1.5487594126883637,
+        "jain_fairness": 0.9991872759647147,
+        "jain_fairness_ci95": 0.0001571483665566074
       },
       "Fixed \u03b5 = 0.05": {
-        "normalized_throughput": 0.5190514694214612,
-        "normalized_throughput_ci95": 0.0008153341416639306,
-        "collision_rate_pct": 15.91898264851661,
-        "collision_rate_pct_ci95": 0.1331062827424711,
-        "delay_median_slots": 317.2,
-        "delay_median_ci95": 1.6535353348048767,
-        "jain_fairness": 0.9987367806995138,
-        "jain_fairness_ci95": 0.00021035290212576043
+        "normalized_throughput": 0.5227596974826828,
+        "normalized_throughput_ci95": 0.0007985553522657757,
+        "collision_rate_pct": 13.564962777019382,
+        "collision_rate_pct_ci95": 0.14114665998213766,
+        "delay_median_slots": 347.03333333333336,
+        "delay_median_ci95": 1.7158325989626242,
+        "jain_fairness": 0.9991044869013006,
+        "jain_fairness_ci95": 0.0001620204992252818
       },
       "Fixed \u03b5 = 0.10": {
-        "normalized_throughput": 0.5190674087796296,
-        "normalized_throughput_ci95": 0.0008544800535632676,
-        "collision_rate_pct": 15.828032926283813,
-        "collision_rate_pct_ci95": 0.13931338778674626,
-        "delay_median_slots": 313.46666666666664,
-        "delay_median_ci95": 2.1357930299676133,
-        "jain_fairness": 0.9986755064438518,
-        "jain_fairness_ci95": 0.0002593036171417143
+        "normalized_throughput": 0.5233974525436819,
+        "normalized_throughput_ci95": 0.0007522811615349888,
+        "collision_rate_pct": 13.483604099379152,
+        "collision_rate_pct_ci95": 0.1336661197273931,
+        "delay_median_slots": 341.85,
+        "delay_median_ci95": 1.4227002725006987,
+        "jain_fairness": 0.99912973889095,
+        "jain_fairness_ci95": 0.0001960624943830341
       },
       "Fixed \u03b5 = 0.20": {
-        "normalized_throughput": 0.5192581603001059,
-        "normalized_throughput_ci95": 0.0008544307484723729,
-        "collision_rate_pct": 15.672310898178027,
-        "collision_rate_pct_ci95": 0.13435675707092873,
-        "delay_median_slots": 304.15,
-        "delay_median_ci95": 2.0978800299281333,
-        "jain_fairness": 0.9986685241540155,
-        "jain_fairness_ci95": 0.00023363776883253144
+        "normalized_throughput": 0.5238437180384622,
+        "normalized_throughput_ci95": 0.0008922627678188906,
+        "collision_rate_pct": 13.508517567443912,
+        "collision_rate_pct_ci95": 0.1595218236170636,
+        "delay_median_slots": 334.01666666666665,
+        "delay_median_ci95": 0.9992990897311714,
+        "jain_fairness": 0.9989090564757738,
+        "jain_fairness_ci95": 0.00016594800784971308
       }
     },
-    "policy_stability_ep50": 31.25,
-    "policy_stability_ep150": 43.75,
+    "policy_stability_ep50": 29.6875,
+    "policy_stability_ep150": 37.5,
     "policy_stability_final": 100.0
   },
   "non_stationary_adaptation": {
@@ -84,8 +84,8 @@
       "overall_s_ci95": 0.0010755787965384311
     },
     "DQN V4 (Context-Aware)": {
-      "overall_s": 0.47174536814184026,
-      "overall_s_ci95": 0.0006387160593745528
+      "overall_s": 0.48068464764281366,
+      "overall_s_ci95": 0.0009400144702945086
     }
   },
   "master_30_seed_benchmark": {
@@ -120,14 +120,14 @@
       "jain_fairness_ci95": 0.0011382007841350555
     },
     "DQN V4 (Cooperative MARL)": {
-      "normalized_throughput": 0.5183834036639277,
-      "normalized_throughput_ci95": 0.001025003931943486,
-      "collision_rate_pct": 16.061100992157144,
-      "collision_rate_pct_ci95": 0.17044241905284402,
-      "delay_median_slots": 321.5,
-      "delay_median_ci95": 1.7116719786932535,
-      "jain_fairness": 0.9988331986129526,
-      "jain_fairness_ci95": 0.00015636781900954034
+      "normalized_throughput": 0.5227159393681834,
+      "normalized_throughput_ci95": 0.0009156396229714209,
+      "collision_rate_pct": 13.561947232334457,
+      "collision_rate_pct_ci95": 0.15774263461531438,
+      "delay_median_slots": 353.5,
+      "delay_median_ci95": 1.5487594126883637,
+      "jain_fairness": 0.9991872759647147,
+      "jain_fairness_ci95": 0.0001571483665566074
     },
     "Oracle: Bianchi Optimal S*": {
       "normalized_throughput": 0.5390682232583774,

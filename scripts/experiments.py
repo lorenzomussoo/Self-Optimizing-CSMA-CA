@@ -55,7 +55,7 @@ class StaticCWAgent:
 
 def _train_v4_custom(
     num_nodes: int = 10,
-    episodes: int = 250,
+    episodes: int = 300,
     steps_per_episode: int = 1000,
     gamma: float = 0.95,
     lr: float = 5e-4,
@@ -89,7 +89,7 @@ def _train_v4_custom(
     greedy_snapshots: List[np.ndarray] = []
 
     for ep in range(episodes):
-        obs, _ = env.reset(seed=seed + ep * 17)
+        obs, _ = env.reset(seed=seed + ep)
         ep_losses: List[float] = []
         for step_idx in range(steps_per_episode):
             actions = agent.get_actions(obs)
@@ -100,7 +100,7 @@ def _train_v4_custom(
                     agent.memory.push(
                         obs[i], int(actions[i]), float(rewards[i]), next_obs[i], terminated
                     )
-            if step_idx % 4 == 0:
+            if (step_idx + 1) % 4 == 0:
                 loss = agent.train_step(batch_size=64)
                 if loss is not None:
                     ep_losses.append(loss)
@@ -109,7 +109,7 @@ def _train_v4_custom(
                 break
 
         agent.update_epsilon()
-        if (ep + 1) % 10 == 0:
+        if ep % 10 == 0:
             agent.update_target_network()
 
         if track_convergence:
@@ -194,7 +194,7 @@ def run_gamma_myopic_ablation(
         for ts in train_seeds:
             trained_agent, _ = _train_v4_custom(
                 num_nodes=num_nodes,
-                episodes=250,
+                episodes=300,
                 steps_per_episode=1000,
                 gamma=gamma_val,
                 epsilon_decay=0.990,
@@ -233,7 +233,7 @@ def run_gamma_myopic_ablation(
 
 def run_epsilon_and_convergence_study(
     num_nodes: int = 10,
-    episodes: int = 250,
+    episodes: int = 300,
     steps_per_episode: int = 1000,
     train_seeds: List[int] = list(range(42, 50)),
     eval_seeds: List[int] = DEFAULT_30_SEEDS,
@@ -252,7 +252,7 @@ def run_epsilon_and_convergence_study(
         ref_agent.load(v4_weights_path, eval_mode=True)
     else:
         ref_agent, _ = _train_v4_custom(
-            num_nodes=num_nodes, episodes=250, steps_per_episode=1000, seed=42
+            num_nodes=num_nodes, episodes=episodes, steps_per_episode=1000, seed=42
         )
         ref_agent.epsilon = 0.0
         ref_agent.policy_net.eval()
@@ -380,14 +380,14 @@ def run_epsilon_and_convergence_study(
         color="#7f7f7f",
         linestyle="--",
         linewidth=1.8,
-        label="Numerical Convergence: Bellman Huber TD Loss",
+        label="Numerical Convergence: Bellman MSE TD Loss",
     )
     ax_left.set_title(
         "Behavioral vs. Numerical Convergence", fontsize=12, fontweight="bold"
     )
     ax_left.set_xlabel("Training Episode", fontsize=10.5)
     ax_left.set_ylabel("Greedy Policy Stability [%]", color="#2ca02c", fontsize=10.5)
-    ax_right.set_ylabel("Bellman Huber TD Loss", color="#555555", fontsize=10.5)
+    ax_right.set_ylabel("Bellman MSE TD Loss", color="#555555", fontsize=10.5)
     ax_left.set_ylim(0, 118)
     ax_right.set_ylim(0.0, max(1.5, float(loss_mean.max()) * 1.25))
     lines = l1 + l2
@@ -431,7 +431,7 @@ def run_non_stationary_adaptation_test(
         shared_v4.load(v4_weights_path, eval_mode=True)
     else:
         shared_v4, _ = _train_v4_custom(
-            num_nodes=10, episodes=250, steps_per_episode=1000, seed=42
+            num_nodes=10, episodes=300, steps_per_episode=1000, seed=42
         )
         shared_v4.epsilon = 0.0
         shared_v4.policy_net.eval()

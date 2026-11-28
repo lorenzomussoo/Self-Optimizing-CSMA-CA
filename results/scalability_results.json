@@ -39,18 +39,18 @@
         "jain_fairness_ci95": 0.00041765770709819574
       },
       "V4 Zero-Shot (Trained N=10)": {
-        "normalized_throughput": 0.5215836496658577,
-        "normalized_throughput_ci95": 0.000762794692265765,
-        "collision_rate_pct": 6.857811439249205,
-        "collision_rate_pct_ci95": 0.1192686912104842,
-        "channel_service_interval_slots": 38.3453305713182,
-        "avg_delay_slots": 191.63147720863168,
-        "avg_delay_ci95": 0.28116872893395706,
-        "delay_median_slots": 173.56666666666666,
-        "delay_median_ci95": 0.5938586407968164,
-        "delay_p95_slots": 424.8233333333332,
-        "jain_fairness": 0.9996659823343896,
-        "jain_fairness_ci95": 9.75183318948335e-05
+        "normalized_throughput": 0.5148656186489614,
+        "normalized_throughput_ci95": 0.0006809832606987753,
+        "collision_rate_pct": 6.150556540036741,
+        "collision_rate_pct_ci95": 0.11165965157435101,
+        "channel_service_interval_slots": 38.84555903631562,
+        "avg_delay_slots": 194.11507304943012,
+        "avg_delay_ci95": 0.2575524901160383,
+        "delay_median_slots": 185.01666666666668,
+        "delay_median_ci95": 0.38752594431748316,
+        "delay_p95_slots": 394.06666666666655,
+        "jain_fairness": 0.9996637030946306,
+        "jain_fairness_ci95": 9.556909601564439e-05
       }
     },
     "10": {
@@ -91,18 +91,18 @@
         "jain_fairness_ci95": 0.0005819762131428121
       },
       "V4 Zero-Shot (Trained N=10)": {
-        "normalized_throughput": 0.5186826776080365,
-        "normalized_throughput_ci95": 0.0006112032039908523,
-        "collision_rate_pct": 16.021773260650527,
-        "collision_rate_pct_ci95": 0.10299212682067094,
-        "channel_service_interval_slots": 38.559593051204544,
-        "avg_delay_slots": 385.2803132190069,
-        "avg_delay_ci95": 0.4656738993768555,
-        "delay_median_slots": 321.6333333333333,
-        "delay_median_ci95": 1.158003421553452,
-        "delay_p95_slots": 989.0566666666666,
-        "jain_fairness": 0.9992994195945608,
-        "jain_fairness_ci95": 0.00010963783157177203
+        "normalized_throughput": 0.5230422879729765,
+        "normalized_throughput_ci95": 0.0006793745278817747,
+        "collision_rate_pct": 13.500402978761555,
+        "collision_rate_pct_ci95": 0.12499944663905493,
+        "channel_service_interval_slots": 38.23827349050274,
+        "avg_delay_slots": 382.0734807995172,
+        "avg_delay_ci95": 0.4998345850084438,
+        "delay_median_slots": 353.4166666666667,
+        "delay_median_ci95": 1.2605114422427526,
+        "delay_p95_slots": 888.2349999999999,
+        "jain_fairness": 0.9994910548078557,
+        "jain_fairness_ci95": 8.287167601313244e-05
       }
     },
     "20": {
@@ -143,18 +143,18 @@
         "jain_fairness_ci95": 0.0006495529770739886
       },
       "V4 Zero-Shot (Trained N=10)": {
-        "normalized_throughput": 0.44830714032625846,
-        "normalized_throughput_ci95": 0.0005135713371623994,
-        "collision_rate_pct": 31.627337276820263,
-        "collision_rate_pct_ci95": 0.0823109421953264,
-        "channel_service_interval_slots": 44.6126781887634,
-        "avg_delay_slots": 890.7500347033989,
-        "avg_delay_ci95": 1.044672994521594,
-        "delay_median_slots": 660.7666666666667,
-        "delay_median_ci95": 2.7360820915472956,
-        "delay_p95_slots": 2595.558333333333,
-        "jain_fairness": 0.9978189192537266,
-        "jain_fairness_ci95": 0.00023915350357850293
+        "normalized_throughput": 0.47162042192198483,
+        "normalized_throughput_ci95": 0.000820693423687371,
+        "collision_rate_pct": 26.930648650334298,
+        "collision_rate_pct_ci95": 0.13774772745358113,
+        "channel_service_interval_slots": 42.407875376759506,
+        "avg_delay_slots": 847.0170273445317,
+        "avg_delay_ci95": 1.4610782217592222,
+        "delay_median_slots": 712.6,
+        "delay_median_ci95": 1.2191395731623897,
+        "delay_p95_slots": 2176.441666666666,
+        "jain_fairness": 0.999124091881474,
+        "jain_fairness_ci95": 9.713984770955736e-05
       }
     },
     "30": {
@@ -195,18 +195,18 @@
         "jain_fairness_ci95": 0.0006598570212130114
       },
       "V4 Zero-Shot (Trained N=10)": {
-        "normalized_throughput": 0.3911661403552883,
-        "normalized_throughput_ci95": 0.0006513021682126665,
-        "collision_rate_pct": 41.75777501682803,
-        "collision_rate_pct_ci95": 0.1006124084960118,
-        "channel_service_interval_slots": 51.13015649993356,
-        "avg_delay_slots": 1529.131536494912,
-        "avg_delay_ci95": 2.4053528447660044,
-        "delay_median_slots": 1010.7666666666667,
-        "delay_median_ci95": 3.7364520034057422,
-        "delay_p95_slots": 4683.5099999999975,
-        "jain_fairness": 0.9953753448813925,
-        "jain_fairness_ci95": 0.0004826342729626812
+        "normalized_throughput": 0.40221879934278965,
+        "normalized_throughput_ci95": 0.0008574526552379821,
+        "collision_rate_pct": 39.76480003822357,
+        "collision_rate_pct_ci95": 0.1379219837755818,
+        "channel_service_interval_slots": 49.72574458845498,
+        "avg_delay_slots": 1488.6017313500015,
+        "avg_delay_ci95": 3.205566882096537,
+        "delay_median_slots": 1147.0166666666667,
+        "delay_median_ci95": 3.4252682869235533,
+        "delay_p95_slots": 3955.5199999999995,
+        "jain_fairness": 0.9985080134811981,
+        "jain_fairness_ci95": 0.0001193473049418371
       }
     },
     "50": {
@@ -247,18 +247,18 @@
         "jain_fairness_ci95": 0.0007758330938310607
       },
       "V4 Zero-Shot (Trained N=10)": {
-        "normalized_throughput": 0.3152432885697223,
-        "normalized_throughput_ci95": 0.0005424327417346976,
-        "collision_rate_pct": 54.205184910664734,
-        "collision_rate_pct_ci95": 0.08304112167478467,
-        "channel_service_interval_slots": 63.444364963382746,
-        "avg_delay_slots": 3149.969032099882,
-        "avg_delay_ci95": 5.709688486862095,
-        "delay_median_slots": 1780.0666666666666,
-        "delay_median_ci95": 11.08387802658607,
-        "delay_p95_slots": 11640.291666666657,
-        "jain_fairness": 0.9898530499087794,
-        "jain_fairness_ci95": 0.0006456597585440721
+        "normalized_throughput": 0.2454156369799308,
+        "normalized_throughput_ci95": 0.0009808662537648817,
+        "collision_rate_pct": 65.03338172583577,
+        "collision_rate_pct_ci95": 0.1474473842399049,
+        "channel_service_interval_slots": 81.5034705177637,
+        "avg_delay_slots": 4054.7796680181773,
+        "avg_delay_ci95": 16.455611004686613,
+        "delay_median_slots": 3501.2166666666667,
+        "delay_median_ci95": 18.16416738463559,
+        "delay_p95_slots": 9802.674999999997,
+        "jain_fairness": 0.9969336335758853,
+        "jain_fairness_ci95": 0.00023799512615719685
       }
     }
   }

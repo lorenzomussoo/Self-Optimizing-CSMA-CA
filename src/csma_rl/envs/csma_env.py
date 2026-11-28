@@ -86,8 +86,6 @@ class CSMAEnv(gym.Env):
 
         self.hol_arrival_time = np.zeros(self.num_nodes, dtype=np.float64)
         self.packet_delays = []
-
-        # IEEE 802.11a/g standard initial contention window: aCWmin = 15 -> {0, ..., 15} (CW = 16 states)
         self.backoff_counters = np.random.randint(0, 16, size=self.num_nodes)
 
         return self._get_obs(channel_status=0), {}
@@ -147,6 +145,7 @@ class CSMAEnv(gym.Env):
         tx_outcomes = np.zeros(self.num_nodes, dtype=np.int8)
         current_channel_status = 0
         slot_duration = self.timing.sigma
+        busy_fraction = float(np.mean(self.channel_history)) if self.history_length > 0 else 0.0
 
         transmitting_nodes = np.where(self.backoff_counters == 0)[0]
         waiting_nodes = np.where(self.backoff_counters > 0)[0]
@@ -169,7 +168,7 @@ class CSMAEnv(gym.Env):
             self.backoff_counters[winner] = self._sample_backoff(contention_window)
 
             if self.version == "v4":
-                rewards[winner] = 5.0
+                rewards[winner] = 5.0 + 2.0 * busy_fraction
                 rewards[waiting_nodes] = 2.0
             elif self.version == "v2":
                 rewards[winner] = 10.0
@@ -189,7 +188,9 @@ class CSMAEnv(gym.Env):
                 contention_window = 16 * (2 ** int(actions[node]))
                 self.backoff_counters[node] = self._sample_backoff(contention_window)
 
-                if self.version in ("v4", "v3"):
+                if self.version == "v4":
+                    rewards[node] = -2.0 - 2.5 * busy_fraction
+                elif self.version == "v3":
                     rewards[node] = -2.0
                 else:
                     rewards[node] = -1.0

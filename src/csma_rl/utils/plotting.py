@@ -101,7 +101,7 @@ def plot_pareto_front(
     bianchi_beb: Optional[Dict[str, float]] = None,
     show: bool = False,
 ) -> None:
-    """Plots throughput vs. collision rate with zero-anchored axes and clean label offsets."""
+    """Plots throughput vs. collision rate with zero-anchored axes and uniform label offsets."""
     plt.style.use(
         "seaborn-v0_8-whitegrid"
         if "seaborn-v0_8-whitegrid" in plt.style.available
@@ -122,47 +122,54 @@ def plot_pareto_front(
     colors = [models_data[k].get("color", "#1f77b4") for k in names]
     markers = [models_data[k].get("marker", "o") for k in names]
 
-    custom_offsets = {
-        "Baseline (BEB Standard)": (10, -18),
-        "Bandit (Adaptive UCB1)": (-12, 13),
-        "V1 (Conservative RL)": (22, -16),
-        "V2 (Aggressive RL)": (0, -18),
-        "V3 (RL + History)": (0, 14),
-        "V4 (Cooperative MARL & Real CSMA)": (-18, 15),
+    short_labels = {
+        "Baseline (BEB Standard)": "Baseline",
+        "Bandit (Adaptive UCB1)": "Bandit",
+        "V1 (Conservative RL)": "V1",
+        "V2 (Aggressive RL)": "V2",
+        "V3 (RL + History)": "V3",
+        "V4 (Cooperative MARL & Real CSMA)": "V4",
+    }
+
+    default_offsets = {
+        "Baseline (BEB Standard)": (0, -20),
+        "Bandit (Adaptive UCB1)": (0, 14),
+        "V1 (Conservative RL)": (0, -20),
+        "V2 (Aggressive RL)": (0, -20),
+        "V3 (RL + History)": (0, -20),
+        "V4 (Cooperative MARL & Real CSMA)": (0, 14),
     }
 
     for i, name in enumerate(names):
-        is_v4 = "V4" in name or markers[i] == "*"
-        size = 260 if is_v4 else 150
-        edgecolor = "black" if is_v4 else "none"
-        z_order = 6 if is_v4 else 4
+        marker_i = "p" if ("V4" in name or markers[i] == "*") else markers[i]
         ax.scatter(
             collisions[i],
             throughputs[i],
             color=colors[i],
-            marker=markers[i],
-            s=size,
-            edgecolors=edgecolor,
-            linewidth=1.6 if is_v4 else 1.0,
+            marker=marker_i,
+            s=150,
+            edgecolors="none",
+            linewidth=1.0,
             label=f"{name} ({int(throughputs[i])} TX, {collisions[i]:.1f}%)",
-            zorder=z_order,
+            zorder=4,
         )
 
-        dx, dy = custom_offsets.get(name, (0, 12 if (i % 2 == 0) else -16))
+        dx, dy = default_offsets.get(name, (0, 14 if (i % 2 == 0) else -20))
+        short_name = short_labels.get(name, name.split("(")[0].strip())
         ax.annotate(
-            name,
+            short_name,
             xy=(collisions[i], throughputs[i]),
             xytext=(dx, dy),
             textcoords="offset points",
             ha="center",
-            fontsize=9.0,
+            fontsize=9.5,
             fontweight="bold",
             color="#222222",
             bbox=dict(
                 boxstyle="round,pad=0.2",
                 facecolor="white",
                 edgecolor="none",
-                alpha=0.82,
+                alpha=0.85,
             ),
             zorder=7,
         )
