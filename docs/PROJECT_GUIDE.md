@@ -10,8 +10,9 @@ Per evitare questo caos senza avere un "vigile" centrale che assegna i turni a o
 
 ### Come funziona il meccanismo standard (BEB — Binary Exponential Backoff)
 1. **Ascolto del canale (*Carrier Sense*):** Prima di trasmettere, ogni nodo ascolta il mezzo radio per un breve intervallo di guardia chiamato **DIFS**.
-2. **Estrazione del timer di attesa (*Backoff*):** Se il canale è libero, il nodo non trasmette subito (altrimenti tutti i nodi in attesa trasmetterebbero contemporaneamente appena il canale si libera!), ma sceglie un numero intero casuale $b$ compreso tra $1$ e una **Contention Window ($CW$)**:
-   $$b \in \{1, 2, \dots, CW\}$$
+2. **Estrazione del timer di attesa (*Backoff*):** Se il canale è libero, il nodo non trasmette subito (altrimenti tutti i nodi in attesa trasmetterebbero contemporaneamente appena il canale si libera!), ma sceglie un numero intero casuale $b$ compreso tra $0$ e $CW - 1$:
+   $$b \in \{0, 1, \dots, CW - 1\}$$
+   coerente con il modello analitico di Bianchi ($\mathbb{E}[b] = (CW - 1)/2$).
 3. **Conto alla rovescia e congelamento (*Backoff Freezing*):**
    * Ogni volta che il canale resta libero per uno slot elementare ($\sigma$), il nodo decrementa $b$ di $1$.
    * Se un altro nodo inizia a trasmettere prima che $b$ arrivi a zero, tutti gli altri nodi **congelano il proprio contatore** (*Carrier Sense Freezing*) finché il canale non torna libero.
@@ -39,11 +40,12 @@ Nella valutazione delle reti esistono tre approcci: *Analytical Modeling*, *Simu
 ### Focus su V4 negli stress-test e nelle ablazioni a 30 seed
 Nelle tabelle comparative complessive (`benchmark_results.json` e `multiseed_benchmark.json`) e nella frontiera di Pareto (`pareto_front_v4.png`) includiamo tutte le varianti (`V1`–`V4`) insieme a **BEB** e **Bandit (UCB1)** per documentare l'evoluzione delle versioni DQN. Negli approfondimenti a **30 seed** (scalabilità $N=5\dots 50$, regime non-stazionario $5 \to 25 \to 10$, ablazione su $\gamma$ e analisi di $\varepsilon$/convergenza), il confronto si concentra su **DQN V4** contro baseline classici e bandit, perché **V4** è l'unica versione DQN completa che integra storico del canale e meccanismo cooperativo/*congestion-aware* senza dover moltiplicare su tutte le versioni intermedie il costo delle campagne multi-seed a 30 seed.
 
-### Tempi fisici normalizzati ($\sigma = 1$)
+### Tempi fisici normalizzati ($\sigma = 1$) e rimozione del transiente
 Per rendere i risultati scientificamente validi, il simulatore (`src/csma_rl/envs/csma_env.py`) riproduce le asimmetrie temporali reali dell'IEEE 802.11 DCF:
 * **Slot vuoto ($\sigma = 1.0$):** Se nessuno trasmette, passa solo un breve slot di silenzio (es. $9\,\mu\text{s}$ in 802.11a/g). Costa pochissimo tempo.
 * **Trasmissione riuscita ($T_s = 30.0\,\sigma$):** Occupa il canale per $\text{DIFS} + \text{Header} + \text{Payload} + \text{SIFS} + \text{ACK}$. Di questi 30 slot, **$T_{\text{payload}} = 20.0\,\sigma$** sono dati utili effettivi.
 * **Collisione ($T_c = 26.0\,\sigma$):** Occupa il canale per $\text{DIFS} + \text{Header} + \text{Payload} + \text{ACK Timeout}$. Brucia quasi lo stesso tempo di una trasmissione riuscita, ma **produce zero dati utili**.
+* **Warm-up a regime (`warmup_steps = 1000`):** Su tutte le simulazioni di valutazione (`max_steps >= 5000`), i primi **$1{,}000$ slot** di transiente iniziale vengono automaticamente scartati azzerando contatori di trasmissione, tempo trascorso e ritardi prima di raccogliere i dati a regime (sugli altri $49{,}000$ slot, o $29{,}000$ slot in `--experiments`).
 
 ### Metriche Misurate (Non-redundancy, Completeness, Low variability)
 1. **Throughput totale (Pacchetti):** Numero complessivo di pacchetti consegnati con successo a regime (es. nel benchmark singolo a $N=10$ su `50.000` slot: `9.194` per V4 contro `12.199` per BEB).
@@ -51,7 +53,7 @@ Per rendere i risultati scientificamente validi, il simulatore (`src/csma_rl/env
    $$\text{Collision Rate} = \frac{N_{\text{collisioni}}}{N_{\text{successi}} + N_{\text{collisioni}}} \times 100$$
 3. **Normalized Airtime Throughput ($S$):** La metrica più importante nelle reti wireless. Indica la frazione di tempo fisico totale speso a inviare **dati utili** (misura l'efficienza fisica del canale):
    $$S = \frac{N_{\text{successi}} \times T_{\text{payload}}}{T_{\text{totale trascorso}}}$$
-4. **Packet MAC Access Delay ($D_k$ — Mean, Median P50, P95, CoV, CDF):** Tempo trascorso dal singolo pacchetto dal momento in cui arriva in testa alla coda fino alla ricezione dell'ACK. Poiché la distribuzione dei ritardi MAC è fortemente asimmetrica (*right-skewed*, con Coefficient of Variation $\text{CoV} = \sigma / \mu > 1$), riportiamo media ($\text{Mean} \pm \text{CI}_{95}$), **Mediana (P50)**, **95° percentile (P95)** e **CDF empirica** completa (`delay_cdf_comparison.png`).
+4. **Packet MAC Access Delay ($D_k$ — Mean, Median P50, P05/P95, CoV, CDF):** Tempo trascorso dal singolo pacchetto dal momento in cui arriva in testa alla coda fino alla ricezione dell'ACK. Poiché la distribuzione dei ritardi MAC è fortemente asimmetrica (*right-skewed*, con Coefficient of Variation $\text{CoV} = \sigma / \mu = 2.74$ per BEB contro $0.69$ per V4), riportiamo media ($\text{Mean} \pm \text{CI}_{95}$), **Mediana (P50)**, **5°/95° percentile (P05/P95)** e **CDF empirica** completa (`delay_cdf_comparison.png`).
 5. **Jain's Fairness Index ($J$):** Misura quanto equamente i pacchetti sono distribuiti tra gli $N$ nodi ($J = 1.0$ significa equità perfetta; $J = 1/N$ significa che un solo nodo monopolizza il canale):
    $$J(x) = \frac{\left(\sum_{i=1}^N x_i\right)^2}{N \sum_{i=1}^N x_i^2}$$
 6. **Metriche Specifiche RL (`scripts/rl_metrics.py` e `scripts/experiments.py`):** Tempo di convergenza ($t^* = 15$ episodi), costo di esplorazione ($\varepsilon$-decreasing vs. $\varepsilon$ fisso su 30 seed), convergenza comportamentale vs. numerica, ablazione su $\gamma$, adattamento non-stazionario ($N: 5 \to 25 \to 10$), memoria occupata (`19.02 KB`), latenza di inferenza CPU (`55.12 us`/stazione) e overhead di segnalazione (`0 bytes`).
@@ -65,7 +67,7 @@ Giuseppe Bianchi (2000) ha formulato il modello matematico esatto (basato su cat
 ### Astrazioni consapevoli del simulatore (da conoscere per l'orale)
 * **Traffico saturo (*Infinite Backlog*):** Ogni nodo ha sempre un pacchetto pronto in coda.
 * **Dominio di collisione unico:** Tutti i nodi si sentono reciprocamente (niente terminali nascosti o esposti).
-* **Tempo discretizzato a slot virtuali e DIFS aggregato:** DIFS, SIFS e payload sono aggregati nelle durate $T_s$ e $T_c$ per allineare il passo decisionale all'interfaccia Gymnasium, con backoff campionato in $[1, CW]$ e congelamento del countdown sul canale occupato.
+* **Tempo discretizzato a slot virtuali e DIFS aggregato:** DIFS, SIFS e payload sono aggregati nelle durate $T_s$ e $T_c$ per allineare il passo decisionale all'interfaccia Gymnasium, con backoff campionato in $\{0, 1, \dots, CW - 1\}$ e congelamento del countdown sul canale occupato.
 
 ---
 
@@ -73,11 +75,16 @@ Giuseppe Bianchi (2000) ha formulato il modello matematico esatto (basato su cat
 
 ### 3.1 La Formalizzazione MDP a 7 Step (Ricetta di Progettazione RL)
 Per l'orale è fondamentale presentare il problema secondo lo schema canonico a **7 step** per protocolli di rete controllati da RL:
-1. **Control Knob:** Dimensione della Contention Window $CW_i \in \{16, 32, 64, 128\}$ scelta da ciascuna stazione all'inizio di ogni ciclo di contesa (mantenendo intatto il *carrier sense freezing* fisico).
+1. **Control Knob:** Dimensione della Contention Window $CW_i \in \{16, 32, 64, 128\}$ scelta da ciascuna stazione all'inizio di ogni ciclo di contesa ($b \in \{0, \dots, CW_i-1\}$, mantenendo intatto il *carrier sense freezing* fisico).
 2. **Agente:** Rete neurale condivisa (**IDQN con Parameter Sharing**, $4{,}868$ parametri, $19.02\text{ KB}$, $55.12\,\mu\text{s}$/stazione) eseguita localmente su ogni stazione in modo completamente decentralizzato ($0\text{ byte}$ di segnalazione).
-3. **Spazio degli Stati ($\mathcal{S}$):** Vettore locale 6D (`state_dim = 6`), formato dallo storico recente del canale e dallo stato di collisione/contesa locale.
+3. **Spazio degli Stati ($\mathcal{S}$):** Vettore locale 6D (`state_dim = 6`), formato dallo storico recente del canale $H_5 \in \{0,1\}^5$ e dal contatore di collisioni consecutive $c_{\text{coll}}^i$.
 4. **Spazio delle Azioni ($\mathcal{A}$):** 4 azioni discrete $a_t^i \in \{0, 1, 2, 3\} \mapsto CW_i \in \{16, 32, 64, 128\}$.
-5. **Funzione di Reward ($R$):** Reward cooperativo / *congestion-aware* di V4 (basato su `busy_fraction` / esito di trasmissione e contesa).
+5. **Funzione di Reward ($R$):** Reward cooperativo / *congestion-aware* di V4 modulato dall'occupazione recente del canale $f_{\text{busy}} = \frac{1}{5}\sum_{k=1}^5 H_{5,k}$:
+   * $+5.0 + 2.0\,f_{\text{busy}}$ su trasmissione propria riuscita (`ACK`);
+   * $+2.0$ su deferral durante il successo di un altro nodo;
+   * $-2.0 - 2.5\,f_{\text{busy}}$ su collisione;
+   * $0.0$ su deferral durante collisione altrui;
+   * $-0.05$ su slot completamente vuoto.
 6. **Algoritmo RL:** Deep Q-Learning off-policy con Experience Replay ($20{,}000$ transizioni), Target Network periodica ed esplorazione $\varepsilon$-decreasing ($1.0 \to 0.05$ in training, $\varepsilon = 0$ in valutazione).
 7. **Valutazione:** Benchmark statistici multi-seed ($n=30$ seed con IC al 95%) contro BEB standard ($m=6$), una **baseline statica tarata (`CW=64`)**, 4 Multi-Armed Bandit *stateless* e l'**Oracolo teorico di Bianchi $S^*$**, più il *tiny case* calcolato a mano (`tests/test_tiny_case_hand.py`).
 
@@ -108,7 +115,7 @@ Gli agenti **DQN** usano una rete neurale (`6 -> 64 -> 64 -> 4`, **$4{,}868$ par
 * **Oscillazioni nelle curve (`learning_curves_v*.png`):** Ogni episodio ha variabilità dovuta al backoff casuale e all'esplorazione $\varepsilon$-greedy; la media mobile `MA(15)` aiuta a leggere il trend complessivo.
 * **Convergenza comportamentale vs. numerica (`epsilon_and_convergence_analysis.png`):** In IDQN multi-agente gli aggiornamenti simultanei rendono non-stazionario il target di Bellman, quindi la *Bellman MSE Loss* può crescere mentre la *policy stability* cresce fino al `100.0%` finale (`29.69%` all'episodio 50, `37.5%` all'episodio 150).
 * **Analisi critica e limiti da dichiarare:**
-  1. *Non-stazionarietà dell'IDQN in training:* come mostra `rl_metrics.py`, learning rate elevati o orizzonti molto lunghi aumentano la varianza tra run di training, mentre `lr=1e-4` ($S = 0.5056$) o l'aggiornamento miope ($\gamma = 0.0$, $S = 0.5179 \pm 0.0024$ su 30 seed) mantengono elevata stabilità;
+  1. *Non-stazionarietà dell'IDQN in training:* come mostra `rl_metrics.py`, la non-stazionarietà tra agenti simultanei genera varianza tra run di training da zero (`Baseline Config`: $S = 0.5230 \pm 0.0080$, `High LR`: $S = 0.5186 \pm 0.0085$), mentre `Low LR (lr=1e-4)` ($S = 0.5139 \pm 0.0041$, varianza collisioni $\pm 0.54\%$) o l'aggiornamento miope ($\gamma = 0.0$, $S = 0.5179 \pm 0.0024$ su 30 seed) mantengono elevata stabilità;
   2. *Limite dell'action space discreto a $CW_{\max}=128$ ($m=3$) contro BEB ($m=6, CW_{\max}=1024$):* addestrato a $N=10$, V4 Zero-Shot guida il throughput normalizzato a $N=10$ ($0.5230$) e $N=20$ ($0.4716$), ma a $N=30$ ($0.4022$, collisioni $39.76\%$) e $N=50$ ($0.2454$, collisioni $65.03\%$) senza riaddestramento resta sotto al BEB completo ($0.4483$ e $0.4199$), pur mantenendo fairness superiore ($\ge 0.9969$).
 
 ---
@@ -123,11 +130,11 @@ Self-Optimizing CSMA-CA/
 │   ├── agents/
 │   │   ├── baseline.py            # Protocollo standard IEEE 802.11 BEB (CW 16..1024, m=6)
 │   │   ├── mab_agent.py         # I 4 Multi-Armed Bandit (Greedy, Eps-Greedy, Optimistic, UCB1)
-│   │   └── dqn_agent.py           # Rete neurale DQN, Experience Replay e Parameter Sharing
+│   │   └── dqn_agent.py         # Rete neurale DQN, Experience Replay e Parameter Sharing
 │   └── utils/
 │       ├── config.py              # Parametri fisici 802.11 (sigma, Ts, Tc, T_payload) e iperparametri
 │       ├── metrics.py           # Risolutore analitico di Bianchi (2000), S* e Jain's Fairness
-│       ├── stats.py               # Intervalli di confidenza 95%, test non-overlap, quantili/CDF
+│       ├── stats.py             # Intervalli di confidenza 95%, test non-overlap, quantili/CDF
 │       └── plotting.py            # Generazione grafici di Pareto e curve di apprendimento
 ├── scripts/
 │   ├── run_baseline.py            # Esecuzione singola della Baseline BEB
@@ -136,43 +143,42 @@ Self-Optimizing CSMA-CA/
 │   ├── plot_pareto.py             # Grafico del Fronte di Pareto
 │   ├── plot_head_to_head.py       # Benchmark statistico su 30 seed + grafici BEB vs. V4 e Delay CDF
 │   ├── compare_bandits.py         # Benchmark multi-seed (30 seed) dei 4 Multi-Armed Bandit
-│   ├── scalability.py             # Stress-test di scalabilità da 5 a 50 nodi (30 seed, 50.000 slot)
+│   ├── scalability.py           # Stress-test di scalabilità da 5 a 50 nodi (30 seed, 50.000 slot)
 │   ├── rl_metrics.py              # Valutazione metriche RL (t*, exploration cost, overhead, sensitività)
-│   └── experiments.py             # Esperimenti su 30 seed (gamma/eps, regime non-stazionario, CW=64 & S*)
+│   └── experiments.py             # Esperimenti su 30 seed (gamma/eps, non-stazionario, CW=64 & S*)
 ├── models/                        # Pesi salvati (.pth) e metadati (.json) addestrati su N=10
 ├── results/                       # Grafici PNG ad alta risoluzione e metriche JSON (30 seed)
 └── tests/                         # Suite completa dei test unitari (incl. tiny case a mano)
-
-
 ```
 
 ## 5. Risultati Principali e Cosa Dimostrano (n = 30 Seed Indipendenti)
 
 ### Scoperta 1: Confronto Statistico su 30 Seed ($N = 10$ nodi, 50.000 slot a regime, Mean $\pm$ 95% CI)
 
-Valutando tutti i modelli su 30 seed indipendenti (42..71) e applicando il test di non-sovrapposizione degli IC al 95%:
+Valutando tutti i modelli su 30 seed indipendenti (`42..71`) e applicando il test di non-sovrapposizione degli IC al 95%:
 
-- **Baseline BEB ($m=6$):** $21.42\% \pm 0.08\%$ collisioni (vicino al valore teorico di Bianchi $22.47\%$), Throughput Normalizzato $S = 0.5013 \pm 0.0005$, ritardo medio per-pacchetto $397.1 \pm 0.7$ slot (Mediana $= 190.0$, P95 $= 1202.0$), Fairness $0.9891 \pm 0.0021$.
-- **DQN V4 (Cooperativo):** $13.50\% \pm 0.12\%$ collisioni ($-37.0\%$ relativo), Throughput Normalizzato $S = 0.5230 \pm 0.0007$ ($+4.3\%$), ritardo medio $382.1 \pm 0.5$ slot ($-3.8\%$, P95 $= 889.0$), Fairness $0.9995 \pm 0.0001$.
+- **Baseline BEB ($m=6$):** $21.42\% \pm 0.08\%$ collisioni (vicino al valore teorico di Bianchi $22.47\%$), Throughput Normalizzato $S = 0.5013 \pm 0.0005$, ritardo medio per-pacchetto $397.1 \pm 0.7$ slot ($\text{P05} = 31.0$, $\text{Mediana} = 190.0$, $\text{P95} = 1202.0$, $\text{CoV} = 2.74$), Fairness $0.9891 \pm 0.0021$.
+- **DQN V4 (Cooperativo):** $13.50\% \pm 0.12\%$ collisioni ($-37.0\%$ relativo), Throughput Normalizzato $S = 0.5230 \pm 0.0007$ ($+4.3\%$), ritardo medio $382.1 \pm 0.5$ slot ($-3.8\%$, $\text{P05} = 35.0$, $\text{Mediana} = 354.0$, $\text{P95} = 889.0$, $\text{CoV} = 0.69$), Fairness $0.9995 \pm 0.0001$.
 
-Tutti e quattro gli intervalli di confidenza al 95% di V4 sono completamente disgiunti da quelli di BEB (DIFFERENT).
+Tutti e quattro gli intervalli di confidenza al 95% di V4 sono completamente disgiunti da quelli di BEB (`DIFFERENT`).
 
-### Scoperta 2: Il confronto tra i 4 Multi-Armed Bandit (Stateless, 30 Seed)
+### Scoperta 2: Il confronto tra i 4 Multi-Armed Bandit vs. DQN V4 (30 Seed)
 
 - **Pure Greedy:** $S = 0.4620 \pm 0.0091$, collisioni $29.40\% \pm 1.73\%$, fairness $0.7584 \pm 0.0308$ ($63.8\%$ su $CW=16$).
 - **Optimistic Initial Values:** $S = 0.4560 \pm 0.0089$, collisioni $30.53\% \pm 1.67\%$, fairness $0.7889 \pm 0.0254$ ($64.8\%$ su $CW=16$).
 - **$\epsilon$-Greedy ($\epsilon=0.10$):** $S = 0.5000 \pm 0.0016$, collisioni $21.39\% \pm 0.38\%$, fairness $0.9713 \pm 0.0049$.
 - **Discounted UCB1:** $S = 0.5184 \pm 0.0008$, collisioni $16.42\% \pm 0.16\%$, fairness $0.9964 \pm 0.0006$ ($32.6\% / 28.2\% / 22.4\% / 16.8\%$).
+- **DQN V4 (Context-Aware Cooperative):** $S = 0.5230 \pm 0.0007$, collisioni $13.50\% \pm 0.12\%$, fairness $0.9995 \pm 0.0001$.
 
 ### Scoperta 3: Scalabilità Zero-Shot fino a 50 nodi e Limite dell'Action Space (30 Seed, 50.000 slot)
 
-| Stazioni ($N$) | Baseline BEB $m=6$ ($S \pm \text{CI}_{95}$ / Coll. %) | Bandit UCB1 ($S \pm \text{CI}_{95}$ / Coll. %) | DQN V4 Zero-Shot ($S \pm \text{CI}_{95}$ / Coll. %) |
+| Stazioni ($N$) | Baseline BEB $m=6$ ($S \pm \text{CI}_{95}$ / Coll. % / Med) | Bandit UCB1 ($S \pm \text{CI}_{95}$ / Coll. % / Med) | DQN V4 Zero-Shot ($S \pm \text{CI}_{95}$ / Coll. % / Med) |
 | :---: | :---: | :---: | :---: |
-| **5** | $0.5295 \pm 0.0007$ / $14.79\%$ | $0.5234 \pm 0.0008$ / $6.75\%$ | $0.5149 \pm 0.0007$ / $6.15\%$ |
-| **10** | $0.5013 \pm 0.0005$ / $21.42\%$ | $0.5184 \pm 0.0008$ / $16.42\%$ | $0.5230 \pm 0.0007$ / $13.50\%$ |
-| **20** | $0.4690 \pm 0.0007$ / $27.95\%$ | $0.4381 \pm 0.0011$ / $33.62\%$ | $0.4716 \pm 0.0008$ / $26.93\%$ |
-| **30** | $0.4483 \pm 0.0005$ / $31.80\%$ | $0.3611 \pm 0.0010$ / $46.87\%$ | $0.4022 \pm 0.0009$ / $39.76\%$ |
-| **50** | $0.4199 \pm 0.0006$ / $36.87\%$ | $0.2553 \pm 0.0007$ / $63.59\%$ | $0.2454 \pm 0.0010$ / $65.03\%$ |
+| **5** | $0.5295 \pm 0.0007$ / $14.79\%$ / $127.0$ | $0.5234 \pm 0.0008$ / $6.75\%$ / $125.0$ | $0.5149 \pm 0.0007$ / $6.15\%$ / $172.0$ |
+| **10** | $0.5013 \pm 0.0005$ / $21.42\%$ / $190.0$ | $0.5184 \pm 0.0008$ / $16.42\%$ / $223.0$ | **$0.5230 \pm 0.0007$** / **$13.50\%$** / $354.0$ |
+| **20** | $0.4690 \pm 0.0007$ / $27.95\%$ / $283.2$ | $0.4381 \pm 0.0011$ / $33.62\%$ / $484.2$ | **$0.4716 \pm 0.0008$** / **$26.93\%$** / $712.6$ |
+| **30** | **$0.4483 \pm 0.0005$** / **$31.80\%$** / $364.8$ | $0.3611 \pm 0.0010$ / $46.87\%$ / $843.9$ | $0.4022 \pm 0.0009$ / $39.76\%$ / $1147.0$ |
+| **50** | **$0.4199 \pm 0.0006$** / **$36.87\%$** / $515.7$ | $0.2553 \pm 0.0007$ / $63.59\%$ / $1948.5$ | $0.2454 \pm 0.0010$ / $65.03\%$ / $3501.2$ |
 
 ### Scoperta 4: Validazione su 30 Seed — Baseline Statica (`CW=64`), Regime Non-Stazionario ($N: 5 \to 25 \to 10$) e Ablazioni su $\gamma$ ed $\varepsilon$
 
@@ -202,7 +208,7 @@ python main.py --scalability
 # Metriche specifiche RL (convergenza t*, exploration cost, overhead, sensitività)
 python main.py --rl-metrics
 
-# Esperimenti su 30 seed allineati alla lezione (gamma/eps, non-stazionario, CW=64 & Bianchi S*)
+# Esperimenti su 30 seed allineati alla lezione (gamma/eps, non-stazionario, CW=64 & S*)
 python main.py --experiments
 
 # Suite completa dei test unitari (incl. tiny case calcolato a mano su 2 nodi)

@@ -3,8 +3,6 @@
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
 [![Gymnasium](https://img.shields.io/badge/Gymnasium-v0.29+-green.svg)](https://gymnasium.farama.org/)
-[![Course](https://img.shields.io/badge/Course-Autonomous%20Networking-orange.svg)](https://www.uniroma1.it/)
-[![Institution](https://img.shields.io/badge/Sapienza-University%20of%20Rome-red.svg)](https://www.uniroma1.it/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
@@ -13,7 +11,7 @@
 
 Carrier Sense Multiple Access with Collision Avoidance (**CSMA/CA**) is the fundamental medium access control (MAC) protocol of the IEEE 802.11 (Wi-Fi) Distributed Coordination Function (DCF). Under dense or saturated traffic conditions, its standard **Binary Exponential Backoff (BEB)** mechanism suffers from heavy collision overhead, channel wastage, and short-term capture effects due to its uncoordinated, memoryless doubling of the Contention Window ($CW$).
 
-This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)** and **Multi-Armed Bandit (MAB)** optimization suite operating over a unified IEEE 802.11 DCF MAC/PHY model:
+This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)** and **Multi-Armed Bandit (MAB)** optimization suite operating over a unified IEEE 802.11 DCF MAC/PHY model (with discrete backoff sampled in $\{0, 1, \dots, CW-1\}$ and a $1{,}000$-slot transient warm-up discarded before steady-state accounting):
 1. **IEEE 802.11 DCF Standard BEB (Heuristic Baseline):** Deterministic, memoryless doubling of $CW \in \{16, 32, 64, 128, 256, 512, 1024\}$ ($m = 6$ stages) on collision and reset to $CW_{\min}=16$ on ACK.
 2. **Decentralized Stateless Multi-Armed Bandits (MAC-Layer ACK/Timeout Feedback):** Four canonical exploration-exploitation strategies (*Pure Greedy*, *Constant $\epsilon$-Greedy*, *Optimistic Initial Values*, and *Discounted UCB1*) evaluated across $n = 30$ random seeds (`42..71`) without channel history.
 3. **Deep Q-Networks (IDQN with Parameter Sharing — V1 to V4):**
@@ -69,7 +67,7 @@ In the single-seed evaluation (`results/benchmark_results.json`), `Baseline (BEB
 | **MAB: $\epsilon$-Greedy ($\epsilon=0.10$)** | $0.5000 \pm 0.0016$ | $21.39\% \pm 0.38\%$ | $227.0$ / $1379.0$ | $0.9713 \pm 0.0049$ | $46.5\% / 28.7\% / 16.2\% / 8.5\%$ |
 | **MAB: Optimistic Init ($Q_0=2.0$)** | $0.4560 \pm 0.0089$ | $30.53\% \pm 1.67\%$ | $277.0$ / $1361.0$ | $0.7889 \pm 0.0254$ | $64.8\% / 25.9\% / 7.7\% / 1.6\%$ |
 | **MAB: Discounted UCB1 ($c=1.4$)** | $0.5184 \pm 0.0008$ | $16.42\% \pm 0.16\%$ | $223.0$ / $1306.0$ | $0.9964 \pm 0.0006$ | $32.6\% / 28.2\% / 22.4\% / 16.8\%$ |
-| **DQN V4 (Context-Aware Cooperative)** | **$0.5187 \pm 0.0006$** | **$16.02\% \pm 0.10\%$** | $322.0$ / **$989.0$** | **$0.9993 \pm 0.0001$** | Context-conditioned on $H_5$ |
+| **DQN V4 (Context-Aware Cooperative)** | **$0.5230 \pm 0.0007$** | **$13.50\% \pm 0.12\%$** | $354.0$ / **$889.0$** | **$0.9995 \pm 0.0001$** | Context-conditioned on $H_5$ |
 
 ### 4. Scalability & Zero-Shot Generalization Stress-Test ($N = 5$ to $50$ Stations, $n = 30$ Seeds)
 
@@ -175,8 +173,6 @@ Self-Optimizing CSMA-CA/
     ├── test_envs.py                 # Gymnasium reset/step and carrier sense freezing tests
     ├── test_agents.py               # Baseline BEB mapping, 4 MAB strategies, and DQN tests
     └── test_tiny_case_hand.py       # Hand-worked 2-node MDP & Bellman update analytical tests
-
-
 ```
 
 ## ⚡ Quickstart & Installation
@@ -189,17 +185,15 @@ Install dependencies in your active Python or Conda environment:
 pip install -r requirements.txt
 ```
 
-
 ### 2. Execution Modes (Interactive & CLI)
 
 #### Option A: Interactive Menu (Recommended)
 
-Launch main.py without arguments:
+Launch `main.py` without arguments:
 
 ```bash
 python main.py
 ```
-
 
 #### Option B: Direct CLI Commands
 
@@ -238,7 +232,6 @@ python main.py --plot
 python main.py --test
 ```
 
-
 ## 🔬 Scientific Methodology & IEEE 802.11 PHY Model
 
 ### Physical Airtime Accounting
@@ -252,16 +245,13 @@ Channel time is accounted following standard IEEE 802.11 DCF parameters:
 
 The **Normalized Physical Throughput** $S$ is computed as:
 
-
 $$S = \frac{\sum T_{\text{payload}}}{T_{\text{total}}}$$
 
 ### Bianchi (2000) Analytical Validation
 
 The framework includes an analytical solver for Bianchi's non-linear 2D Markov chain model:
 
-
 $$\tau(p) = \frac{2(1-2p)}{(1-2p)(W+1) + pW(1-(2p)^m)}, \quad p = 1 - (1 - \tau)^{N-1}$$
-
 
 The fixed point is solved via bisection, validating empirical baseline results against theoretical predictions ($S = 0.5084$ and $22.47\%$ collision probability for $N=10$, $W=16$, $m=6$).
 

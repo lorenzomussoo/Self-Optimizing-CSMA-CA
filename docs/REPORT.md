@@ -6,7 +6,7 @@
 
 This project investigates autonomous medium-access optimization for IEEE 802.11 **CSMA/CA** by replacing the rigid **Binary Exponential Backoff (BEB)** rule for Contention Window ($CW$) selection with decentralized learning agents. Three paradigms are evaluated by combining **Analytical Modeling** (Bianchi's 2000 Markov chain solver and theoretical capacity ceiling $S^*$) and **Discrete Slotted Simulation** on a unified 802.11 MAC/PHY simulator: standard IEEE 802.11 BEB ($CW_{\min}=16, CW_{\max}=1024, m=6$), four stateless Multi-Armed Bandits (MAB), and four iterations of parameter-shared Deep Q-Networks (V1–V4).
 
-Evaluated in steady state across **$n = 30$ independent seeds** (`42..71`, $50{,}000$ virtual slots per run) with **$95\%$ confidence intervals**, the cooperative MARL variant **V4** achieves normalized throughput $S = 0.5230 \pm 0.0007$ and collision rate $13.50\% \pm 0.12\%$ at $N=10$ (outperforming empirical BEB $0.5013 \pm 0.0005$ and $21.42\% \pm 0.08\%$ collisions with non-overlapping 95% CIs across all primary metrics), reducing mean packet MAC access delay to $382.1 \pm 0.5$ slots (vs. $397.1 \pm 0.7$ slots; P95 $= 889.0$ vs. $1202.0$) and reaching Jain's Fairness $= 0.9995 \pm 0.0001$ (vs. $0.9891 \pm 0.0021$) with **$0\text{ bytes}$** of signaling overhead, **$19.02\text{ KB}$** memory footprint, and **$55.12\,\mu\text{s}$** per-station CPU inference latency. Across zero-shot density scaling ($N \in [5, 10, 20, 30, 50]$, 30 seeds), V4 trained at $N=10$ achieves the highest $S$ at $N=10$ ($0.5230$) and $N=20$ ($0.4716$), while revealing a principled architectural boundary at $N=30$ ($0.4022$) and $N=50$ ($0.2454$) against full-range BEB ($CW_{\max}=1024$) due to V4's discrete action cap at $CW_{\max}=128$ ($m=3$). Complementary **$n = 30$ seed experiments** (`seeds 42..71`) further benchmark all paradigms against a **fairly tuned static rule (`CW=64`)** and **Bianchi's analytical ceiling ($S^* = 0.5391$)**, showing that while static tuning excels when $N=10$ is stationary and known a priori ($S = 0.5232 \pm 0.0009$), under non-stationary traffic surges ($N: 5 \to 25 \to 10$) context-aware **V4** ($0.4807 \pm 0.0009$) outperforms stateless D-UCB1 ($0.4639 \pm 0.0011$), while reactive BEB ($m=6$) reaches $0.4925 \pm 0.0007$.
+Evaluated in steady state across **$n = 30$ independent seeds** (`42..71`, $50{,}000$ virtual slots per run after a $1{,}000$-slot transient warm-up) with **$95\%$ confidence intervals**, the cooperative MARL variant **V4** achieves normalized throughput $S = 0.5230 \pm 0.0007$ and collision rate $13.50\% \pm 0.12\%$ at $N=10$ (outperforming empirical BEB $0.5013 \pm 0.0005$ and $21.42\% \pm 0.08\%$ collisions with non-overlapping 95% CIs across all primary metrics), reducing mean packet MAC access delay to $382.1 \pm 0.5$ slots (vs. $397.1 \pm 0.7$ slots; P95 $= 889.0$ vs. $1202.0$) and reaching Jain's Fairness $= 0.9995 \pm 0.0001$ (vs. $0.9891 \pm 0.0021$) with **$0\text{ bytes}$** of signaling overhead, **$19.02\text{ KB}$** memory footprint, and **$55.12\,\mu\text{s}$** per-station CPU inference latency. Across zero-shot density scaling ($N \in [5, 10, 20, 30, 50]$, 30 seeds), V4 trained at $N=10$ achieves the highest $S$ at $N=10$ ($0.5230$) and $N=20$ ($0.4716$), while revealing a principled architectural boundary at $N=30$ ($0.4022$) and $N=50$ ($0.2454$) against full-range BEB ($CW_{\max}=1024$) due to V4's discrete action cap at $CW_{\max}=128$ ($m=3$). Complementary **$n = 30$ seed experiments** (`seeds 42..71`) further benchmark all paradigms against a **fairly tuned static rule (`CW=64`)** and **Bianchi's analytical ceiling ($S^* = 0.5391$)**, showing that while static tuning excels when $N=10$ is stationary and known a priori ($S = 0.5232 \pm 0.0009$), under non-stationary traffic surges ($N: 5 \to 25 \to 10$) context-aware **V4** ($0.4807 \pm 0.0009$) outperforms stateless D-UCB1 ($0.4639 \pm 0.0011$), while reactive BEB ($m=6$) reaches $0.4925 \pm 0.0007$.
 
 ---
 
@@ -26,8 +26,8 @@ In network performance evaluation, three primary methodologies exist: *analytica
 Metrics were chosen to satisfy **non-redundancy**, **completeness**, and **low variability**:
 
 * **Non-Redundancy:** Normalized Airtime Throughput ($S$) measures physical channel efficiency, whereas Per-Packet MAC Access Delay ($D_k$) directly measures packet-level queueing/contention latency from head-of-line arrival to ACK reception.
-* **Completeness & Skew-Aware Statistics:** Because packet access delays are strongly right-skewed (Coefficient of Variation $\text{CoV} = \sigma / \mu > 1$), we report **Mean $\pm \text{CI}_{95}$**, **Median (P50)**, **95th Percentile (P95)**, and the full **Empirical CDF**, alongside collision rate, Jain's fairness index, and **RL-specific protocol metrics** (convergence episode $t^*$, exploration cost, behavioral vs. numerical convergence, memory/latency footprint, control overhead, and hyperparameter sensitivity).
-* **Statistical Significance:** Steady-state runs execute $50{,}000$ virtual slots across **$n = 30$ independent seeds** (`42..71`) across all multi-seed benchmarks, non-stationary traffic shifts, and $\gamma$/$\varepsilon$ ablations. Mean values are reported with Student-$t$ **95% confidence intervals** ($t_{0.975, 29} = 2.045$) and verified via the **95% CI Non-Overlap Test**.
+* **Completeness & Skew-Aware Statistics:** Because packet access delays are strongly right-skewed (Coefficient of Variation $\text{CoV} = \sigma / \mu > 1$), we report **Mean $\pm \text{CI}_{95}$**, **Median (P50)**, **5th/95th Percentiles (P05/P95)**, and the full **Empirical CDF**, alongside collision rate, Jain's fairness index, and **RL-specific protocol metrics** (convergence episode $t^*$, exploration cost, behavioral vs. numerical convergence, memory/latency footprint, control overhead, and hyperparameter sensitivity).
+* **Transient Removal & Statistical Significance:** Whenever a run spans at least $5{,}000$ virtual slots (`max_steps >= 5000`), `CSMAEnv` automatically discards the first **$1{,}000$ slots** as a warm-up transient (`warmup_steps = 1000`), resetting packet counters, elapsed airtime, and delay arrays before recording steady-state metrics over the remaining $49{,}000$ slots (or $29{,}000$ slots in the $30{,}000$-slot `--experiments` suite). All multi-seed benchmarks, non-stationary shifts, and $\gamma$/$\varepsilon$ ablations execute across **$n = 30$ independent seeds** (`42..71`). Mean values are reported with Student-$t$ **95% confidence intervals** ($t_{0.975, 29} = 2.045$) and verified via the **95% CI Non-Overlap Test**.
 
 Through comparative evaluation on unified IEEE 802.11 physical airtime models ($T_s = 30$, $T_c = 26$, $T_{\text{payload}} = 20$, $\sigma = 1$) and mathematical validation against **Bianchi's (2000) analytical 2D Markov chain model**, we demonstrate:
 
@@ -45,8 +45,9 @@ Through comparative evaluation on unified IEEE 802.11 physical airtime models ($
 
 In slotted CSMA/CA, channel time is discretized into slot times $\sigma$. Before transmitting a frame, a station senses the channel:
 
-- If the medium is sensed idle for a **DCF Interframe Space (DIFS)**, the station generates a random backoff integer:
-  $$b \sim \mathcal{U}[1, CW]$$
+- If the medium is sensed idle for a **DCF Interframe Space (DIFS)**, the station draws a discrete random backoff counter uniformly in $\{0, 1, \dots, CW - 1\}$:
+  $$b \sim \mathcal{U}\{0, 1, \dots, CW - 1\}$$
+  matching Bianchi's analytical expectation $\mathbb{E}[b] = (CW - 1)/2$.
 - While the medium stays idle, the backoff timer decrements by 1 each slot time $\sigma$.
 - **Carrier Sense Freezing:** If the medium becomes busy ($channel\_status = 1$), the station **freezes** its backoff timer and resumes countdown only after the channel is sensed idle again.
 - When $b = 0$, the station transmits.
@@ -97,13 +98,13 @@ Following the structured RL protocol design methodology, the autonomous CSMA/CA 
 
 | Design Step | Formal Specification in `CSMAEnv` / `DQNAgent` |
 | :--- | :--- |
-| **1. Control Knob** | Station-level Contention Window $CW_i \in \{16, 32, 64, 128\}$ sampled upon packet completion/collision, leaving IEEE 802.11 carrier-sense freezing intact. |
+| **1. Control Knob** | Station-level Contention Window $CW_i \in \{16, 32, 64, 128\}$ sampled upon packet completion/collision ($b \sim \mathcal{U}\{0, \dots, CW_i-1\}$), leaving IEEE 802.11 carrier-sense freezing intact. |
 | **2. Agent** | Parameter-shared Independent Deep Q-Network (`DQNAgent`, $4{,}868$ parameters, $19.02\text{ KB}$) deployed locally at each station with $0\text{ bytes}$ inter-node signaling. |
 | **3. State Space ($\mathcal{S}$)** | 6D local observation $o_t^i = [h_{t-4}, h_{t-3}, h_{t-2}, h_{t-1}, h_t, c_{\text{coll}}^i]$, combining the 5-slot binary channel occupancy history $H_5 \in \{0,1\}^5$ with station $i$'s consecutive collision counter $c_{\text{coll}}^i$. |
 | **4. Action Space ($\mathcal{A}$)** | Discrete 4-arm action $a_t^i \in \{0, 1, 2, 3\} \mapsto CW_i \in \{16, 32, 64, 128\}$. |
-| **5. Reward Function ($R$)** | Cooperative social-welfare shaping (V4): $+5.0$ (own ACK), $+2.0$ (polite deferral during peer ACK), $-2.0$ (collision), $0.0$ (deferral during collision), $-0.05$ (idle slot). |
+| **5. Reward Function ($R$)** | Cooperative congestion-aware shaping (V4, with $f_{\text{busy}} = \frac{1}{5}\sum_{k=1}^5 H_{5,k}$): $+5.0 + 2.0\,f_{\text{busy}}$ (own ACK), $+2.0$ (polite deferral during peer ACK), $-2.0 - 2.5\,f_{\text{busy}}$ (collision), $0.0$ (deferral during collision), $-0.05$ (idle slot). |
 | **6. RL Algorithm** | Value-based off-policy Deep Q-Learning with Experience Replay ($|\mathcal{D}| = 20{,}000$), periodic Target Network sync, and $\varepsilon$-decreasing exploration ($1.0 \to 0.05$ during training, $\varepsilon = 0$ at evaluation). |
-| **7. Evaluation** | Multi-seed statistical benchmarks ($n=20$ and $n=30$ seeds, 95% CIs) against IEEE 802.11 BEB ($m=6$), a fairly tuned static baseline (`CW=64`), stateless MABs, and Bianchi's analytical ceiling $S^*$, plus a hand-worked 2-node analytical trace (`tests/test_tiny_case_hand.py`). |
+| **7. Evaluation** | Multi-seed statistical benchmarks ($n=30$ seeds, 95% CIs) against IEEE 802.11 BEB ($m=6$), a fairly tuned static baseline (`CW=64`), stateless MABs, and Bianchi's analytical ceiling $S^*$, plus a hand-worked 2-node analytical trace (`tests/test_tiny_case_hand.py`). |
 
 ### 3.2 Decentralized Stateless Multi-Armed Bandits (MAC-Layer Feedback)
 
@@ -130,7 +131,7 @@ Experiences $(o_t^i, a_t^i, r_t^i, o_{t+1}^i, d_t)$ are pooled into a centralize
 $$\mathcal{L}(\theta) = \mathbb{E}_{\mathcal{D}} \left[ \left( r + \gamma (1 - d) \max_{a'} Q(s', a'; \theta^-) - Q(s, a; \theta) \right)^2 \right]$$
 Parameter sharing keeps memory complexity constant ($O(1)$ network regardless of $N$) while preserving fully decentralized execution at inference time with **$0\text{ bytes}$** of inter-station control messaging.
 
-```
+```text
        +-------------------------------------------------------------+
        |             CENTRALIZED EXPERIENCE REPLAY MEMORY             |
        +-------------------------------------------------------------+
@@ -152,7 +153,6 @@ Parameter sharing keeps memory complexity constant ($O(1)$ network regardless of
 
 ---
 
-
 ## 4. Iterative Model Evolution & Training Dynamics
 
 | Model Variant | Paradigm | State Dimension | Reward / Utility Formulation | Carrier Sense Freezing |
@@ -162,7 +162,7 @@ Parameter sharing keeps memory complexity constant ($O(1)$ network regardless of
 | **V1 (Conservative)** | Deep RL | 2D: $[S_{\text{chan}}, C_{\text{coll}}]$ | $+1.0$ (Win), $-1.0$ (Coll), $0.0$ (Wait) | Yes (fair unified eval) |
 | **V2 (Aggressive)** | Deep RL | 2D: $[S_{\text{chan}}, C_{\text{coll}}]$ | $+10.0$ (Win), $-1.0$ (Coll), $-0.1$ (Wait) | Yes (fair unified eval) |
 | **V3 (History Window)** | Deep RL | 6D: $[H_5, C_{\text{coll}}]$ | $+5.0$ (Win), $-2.0$ (Coll), $-0.05$ (Wait) | Yes (fair unified eval) |
-| **V4 (Cooperative MARL)**| Cooperative MARL | 6D: $[H_5, C_{\text{coll}}]$ | $+5.0$ (Win), **$+2.0$ (Polite Wait)**, $-2.0$ (Coll), $-0.05$ (Idle) | **Yes (DIFS bound $[1, CW]$)** |
+| **V4 (Cooperative MARL)**| Cooperative MARL | 6D: $[H_5, C_{\text{coll}}]$ | $+5.0 + 2.0\,f_{\text{busy}}$ (Win), **$+2.0$ (Polite Wait)**, $-2.0 - 2.5\,f_{\text{busy}}$ (Coll), $-0.05$ (Idle) | **Yes (DIFS bound $\{0, \dots, CW-1\}$)** |
 
 ### 4.1 Detailed Analysis of Behavioral Dynamics
 
@@ -189,12 +189,13 @@ V3 expands the observation space to the 6D channel-history state without V4's co
 
 #### 5. V4 (Cooperative MARL): Breaking the Pareto Barrier & Reward Shaping Rationale
 
-V4 combines realistic carrier sense countdown freezing with a **social-welfare cooperative reward**:
-$$r_t^i = \begin{cases} +5.0, & \text{if node } i \text{ transmits successfully} \\ +2.0, & \text{if node } i \text{ deferred while another node transmitted successfully} \\ -2.0, & \text{if node } i \text{ collided} \\ 0.0, & \text{if node } i \text{ deferred during collision} \\ -0.05, & \text{if channel is completely idle} \end{cases}$$
+V4 combines realistic carrier sense countdown freezing with a **social-welfare congestion-aware reward** modulated by the empirical busy-channel fraction $f_{\text{busy}} = \frac{1}{5}\sum_{k=1}^{5} H_{5,k} \in [0, 1]$:
+$$r_t^i = \begin{cases} +5.0 + 2.0\,f_{\text{busy}}, & \text{if node } i \text{ transmits successfully} \\ +2.0, & \text{if node } i \text{ deferred while another node transmitted successfully} \\ -2.0 - 2.5\,f_{\text{busy}}, & \text{if node } i \text{ collided} \\ 0.0, & \text{if node } i \text{ deferred during collision} \\ -0.05, & \text{if channel is completely idle} \end{cases}$$
 
 **Game-Theoretic Justification of V4 Reward Coefficients:**
 
-- **Strict Preference Ordering ($+5.0 > +2.0 > 0.0 > -0.05 > -2.0$):** Transmitting alone remains strictly preferable to deferring ($+5.0 > +2.0$), preventing the underutilization of V1. However, deferring during another station's successful transmission yields a substantial positive payoff ($+2.0$), transforming channel access from a zero-sum Prisoner's Dilemma into a cooperative coordination game.
+- **Strict Preference Ordering ($+5.0 + 2.0 f_{\text{busy}} > +2.0 > 0.0 > -0.05 > -2.0 - 2.5 f_{\text{busy}}$):** Transmitting alone remains strictly preferable to deferring ($+5.0 > +2.0$), preventing the underutilization of V1. However, deferring during another station's successful transmission yields a substantial positive payoff ($+2.0$), transforming channel access from a zero-sum Prisoner's Dilemma into a cooperative coordination game.
+- **Congestion-Scaled Deterrence ($f_{\text{busy}}$):** Scaling collision penalties up to $-4.5$ when the channel history is heavily occupied discourages aggressive $CW=16$ selections during bursts of contention, while rewarding clean capture of congested slots ($+7.0$).
 - **Anti-Stagnation Shaping ($-0.05$ on idle slots):** A mild negative penalty when the medium is completely idle discourages all stations from simultaneously selecting $CW=128$, ensuring high channel utilization without triggering excessive contention.
 
 ### 4.2 Training Convergence & Learning Curve Analysis (V1–V4)
@@ -203,7 +204,7 @@ $$r_t^i = \begin{cases} +5.0, & \text{if node } i \text{ transmits successfully}
 *Figure 1: Training convergence of Method 4 (Cooperative MARL) over 300 episodes, displaying episodic packet throughput and collision rate alongside the 15-episode moving average `MA(15)`.*
 
 1. **Episodic Variance vs. Moving Average `MA(15)`:** Each training episode spans $1{,}000$ virtual slots. Because backoff timers are drawn uniformly at random and 10 agents explore simultaneously, single-episode curves exhibit natural stochastic fluctuations; structural convergence is captured by the 15-episode moving average `MA(15)`.
-2. **Training-vs-Evaluation Exploration Gap:** In V4 (`learning_curves_v4.png`), `MA(15)` enters its $2\%$ asymptotic convergence band at episode **$t^* = 15$**. During training, residual exploration remains active ($\epsilon_{\min} = 0.05$ across $N=10$ stations implies a $1 - 0.95^{10} \approx 40.1\%$ probability that at least one station takes a random action in any given slot). When greedy evaluation sets $\epsilon = 0$, collisions drop to **$13.50\% \pm 0.12\%** across 30 seeds ($13.08\%$ at `seed=42`).
+2. **Training-vs-Evaluation Exploration Gap:** In V4 (`learning_curves_v4.png`), `MA(15)` enters its $2\%$ asymptotic convergence band at episode **$t^* = 15$**. During training, residual exploration remains active ($\epsilon_{\min} = 0.05$ across $N=10$ stations implies a $1 - 0.95^{10} \approx 40.1\%$ probability that at least one station takes a random action in any given slot). When greedy evaluation sets $\epsilon = 0$, collisions drop to **$13.50\% \pm 0.12\%$** across 30 seeds ($13.08\%$ at `seed=42`).
 
 ### 4.3 Why V4 Is the Chosen Solution
 
@@ -217,8 +218,10 @@ Across all evaluated candidates at $N=10$ ($n = 30$ seeds), **V4** is selected a
 
 | Protocol / Model Variant | Norm. Throughput $S$ ($\text{CI}_{95}$) | Collision Rate ($\text{CI}_{95}$) | Mean Delay [slots] ($\text{CI}_{95}$) | Median Delay [slots] | P95 Delay [slots] | Jain's Fairness ($\text{CI}_{95}$) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Baseline (BEB Standard, $m=6$)** | $0.5013 \pm 0.0005$ | $21.42\% \pm 0.08\%$ | $397.1 \pm 0.7$ | $190.0$ | $1202.0$ | $0.9891 \pm 0.0021$ |
-| **DQN V4 (Cooperative MARL)** | **$0.5230 \pm 0.0007$** | **$13.50\% \pm 0.12\%$** | **$382.1 \pm 0.5$** | $190.0$ | **$889.0$** | **$0.9995 \pm 0.0001$** |
+| **Baseline (BEB Standard, $m=6$)** | $0.5013 \pm 0.0005$ | $21.42\% \pm 0.08\%$ | $397.1 \pm 0.7$ | **$190.0$** | $1202.0$ | $0.9891 \pm 0.0021$ |
+| **DQN V4 (Cooperative MARL)** | **$0.5230 \pm 0.0007$** | **$13.50\% \pm 0.12\%$** | **$382.1 \pm 0.5$** | $354.0$ | **$889.0$** | **$0.9995 \pm 0.0001$** |
+
+*Note on Skewed Delay Shapes:* BEB's memoryless reset to $CW=16$ produces a bimodal, heavy-tailed delay profile ($\text{P05} = 31.0$, $\text{Median} = 190.0$, $\text{P95} = 1202.0$, $\text{CoV} = 2.74$), whereas V4 eliminates channel capture and compresses upper-tail latency ($\text{P05} = 35.0$, $\text{Median} = 354.0$, $\text{P95} = 889.0$, $\text{CoV} = 0.69$).
 
 ![Head-to-Head Protocol Benchmark](../results/head_to_head_beb_vs_v4.png)
 *Figure 2: Direct statistical comparison ($n=30$ seeds, Mean $\pm$ 95% CI) between Standard IEEE 802.11 BEB ($m=6$) and Cooperative MARL V4 at $N=10$, demonstrating higher channel efficiency $S$, lower collision rate, and lower mean MAC access delay with non-overlapping 95% CIs.*
@@ -230,12 +233,12 @@ Across all evaluated candidates at $N=10$ ($n = 30$ seeds), **V4** is selected a
 
 | Protocol / Model Variant | Normalized Throughput $S$ | Collision Rate | Delivered Packets | Median Delay [slots] | P95 Delay [slots] | Jain's Fairness |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Baseline (BEB Standard)** | $0.5000$ | $21.82\%$ | $12{,}199$ | $190.0$ | $1202.0$ | $0.9891$ |
-| **DQN V1** | $0.5106$ | $7.05\%$ | $5{,}863$ | $374.0$ | $1202.0$ | $0.9994$ |
-| **DQN V2** | $0.5100$ | $6.40\%$ | $5{,}970$ | $360.0$ | $1202.0$ | $0.9994$ |
-| **Bandit (Discounted UCB1)** | $0.5184$ | $16.17\%$ | $10{,}358$ | $223.0$ | $1306.0$ | $0.9964$ |
-| **DQN V3** | $0.5187$ | $15.98\%$ | $10{,}213$ | $322.0$ | $989.0$ | $0.9993$ |
-| **DQN V4 (Cooperative MARL)** | **$0.5250$** | **$13.08\%** | $9{,}194$ | $190.0$ | $889.0$ | **$0.9995$** |
+| **Baseline (BEB Standard)** | $0.5001$ | $21.82\%$ | $12{,}199$ | **$190.0$** | $1202.0$ | $0.9891$ |
+| **DQN V1** | $0.5095$ | **$7.05\%$** | $5{,}863$ | $374.0$ | **$804.0$** | $0.9994$ |
+| **DQN V2** | $0.5139$ | $6.40\%$ | $5{,}970$ | $360.0$ | $808.0$ | $0.9994$ |
+| **Bandit (Discounted UCB1)** | $0.5188$ | $16.17\%$ | $10{,}358$ | $223.0$ | $1306.0$ | $0.9964$ |
+| **DQN V3** | $0.5188$ | $15.98\%$ | $10{,}213$ | $322.0$ | $989.0$ | $0.9993$ |
+| **DQN V4 (Cooperative MARL)** | **$0.5250$** | $13.08\%$ | $9{,}194$ | $354.0$ | $889.0$ | **$0.9995$** |
 
 ### 5.3 Multi-Seed Stateless Multi-Armed Bandit Ablation ($N = 10$, $n = 30$ Seeds)
 
@@ -248,7 +251,7 @@ Across all evaluated candidates at $N=10$ ($n = 30$ seeds), **V4** is selected a
 | **MAB: Epsilon-Greedy ($\epsilon=0.10$)** | $0.5000 \pm 0.0016$ | $21.39\% \pm 0.38\%$ | $227.0$ / $1379.0$ | $0.9713 \pm 0.0049$ | $46.5\% / 28.7\% / 16.2\% / 8.5\%$ |
 | **MAB: Optimistic Init ($Q_0=2.0$)** | $0.4560 \pm 0.0089$ | $30.53\% \pm 1.67\%$ | $277.0$ / $1361.0$ | $0.7889 \pm 0.0254$ | $64.8\% / 25.9\% / 7.7\% / 1.6\%$ |
 | **MAB: Discounted UCB1 ($c=1.4$)** | $0.5184 \pm 0.0008$ | $16.42\% \pm 0.16\%$ | $223.0$ / $1306.0$ | $0.9964 \pm 0.0006$ | $32.6\% / 28.2\% / 22.4\% / 16.8\%$ |
-| **DQN V4 (Context-Aware Cooperative)** | **$0.5187 \pm 0.0006$** | **$16.02\% \pm 0.10\%$** | $322.0$ / **$989.0$** | **$0.9993 \pm 0.0001$** | Context-conditioned on $H_5$ |
+| **DQN V4 (Context-Aware Cooperative)** | **$0.5230 \pm 0.0007$** | **$13.50\% \pm 0.12\%$** | $354.0$ / **$889.0$** | **$0.9995 \pm 0.0001$** | Context-conditioned on $H_5$ |
 
 ![Stateless Multi-Armed Bandit Comparison](../results/bandit_comparison.png)
 *Figure 4: Left — Empirical Contention Window selection distribution across MAB strategies at $N=10$ ($n=30$ seeds). Right — Normalized Throughput $S(N)$ scaling from $N=5$ to $N=50$ (Mean $\pm$ 95% CI), illustrating the breakdown of stateless MABs versus context-aware DQN V4.*
@@ -264,7 +267,7 @@ On the `(Delivered Packets, Collision Rate)` plane, **BEB** sits at the maximum-
 
 ## 6. Scalability & Zero-Shot Generalization Stress-Testing ($N \in [5, 50]$, $n = 30$ Seeds)
 
-*Evaluated in steady state over $50{,}000$ virtual slots across **$n = 30$ independent seeds (`42..71`)** per density (`scripts/scalability.py`, `results/scalability_results.json`) by transferring the V4 policy trained exclusively on $N=10$ to unseen network densities without retraining.*
+*Evaluated in steady state over $50{,}000$ virtual slots across **$n = 30$ independent seeds (`42..71`)** per density (`scripts/scalability.py`, `results/scalability_results.json`) by transferring the V4 policy trained exclusively on $N=10$ to unseen network densities without retraining. `Median Delay [slots]` reports the mean of per-seed median packet delays across the 30 runs.*
 
 | $N$ | Protocol / Model Variant | Norm. Throughput $S$ ($\text{CI}_{95}$) | Collision Rate ($\text{CI}_{95}$) | Median Delay [slots] | Jain's Fairness |
 | :---: | :--- | :---: | :---: | :---: | :---: |
@@ -277,17 +280,17 @@ On the `(Delivered Packets, Collision Rate)` plane, **BEB** sits at the maximum-
 | | Bandit (Adaptive UCB1) | $0.5184 \pm 0.0008$ | $16.42\% \pm 0.16\%$ | 223.0 | 0.9964 |
 | | **V4 Zero-Shot (Trained $N=10$)** | **$0.5230 \pm 0.0007$** | **$13.50\% \pm 0.12\%$** | 354.0 | **0.9995** |
 | **20** | Bianchi BEB (Theory, $m=6$) | 0.4736 | 29.36% | --- | 1.0000 |
-| | Baseline (BEB Standard, $m=6$) | $0.4690 \pm 0.0007$ | $27.95\% \pm 0.10\%$ | 295.0 | 0.9769 |
-| | Bandit (Adaptive UCB1) | $0.4381 \pm 0.0011$ | $33.62\% \pm 0.14\%$ | 510.0 | 0.9949 |
-| | **V4 Zero-Shot (Trained $N=10$)** | $0.4716 \pm 0.0008$ | $26.93\% \pm 0.14\%$ | 850.0 | **0.9991** |
+| | Baseline (BEB Standard, $m=6$) | $0.4690 \pm 0.0007$ | $27.95\% \pm 0.10\%$ | 283.2 | 0.9769 |
+| | Bandit (Adaptive UCB1) | $0.4381 \pm 0.0011$ | $33.62\% \pm 0.14\%$ | 484.2 | 0.9949 |
+| | **V4 Zero-Shot (Trained $N=10$)** | **$0.4716 \pm 0.0008$** | **$26.93\% \pm 0.14\%$** | 712.6 | **0.9991** |
 | **30** | Bianchi BEB (Theory, $m=6$) | 0.4517 | 33.37% | --- | 1.0000 |
-| | Baseline (BEB Standard, $m=6$) | **$0.4483 \pm 0.0005$** | **$31.80\% \pm 0.09\%$** | 388.0 | 0.9676 |
-| | Bandit (Adaptive UCB1) | $0.3611 \pm 0.0010$ | $46.87\% \pm 0.14\%$ | 917.0 | 0.9943 |
-| | **V4 Zero-Shot (Trained $N=10$)** | $0.4022 \pm 0.0009$ | $39.76\% \pm 0.14\%$ | 1500.0 | **0.9985** |
+| | Baseline (BEB Standard, $m=6$) | **$0.4483 \pm 0.0005$** | **$31.80\% \pm 0.09\%$** | 364.8 | 0.9676 |
+| | Bandit (Adaptive UCB1) | $0.3611 \pm 0.0010$ | $46.87\% \pm 0.14\%$ | 843.9 | 0.9943 |
+| | **V4 Zero-Shot (Trained $N=10$)** | $0.4022 \pm 0.0009$ | $39.76\% \pm 0.14\%$ | 1147.0 | **0.9985** |
 | **50** | Bianchi BEB (Theory, $m=6$) | 0.4219 | 38.58% | --- | 1.0000 |
-| | Baseline (BEB Standard, $m=6$) | **$0.4199 \pm 0.0006$** | **$36.87\% \pm 0.09\%$** | 561.0 | 0.9511 |
-| | Bandit (Adaptive UCB1) | $0.2553 \pm 0.0007$ | $63.59\% \pm 0.10\%$ | 2201.0 | 0.9912 |
-| | **V4 Zero-Shot (Trained $N=10$)** | $0.2454 \pm 0.0010$ | $65.03\% \pm 0.15\%$ | 2722.0 | **0.9969** |
+| | Baseline (BEB Standard, $m=6$) | **$0.4199 \pm 0.0006$** | **$36.87\% \pm 0.09\%$** | 515.7 | 0.9511 |
+| | Bandit (Adaptive UCB1) | $0.2553 \pm 0.0007$ | $63.59\% \pm 0.10\%$ | 1948.5 | 0.9912 |
+| | **V4 Zero-Shot (Trained $N=10$)** | $0.2454 \pm 0.0010$ | $65.03\% \pm 0.15\%$ | 3501.2 | **0.9969** |
 
 ![Scalability and Generalization Analysis](../results/scalability_analysis.png)
 *Figure 6: 3-panel scalability stress-test across station counts $N \in [5, 50]$ over $50{,}000$ virtual slots ($n = 30$ seeds, Mean $\pm$ 95% CI).*
@@ -304,13 +307,13 @@ On the `(Delivered Packets, Collision Rate)` plane, **BEB** sits at the maximum-
 To evaluate practical protocol deployability (`scripts/rl_metrics.py`, `results/rl_specific_metrics.json`):
 
 * **Communication, Memory & Inference Overhead:** DQN V4 requires **$0\text{ bytes}$** of inter-station control signaling, **$4{,}868$ trainable parameters ($19.02\text{ KB}$)** in FP32, and **$55.12\,\mu\text{s}$** per-station CPU inference latency in Python (sub-microsecond on dedicated NIC hardware, well within IEEE 802.11 SIFS/DIFS timing budgets).
-* **Convergence Horizon & Evaluation vs. Training Variance (`results/rl_training_vs_eval.png`):** V4 enters its $2\%$ asymptotic convergence band at episode **$t^* = 15$**, making the $300$-episode training horizon $20\times$ longer than initial convergence. Evaluated across $n = 30$ traffic seeds, the deployed checkpoint achieves $S = 0.5230 \pm 0.0007$, whereas across independent training runs from scratch ($S = 0.4591 \pm 0.0378$), variance reflects non-stationarity in independent multi-agent Q-learning.
+* **Convergence Horizon & Evaluation vs. Training Variance (`results/rl_training_vs_eval.png`):** V4 enters its $2\%$ asymptotic convergence band at episode **$t^* = 15$**, making the $300$-episode training horizon $20\times$ longer than initial convergence. Evaluated across $n = 30$ traffic seeds on single $1{,}000$-slot episodes (`rl_specific_metrics.json`), the deployed checkpoint achieves $S = 0.5152 \pm 0.0057$ ($S = 0.5230 \pm 0.0007$ over $50{,}000$-slot steady-state runs), whereas across independent training runs from scratch ($S = 0.5230 \pm 0.0080$), run-to-run variance reflects non-stationarity in independent multi-agent Q-learning.
 * **Exploratory Hyperparameter Sensitivity ($n = 3$ Training Seeds per Configuration):**
-  * `Low LR (lr=1e-4, gamma=0.95)`: $S = 0.5056 \pm 0.0838$, Coll = $17.66\% \pm 22.41\%$ (highest mean throughput and lowest run-to-run variance).
-  * `Baseline Config (lr=5e-4, gamma=0.95)`: $S = 0.4748 \pm 0.1099$, Coll = $24.92\% \pm 26.44\%$.
-  * `High LR (lr=1e-3, gamma=0.95)`: $S = 0.4710 \pm 0.2318$, Coll = $23.58\% \pm 49.21\%$.
-  * `Myopic Horizon (lr=5e-4, gamma=0.85)`: $S = 0.4454 \pm 0.1694$, Coll = $29.99\% \pm 38.74\%$.
-  * `Long Horizon (lr=5e-4, gamma=0.99)`: $S = 0.4177 \pm 0.1344$, Coll = $36.69\% \pm 24.64\%$.
+  * `Baseline Config (lr=5e-4, gamma=0.95)`: $S = 0.5230 \pm 0.0080$, Coll = $12.50\% \pm 3.92\%$ (highest mean throughput).
+  * `Long Horizon (lr=5e-4, gamma=0.99)`: $S = 0.5210 \pm 0.0040$, Coll = $13.86\% \pm 4.53\%$.
+  * `High LR (lr=1e-3, gamma=0.95)`: $S = 0.5186 \pm 0.0085$, Coll = $16.17\% \pm 3.55\%$.
+  * `Myopic Horizon (lr=5e-4, gamma=0.85)`: $S = 0.5155 \pm 0.0031$, Coll = $8.60\% \pm 2.34\%$.
+  * `Low LR (lr=1e-4, gamma=0.95)`: $S = 0.5139 \pm 0.0041$, Coll = $8.17\% \pm 0.54\%$ (lowest collision variance across seeds).
 
 ![RL Training vs Evaluation](../results/rl_training_vs_eval.png)
 *Figure 7: Convergence episode $t^* = 15$ and training exploration trajectory ($\epsilon$-greedy) versus frozen policy evaluation ($\epsilon = 0$).*
@@ -319,7 +322,7 @@ To evaluate practical protocol deployability (`scripts/rl_metrics.py`, `results/
 
 ## 8. Protocol Validation (30 Seeds, 95% CI)
 
-To rigorously answer *when reinforcement learning is genuinely justified over tuned static rules* and to verify mathematical mechanics from first principles (`scripts/experiments.py`, `results/benchmarks_30seeds.json`, `tests/test_tiny_case_hand.py`), four additional 30-seed experiments (`seeds 42..71`) and a hand-worked 2-node analytical trace were conducted.
+To rigorously answer *when reinforcement learning is genuinely justified over tuned static rules* and to verify mathematical mechanics from first principles (`scripts/experiments.py`, `results/benchmarks_30seeds.json`, `tests/test_tiny_case_hand.py`), four additional 30-seed experiments (`seeds 42..71`, $30{,}000$ virtual slots per run, i.e., $29{,}000$ steady-state slots after the $1{,}000$-slot warm-up) and a hand-worked 2-node analytical trace were conducted.
 
 ### 8.1 Stationary Fairly Tuned Rule (`CW=64`) vs. Non-Stationary Regime Shift ($N: 5 \to 25 \to 10$)
 
@@ -332,6 +335,8 @@ For a fixed, known network size of $N=10$, Bianchi's optimal transmission probab
 | **Standard IEEE 802.11 BEB ($m=6$)** | `0.5012 ± 0.0007` | `21.44% ± 0.12%` | **`0.4925 ± 0.0007`** |
 | **Stateless Bandit (Discounted UCB1)** | `0.5185 ± 0.0010` | `16.38% ± 0.22%` | `0.4639 ± 0.0011` |
 | **DQN V4 (Context-Aware Cooperative MARL)** | `0.5227 ± 0.0009` | `13.56% ± 0.16%` | `0.4807 ± 0.0009` |
+
+*(Note: V4's stationary $S = 0.5227 \pm 0.0009$ over $30{,}000$ slots and $S = 0.5230 \pm 0.0007$ over $50{,}000$ slots in Table 5.1 have overlapping 95% confidence intervals.)*
 
 * **Stationary vs. Non-Stationary Trade-Off:** When $N=10$ is static and known in advance, `Static Tuned Rule (CW=64)` ($S = 0.5232 \pm 0.0009$) and `DQN V4` ($S = 0.5227 \pm 0.0009$) both approach Bianchi's theoretical ceiling $S^* = 0.5391$. Under abrupt density shifts ($N: 5 \to 25 \to 10$), context-aware **DQN V4** ($S = 0.4807 \pm 0.0009$) clearly outperforms the stateless D-UCB1 bandit ($S = 0.4639 \pm 0.0011$) by conditioning on local channel history $H_5$, while reactive `Standard BEB (m=6)` ($0.4925 \pm 0.0007$) and `Static Tuned Rule (CW=64)` ($0.4823 \pm 0.0008$) benefit from wider/fixed backoff resilience during the $N=25$ surge peak.
 
@@ -373,7 +378,7 @@ python main.py --test           # Run automated unit test suite (incl. hand-work
 ```
 
 ### 10.2 Critical Discussion, Modeling Assumptions & Future Extensions
-- **Non-Stationarity in Independent Multi-Agent Training:** Simultaneous Q-network updates across $N = 10$ stations introduce numerical Bellman target drift and run-to-run training variance under aggressive step sizes (`lr=1e-3`) or long horizons (`gamma=0.99`), whereas conservative learning rates (`lr=1e-4`, $S = 0.5056$) or myopic decision-epoch updates ($\gamma=0.0$, $S = 0.5179$) stabilize learning.
+- **Non-Stationarity in Independent Multi-Agent Training:** Simultaneous Q-network updates across $N = 10$ stations introduce numerical Bellman target drift and run-to-run training variance across seeds (`Baseline Config`: $S = 0.5230 \pm 0.0080$, `High LR`: $S = 0.5186 \pm 0.0085$), whereas conservative learning rates (`Low LR lr=1e-4`, $S = 0.5139 \pm 0.0041$, collision variance $\pm 0.54\%$) or myopic decision-epoch updates ($\gamma=0.0$, $S = 0.5179 \pm 0.0024$) stabilize learning.
 - **Discrete Action-Space Ceiling ($CW_{\max}=128$ vs. $1024$):** Limiting DQN actions to $\{16, 32, 64, 128\}$ ($m=3$) enables fast convergence at $N=10$ and $N=20$ ($S = 0.4716$ vs. $0.4690$ for BEB) but caps maximum backoff under $N \ge 30$ congestion relative to standard BEB ($m=6$). Expanding the action head to 7 actions ($CW \in \{16 \dots 1024\}$) or training across a curriculum of densities $N \sim \mathcal{U}[5, 50]$ is the direct path to universal high-density dominance.
-- **Deliberate Simulator Abstractions:** (i) The environment models a single collision domain (no hidden or exposed terminals) with saturated/infinite-backlog queues; (ii) DIFS is absorbed into the aggregate frame durations $T_s, T_c$, with initial backoff sampled uniformly in $[1, CW]$; (iii) stations observe recent channel occupancy $H_5$ and consecutive collisions without observing their internal residual backoff counter $b_t$, framing per-slot control as a decentralized POMDP; and (iv) training uses a vanilla DQN (`lr=5e-4`, no gradient clipping).
+- **Deliberate Simulator Abstractions:** (i) The environment models a single collision domain (no hidden or exposed terminals) with saturated/infinite-backlog queues; (ii) DIFS is absorbed into the aggregate frame durations $T_s, T_c$, with discrete backoff sampled uniformly in $\{0, 1, \dots, CW - 1\}$ and a $1{,}000$-slot transient warm-up discarded on runs $\ge 5{,}000$ slots; (iii) stations observe recent channel occupancy $H_5$ and consecutive collisions without observing their internal residual backoff counter $b_t$, framing per-slot control as a decentralized POMDP; and (iv) training uses a vanilla DQN (`lr=5e-4`, no gradient clipping).
 - **Future Extensions:** Natural extensions include non-saturated/bursty traffic arrivals, multi-hop topologies with hidden terminals, expanded $CW \in [16, 1024]$ action spaces, and CTDE actor-critic architectures (e.g., MAPPO) with bounded inter-station control signaling.
