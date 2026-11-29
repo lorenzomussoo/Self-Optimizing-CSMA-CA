@@ -187,6 +187,10 @@ def run_bandit_comparison(
             "delay_p95": pooled_skew.p95,
             "fairness_mean": f_ci.mean,
             "fairness_ci95_margin": f_ci.margin,
+            "delay_median": pooled_skew.median,
+            "delay_p05": pooled_skew.p05,
+            "delay_p95": pooled_skew.p95,
+            "delay_cov": pooled_skew.cov,
         }
         if "cw_dist_pct" in runs[0]:
             cw_matrix = np.array([r["cw_dist_pct"] for r in runs])
