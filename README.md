@@ -164,8 +164,7 @@ Self-Optimizing CSMA-CA/
 │
 ├── docs/                            # Detailed academic documentation
 │   ├── REPORT.md                    # Master academic report (methodology, 30-seed CI, critique)
-│   ├── PROJECT_GUIDE.md             # Comprehensive Italian study & oral defense guide
-│   └── IMPROVEMENTS.md              # SOTA extensions (MAPPO, Contextual Bandits, Wi-Fi 6/7)
+│   └── PROJECT_GUIDE.md             # Comprehensive Italian study & oral defense guide
 │
 └── tests/                           # Automated unit testing suite
     ├── __init__.py
