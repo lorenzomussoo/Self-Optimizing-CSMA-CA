@@ -184,8 +184,9 @@ Tutti e quattro gli intervalli di confidenza al 95% di V4 sono completamente dis
 
 - **Stazionario $N=10$ (30 seed):** Oracle: Bianchi Optimal $S^*$ ($S = 0.5391$, $11.64\%$ coll.), Static Tuned Rule (`CW=64`) ($S = 0.5232 \pm 0.0009$, $13.48\% \pm 0.15\%$ coll.), DQN V4 (Cooperative MARL) ($S = 0.5227 \pm 0.0009$, $13.56\% \pm 0.16\%$ coll.), Bandit (Discounted UCB1) ($S = 0.5185 \pm 0.0010$, $16.38\% \pm 0.22\%$ coll.), Baseline (BEB Standard, $m=6$) ($S = 0.5012 \pm 0.0007$, $21.44\% \pm 0.12\%$ coll.).
 - **Regime non-stazionario ($N: 5 \to 25 \to 10$, 30 seed):** Standard BEB ($m=6$) ottiene $S = 0.4925 \pm 0.0007$, Static Tuned Rule (`CW=64`) $0.4823 \pm 0.0008$, DQN V4 (Context-Aware) $0.4807 \pm 0.0009$ e Stateless Bandit (D-UCB1) $0.4639 \pm 0.0011$.
-- **Ablazione $\gamma$ (30 seed):** DQN V4 Myopic ($\gamma=0.0$) raggiunge $S = 0.5179 \pm 0.0024$ ($7.93\% \pm 0.43\%$ collisioni) e DQN V4 Far-Sighted ($\gamma=0.95$) raggiunge $S = 0.5174 \pm 0.0053$ ($10.04\% \pm 3.20\%$ collisioni).
-- **Esplorazione $\varepsilon$ (30 seed):** $\varepsilon$-Decreasing ($\varepsilon \to 0$) raggiunge $S = 0.5227 \pm 0.0009$ ($13.56\% \pm 0.16\%$ collisioni), mentre $\varepsilon \in \{0.05, 0.10, 0.20\}$ raggiunge rispettivamente $0.5228 \pm 0.0008$, $0.5234 \pm 0.0008$ e $0.5238 \pm 0.0009$.
+- **Ablazione $\gamma$ (30 seed):** DQN V4 Myopic ($\gamma=0.0$) raggiunge $S = 0.5179 \pm 0.0024$ ($7.93\% \pm 0.43\%$ collisioni) e DQN V4 Far-Sighted ($\gamma=0.95$) raggiunge $S = 0.5174 \pm 0.0053$ ($10.04\% \pm 3.20\%$ collisioni): gli IC al 95% sono sovrapposti (nessuna differenza significativa sul throughput medio $S$), ma $\gamma=0.0$ dimezza la variabilità tra seed eliminando il bootstrapping su target non-stazionari.
+- **Esplorazione $\varepsilon$ (30 seed):** $\varepsilon$-Decreasing ($\varepsilon \to 0$) raggiunge $S = 0.5227 \pm 0.0009$ ($13.56\% \pm 0.16\%$ collisioni), mentre $\varepsilon \in \{0.05, 0.10, 0.20\}$ raggiunge $0.5228 \pm 0.0008$, $0.5234 \pm 0.0008$ e $0.5238 \pm 0.0009$ (differenze entro IC al 95% sovrapposti, a conferma che una piccola esplorazione residua funge da lieve regolarizzatore anti-sincronizzazione senza penalizzare il throughput a regime).
+
 
 ## 6. Comandi Rapidi per Eseguire Tutto
 
