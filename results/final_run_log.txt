@@ -447,7 +447,7 @@ Zero transmissions should return 0.0 safely without ZeroDivisionError. ... ok
 test_summarize_metrics_with_airtime (test_metrics.TestMetrics.test_summarize_metrics_with_airtime)
 Verifies summary dictionary structure including airtime and normalized throughput. ... ok
 test_bellman_update_matches_hand_calculation (test_tiny_case_hand.TestTinyCaseByHand.test_bellman_update_matches_hand_calculation)
-Verifies DQNAgent Bellman target and Huber (SmoothL1) loss against exact hand arithmetic. ... ok
+Verifies DQNAgent Bellman target and MSE loss against exact hand arithmetic. ... ok
 test_dynamic_num_nodes_transition (test_tiny_case_hand.TestTinyCaseByHand.test_dynamic_num_nodes_transition)
 Verifies CSMAEnv.set_num_nodes preserves history while resizing station arrays. ... ok
 test_myopic_gamma_zero_ignores_future_state_value (test_tiny_case_hand.TestTinyCaseByHand.test_myopic_gamma_zero_ignores_future_state_value)
