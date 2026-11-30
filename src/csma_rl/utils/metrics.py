@@ -140,7 +140,10 @@ def summarize_metrics(
     elapsed_time: Optional[float] = None,
     useful_airtime: Optional[float] = None,
 ) -> Dict[str, float]:
-    """Generates a comprehensive dictionary of simulation performance metrics."""
+    """Generates a comprehensive dictionary of simulation performance metrics.
+    
+    Note: 'avg_delay_slots' tracks the mean channel service interval (elapsed_time / total_tx),
+    whereas per-packet MAC access delays are recorded in env.packet_delays. """
     total_tx = int(np.sum(successful_transmissions))
     collision_rate = calculate_collision_rate(total_tx, total_collisions)
     fairness = calculate_jain_fairness(successful_transmissions)

@@ -185,7 +185,7 @@ def evaluate_all(
         ("V1 (Conservative RL)", "v1", "models/dqn_csma.pth"),
         ("V2 (Aggressive RL)", "v2", "models/dqn_csma_v2.pth"),
         ("V3 (RL + History)", "v3", "models/dqn_csma_v3.pth"),
-        ("V4 (Cooperative MARL & Real CSMA)", "v4", "models/dqn_csma_v4.pth"),
+        ("V4 (Cooperative MARL & CS Freezing)", "v4", "models/dqn_csma_v4.pth"),
     ]
 
     for label, ver, path in checkpoints:

@@ -128,7 +128,7 @@ def plot_pareto_front(
         "V1 (Conservative RL)": "V1",
         "V2 (Aggressive RL)": "V2",
         "V3 (RL + History)": "V3",
-        "V4 (Cooperative MARL & Real CSMA)": "V4",
+        "V4 (Cooperative MARL & CS Freezing)": "V4",
     }
 
     default_offsets = {
@@ -137,7 +137,7 @@ def plot_pareto_front(
         "V1 (Conservative RL)": (0, -20),
         "V2 (Aggressive RL)": (0, -20),
         "V3 (RL + History)": (0, -20),
-        "V4 (Cooperative MARL & Real CSMA)": (0, 14),
+        "V4 (Cooperative MARL & CS Freezing)": (0, 14),
     }
 
     for i, name in enumerate(names):

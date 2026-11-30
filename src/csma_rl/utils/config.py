@@ -77,5 +77,5 @@ MODEL_STYLES: Dict[str, Dict[str, str]] = {
     "V1 (Conservative RL)": {"marker": "o", "color": "#1f77b4"},
     "V2 (Aggressive RL)": {"marker": "^", "color": "#d62728"},
     "V3 (RL + History)": {"marker": "D", "color": "#2ca02c"},
-    "V4 (Cooperative MARL & Real CSMA)": {"marker": "p", "color": "#d4af37"},
+    "V4 (Cooperative MARL & CS Freezing)": {"marker": "p", "color": "#d4af37"},
 }

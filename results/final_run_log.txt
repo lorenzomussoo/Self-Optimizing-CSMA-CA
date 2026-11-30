@@ -151,7 +151,7 @@ Jain's Fairness Index    : 0.9989
 =================================================================
 
 
-[STEP 6/13] Training & Evaluating V4 (Cooperative MARL & Real CSMA Physics)...
+[STEP 6/13] Training & Evaluating V4 (Cooperative MARL & CS Freezing)...
 
 =================================================================
 MARL CSMA/CA Training Session — Version: V4 (Unified 802.11 PHY)
@@ -192,7 +192,7 @@ Evaluating Bandit (Adaptive UCB1)...
 Evaluating V1 (Conservative RL) from models/dqn_csma.pth...
 Evaluating V2 (Aggressive RL) from models/dqn_csma_v2.pth...
 Evaluating V3 (RL + History) from models/dqn_csma_v3.pth...
-Evaluating V4 (Cooperative MARL & Real CSMA) from models/dqn_csma_v4.pth...
+Evaluating V4 (Cooperative MARL & CS Freezing) from models/dqn_csma_v4.pth...
 
 |----------------------------------|------------|-------------|----------|-----------------|----------|
 | Model / Protocol                 | Throughput | Collision % |  Norm. S |   Delay Med/P95 | Fairness |
@@ -202,7 +202,7 @@ Evaluating V4 (Cooperative MARL & Real CSMA) from models/dqn_csma_v4.pth...
 | V1 (Conservative RL)             |       5863 |       7.05% |   0.5095 |  376.0 /  804.0 |   0.9995 |
 | V2 (Aggressive RL)               |       5970 |       6.40% |   0.5139 |  370.0 /  796.0 |   0.9997 |
 | V3 (RL + History)                |      10213 |      15.98% |   0.5188 |  326.0 /  973.4 |   0.9989 |
-| V4 (Cooperative MARL & Real CSMA) |       9194 |      13.08% |   0.5250 |  347.0 /  885.4 |   0.9995 |
+| V4 (Cooperative MARL & CS Freezing) |       9194 |      13.08% |   0.5250 |  347.0 /  885.4 |   0.9995 |
 |----------------------------------|------------|-------------|----------|-----------------|----------|
 | Bianchi Analytical BEB (Theory)  |        --- |      22.47% |   0.5084 |             --- |   1.0000 |
 | Bianchi Theoretical Optimal S*   |        --- |      11.64% |   0.5391 |             --- |   1.0000 |
@@ -216,7 +216,7 @@ Generating dynamic Pareto frontier plot from measured results:
   - V1 (Conservative RL)              : TX=5863   | Collisions=7.05% | S=0.5095
   - V2 (Aggressive RL)                : TX=5970   | Collisions=6.40% | S=0.5139
   - V3 (RL + History)                 : TX=10213  | Collisions=15.98% | S=0.5188
-  - V4 (Cooperative MARL & Real CSMA) : TX=9194   | Collisions=13.08% | S=0.5250
+  - V4 (Cooperative MARL & CS Freezing) : TX=9194   | Collisions=13.08% | S=0.5250
 
 Pareto plot saved to: results/pareto_front_v4.png
 
@@ -266,7 +266,7 @@ Evaluating Bandit (Adaptive UCB1) across 30 independent seeds...
 Evaluating V1 (Conservative RL) across 30 independent seeds...
 Evaluating V2 (Aggressive RL) across 30 independent seeds...
 Evaluating V3 (RL + History) across 30 independent seeds...
-Evaluating V4 (Cooperative MARL & Real CSMA) across 30 independent seeds...
+Evaluating V4 (Cooperative MARL & CS Freezing) across 30 independent seeds...
 
 |-----------------------------------|-------------------|-------------------|-------------------|------------------|------------------|
 | Model / Protocol                  |  Norm. S (95% CI) |  Collision % (CI) |   Delay Mean (CI) |  Delay Med / P95 |    Fairness (CI) |
@@ -276,7 +276,7 @@ Evaluating V4 (Cooperative MARL & Real CSMA) across 30 independent seeds...
 | V1 (Conservative RL)              | 0.5106 +/- 0.0007 |  6.76% +/- 0.12% |  391.3 +/-   0.6 |  374.0 /  804.0 | 0.9994 +/- 0.0001 |
 | V2 (Aggressive RL)                | 0.5100 +/- 0.0008 |  6.96% +/- 0.13% |  391.7 +/-   0.6 |  374.0 /  808.0 | 0.9994 +/- 0.0001 |
 | V3 (RL + History)                 | 0.5187 +/- 0.0006 | 16.02% +/- 0.10% |  385.3 +/-   0.5 |  322.0 /  989.0 | 0.9993 +/- 0.0001 |
-| V4 (Cooperative MARL & Real CSMA) | 0.5230 +/- 0.0007 | 13.50% +/- 0.12% |  382.1 +/-   0.5 |  354.0 /  889.0 | 0.9995 +/- 0.0001 |
+| V4 (Cooperative MARL & CS Freezing) | 0.5230 +/- 0.0007 | 13.50% +/- 0.12% |  382.1 +/-   0.5 |  354.0 /  889.0 | 0.9995 +/- 0.0001 |
 |-----------------------------------|-------------------|-------------------|-------------------|------------------|------------------|
 | Bianchi Analytical BEB (Theory)   |            0.5084 |            22.47% |               --- |              --- |           1.0000 |
 | Bianchi Theoretical Optimal S*    |            0.5391 |            11.64% |               --- |              --- |           1.0000 |

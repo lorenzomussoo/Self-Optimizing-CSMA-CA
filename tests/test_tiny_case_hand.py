@@ -26,7 +26,6 @@ class TestTinyCaseByHand(unittest.TestCase):
         env.channel_history = np.zeros(5, dtype=np.float32)
         env.consecutive_collisions = np.zeros(2, dtype=int)
 
-        # Step 1: Idle slot -> counters [1, 2] become [0, 1], r = [-0.05, -0.05]
         obs1, r1, term1, _, info1 = env.step(np.array([0, 0]))
         self.assertFalse(term1)
         self.assertFalse(info1["channel_busy"])
@@ -34,7 +33,6 @@ class TestTinyCaseByHand(unittest.TestCase):
         np.testing.assert_array_equal(env.backoff_counters, np.array([0, 1]))
         self.assertAlmostEqual(env.elapsed_slots, 1.0, places=6)
 
-        # Step 2: Node 0 transmits (CW=16), Node 1 defers and freezes at 1, r = [5.0, 2.0]
         with patch.object(env, "_sample_backoff", return_value=1) as mock_backoff:
             obs2, r2, _, _, info2 = env.step(np.array([0, 1]))
             mock_backoff.assert_called_once_with(16)
@@ -49,13 +47,11 @@ class TestTinyCaseByHand(unittest.TestCase):
             obs2[0], np.array([0, 0, 0, 0, 1, 0], dtype=np.float32), atol=1e-6
         )
 
-        # Step 3: Idle slot -> counters [1, 1] become [0, 0], r = [-0.05, -0.05]
         _, r3, _, _, _ = env.step(np.array([0, 0]))
         np.testing.assert_allclose(r3, np.array([-0.05, -0.05], dtype=np.float32), atol=1e-6)
         np.testing.assert_array_equal(env.backoff_counters, np.array([0, 0]))
         self.assertAlmostEqual(env.elapsed_slots, 32.0, places=6)
 
-        # Step 4: Both nodes reach 0 -> Collision (Tc = 26.0), busy_fraction=0.4 -> r = [-2.5, -2.5]
         with patch.object(env, "_sample_backoff", side_effect=[4, 9]) as mock_backoff_coll:
             obs4, r4, _, _, info4 = env.step(np.array([1, 2]))
             self.assertEqual(mock_backoff_coll.call_args_list[0][0][0], 32)
@@ -73,7 +69,7 @@ class TestTinyCaseByHand(unittest.TestCase):
         )
 
     def test_bellman_update_matches_hand_calculation(self):
-        """Verifies DQNAgent Bellman target and Huber (SmoothL1) loss against exact hand arithmetic."""
+        """Verifies DQNAgent Bellman target and MSE loss against exact hand arithmetic."""
         torch.manual_seed(0)
         agent = DQNAgent(
             num_nodes=2, state_dim=6, action_dim=4, gamma=0.95, device=torch.device("cpu")
@@ -88,7 +84,6 @@ class TestTinyCaseByHand(unittest.TestCase):
             agent.target_net.load_state_dict(agent.policy_net.state_dict())
             agent.target_net.net[-1].bias.copy_(torch.tensor([1.0, 2.0, 4.0, 0.0]))
 
-        # target = 2.0 + 0.95 * 4.0 = 5.80; |2.0 - 5.80| = 3.80 >= 1.0 -> SmoothL1 = 3.80 - 0.5 = 3.30
         agent.memory.push(
             np.zeros(6, dtype=np.float32), 1, 2.0, np.ones(6, dtype=np.float32), False
         )
@@ -111,7 +106,6 @@ class TestTinyCaseByHand(unittest.TestCase):
             agent.target_net.load_state_dict(agent.policy_net.state_dict())
             agent.target_net.net[-1].bias.copy_(torch.tensor([1.0, 2.0, 100.0, 0.0]))
 
-        # target = 2.0 + 0.0 * 100.0 = 2.0; SmoothL1(2.0, 2.0) = 0.0
         agent.memory.push(
             np.zeros(6, dtype=np.float32), 1, 2.0, np.ones(6, dtype=np.float32), False
         )

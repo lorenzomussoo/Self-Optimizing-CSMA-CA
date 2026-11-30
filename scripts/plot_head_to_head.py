@@ -53,7 +53,7 @@ def run_multiseed_and_head_to_head(
         ("V1 (Conservative RL)", "v1", "models/dqn_csma.pth", "auto"),
         ("V2 (Aggressive RL)", "v2", "models/dqn_csma_v2.pth", "auto"),
         ("V3 (RL + History)", "v3", "models/dqn_csma_v3.pth", "auto"),
-        ("V4 (Cooperative MARL & Real CSMA)", "v4", "models/dqn_csma_v4.pth", "auto"),
+        ("V4 (Cooperative MARL & CS Freezing)", "v4", "models/dqn_csma_v4.pth", "auto"),
     ]
 
     summary: Dict[str, Dict[str, Any]] = {}
@@ -171,7 +171,7 @@ def run_multiseed_and_head_to_head(
     print(sep)
 
     beb_key = "Baseline (BEB Standard)"
-    v4_key = "V4 (Cooperative MARL & Real CSMA)"
+    v4_key = "V4 (Cooperative MARL & CS Freezing)"
     if beb_key in ci_objects and v4_key in ci_objects:
         print("\n--- FORMAL 95% CI OVERLAP COMPARISON (BEB vs. DQN V4) ---")
         print(
@@ -455,7 +455,7 @@ def plot_delay_cdf(
         "Bandit (Adaptive UCB1)": ("#ff7f0e", "-.", 2.0),
         "V1 (Conservative RL)": ("#d62728", ":", 1.6),
         "V3 (RL + History)": ("#1f77b4", "-.", 1.6),
-        "V4 (Cooperative MARL & Real CSMA)": ("#d4af37", "-", 2.6),
+        "V4 (Cooperative MARL & CS Freezing)": ("#d4af37", "-", 2.6),
     }
 
     p95_max = 0.0
