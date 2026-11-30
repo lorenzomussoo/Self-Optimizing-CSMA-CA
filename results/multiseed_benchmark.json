@@ -216,7 +216,7 @@
       "fairness_std": 0.0002936484768108148,
       "fairness_ci95_margin": 0.00010963783157177203
     },
-    "V4 (Cooperative MARL & Real CSMA)": {
+    "V4 (Cooperative MARL & CS Freezing)": {
       "n_runs": 30,
       "tx_mean": 9183.166666666666,
       "tx_std": 47.160827793423216,

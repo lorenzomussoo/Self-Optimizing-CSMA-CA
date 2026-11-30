@@ -83,7 +83,7 @@
       "marker": "D",
       "color": "#2ca02c"
     },
-    "V4 (Cooperative MARL & Real CSMA)": {
+    "V4 (Cooperative MARL & CS Freezing)": {
       "throughput": 9194.0,
       "collisions": 1384.0,
       "collision_rate_pct": 13.083758744562951,

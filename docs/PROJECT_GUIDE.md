@@ -57,6 +57,7 @@ Per rendere i risultati scientificamente validi, il simulatore (`src/csma_rl/env
 5. **Jain's Fairness Index ($J$):** Misura quanto equamente i pacchetti sono distribuiti tra gli $N$ nodi ($J = 1.0$ significa equità perfetta; $J = 1/N$ significa che un solo nodo monopolizza il canale):
    $$J(x) = \frac{\left(\sum_{i=1}^N x_i\right)^2}{N \sum_{i=1}^N x_i^2}$$
 6. **Metriche Specifiche RL (`scripts/rl_metrics.py` e `scripts/experiments.py`):** Tempo di convergenza ($t^* = 15$ episodi), costo di esplorazione ($\varepsilon$-decreasing vs. $\varepsilon$ fisso su 30 seed), convergenza comportamentale vs. numerica, ablazione su $\gamma$, adattamento non-stazionario ($N: 5 \to 25 \to 10$), memoria occupata (`19.02 KB`), latenza di inferenza CPU (`55.35 us`/stazione) e overhead di segnalazione (`0 bytes`).
+Nota sull'energia: consumi e network lifetime sono volutamente fuori scope — il simulatore astrae il PHY radio e il focus è sull'efficienza MAC sotto traffico saturo. L'overhead del controllo RL è invece misurato in memoria (19.02 KB), latenza (55.35 µs) e segnalazione (0 byte).
 
 ### Validazione Matematica con il Modello di Bianchi (2000) e *Tiny Case by Hand*
 Giuseppe Bianchi (2000) ha formulato il modello matematico esatto (basato su catene di Markov bidimensionali) per calcolare throughput e collisioni di una rete IEEE 802.11 satura. Nel file `src/csma_rl/utils/metrics.py` abbiamo implementato il risolutore numerico delle equazioni di Bianchi con $CW_{\min}=16, CW_{\max}=1024$ ($m=6$):

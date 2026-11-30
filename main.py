@@ -92,7 +92,7 @@ def execute_method(
             seed=seed,
         )
     elif method_norm in ("4", "v4"):
-        print("\n>>> Training & Evaluating Method 4 (V4: Cooperative MARL & CS Freezing Physics)...")
+        print("\n>>> Training & Evaluating Method 4 (V4: Cooperative MARL & CS Freezing)...")
         train_csma_agent(
             version="v4",
             num_nodes=nodes,
@@ -240,7 +240,7 @@ def interactive_menu(
   [1] Train & Evaluate Method 1 (Conservative RL)
   [2] Train & Evaluate Method 2 (Aggressive Reward Shaping)
   [3] Train & Evaluate Method 3 (Channel History Observation)
-  [4] Train & Evaluate Method 4 (Cooperative MARL & CS Freezing Physics)
+  [4] Train & Evaluate Method 4 (Cooperative MARL & CS Freezing)
   [M] Multi-Armed Bandit Comparison (30-Seed 95% CI: Greedy vs Eps-Greedy vs Optimistic vs UCB1)
   [E] Multi-Model Evaluation Table (Compare Checkpoints vs Baseline & Bianchi Theory)
   [H] Head-to-Head Multi-Seed Benchmark (30-Seed 95% CI: BEB vs. V4 + Delay CDF)

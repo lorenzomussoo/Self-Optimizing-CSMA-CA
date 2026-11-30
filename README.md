@@ -202,7 +202,7 @@ python main.py
 # Run everything sequentially in order
 python main.py --all
 
-# Run Method 4 (Cooperative MARL & CS Freezing Physics)
+# Run Method 4 (Cooperative MARL & CS Freezing)
 python main.py --run 4
 
 # Run 30-seed 95% CI statistical benchmark across all models, BEB vs. V4 plot & Delay CDF
