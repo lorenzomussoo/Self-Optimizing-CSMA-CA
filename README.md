@@ -166,7 +166,8 @@ Self-Optimizing CSMA-CA/
 │
 ├── docs/                            # Detailed academic documentation
 │   ├── REPORT.md                    # Master academic report (methodology, 30-seed CI, critique)
-│   └── PROJECT_GUIDE.md             # Comprehensive Italian study & oral defense guide
+│   ├── PROJECT_GUIDE.md             # Comprehensive Italian study & oral defense guide
+│   └── Self_Optimizing_CSMA_CA_Presentation.pptx  # Slide deck
 │
 └── tests/                           # Automated unit testing suite
     ├── __init__.py
