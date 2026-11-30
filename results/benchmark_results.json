@@ -96,7 +96,7 @@
       "delay_p95_slots": 885.3500000000004,
       "delay_p99_slots": 1253.0,
       "delay_cov": 0.6846950001136186,
-      "marker": "*",
+      "marker": "p",
       "color": "#d4af37"
     }
   }

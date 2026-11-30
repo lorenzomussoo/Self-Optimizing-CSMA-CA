@@ -56,7 +56,7 @@ Per rendere i risultati scientificamente validi, il simulatore (`src/csma_rl/env
 4. **Packet MAC Access Delay ($D_k$ — Mean, Median P50, P05/P95, CoV, CDF):** Tempo trascorso dal singolo pacchetto dal momento in cui arriva in testa alla coda fino alla ricezione dell'ACK. Poiché la distribuzione dei ritardi MAC è fortemente asimmetrica (*right-skewed*, con Coefficient of Variation $\text{CoV} = \sigma / \mu = 2.74$ per BEB contro $0.69$ per V4), riportiamo media ($\text{Mean} \pm \text{CI}_{95}$), **Mediana (P50)**, **5°/95° percentile (P05/P95)** e **CDF empirica** completa (`delay_cdf_comparison.png`).
 5. **Jain's Fairness Index ($J$):** Misura quanto equamente i pacchetti sono distribuiti tra gli $N$ nodi ($J = 1.0$ significa equità perfetta; $J = 1/N$ significa che un solo nodo monopolizza il canale):
    $$J(x) = \frac{\left(\sum_{i=1}^N x_i\right)^2}{N \sum_{i=1}^N x_i^2}$$
-6. **Metriche Specifiche RL (`scripts/rl_metrics.py` e `scripts/experiments.py`):** Tempo di convergenza ($t^* = 15$ episodi), costo di esplorazione ($\varepsilon$-decreasing vs. $\varepsilon$ fisso su 30 seed), convergenza comportamentale vs. numerica, ablazione su $\gamma$, adattamento non-stazionario ($N: 5 \to 25 \to 10$), memoria occupata (`19.02 KB`), latenza di inferenza CPU (`55.12 us`/stazione) e overhead di segnalazione (`0 bytes`).
+6. **Metriche Specifiche RL (`scripts/rl_metrics.py` e `scripts/experiments.py`):** Tempo di convergenza ($t^* = 15$ episodi), costo di esplorazione ($\varepsilon$-decreasing vs. $\varepsilon$ fisso su 30 seed), convergenza comportamentale vs. numerica, ablazione su $\gamma$, adattamento non-stazionario ($N: 5 \to 25 \to 10$), memoria occupata (`19.02 KB`), latenza di inferenza CPU (`55.35 us`/stazione) e overhead di segnalazione (`0 bytes`).
 
 ### Validazione Matematica con il Modello di Bianchi (2000) e *Tiny Case by Hand*
 Giuseppe Bianchi (2000) ha formulato il modello matematico esatto (basato su catene di Markov bidimensionali) per calcolare throughput e collisioni di una rete IEEE 802.11 satura. Nel file `src/csma_rl/utils/metrics.py` abbiamo implementato il risolutore numerico delle equazioni di Bianchi con $CW_{\min}=16, CW_{\max}=1024$ ($m=6$):
@@ -76,7 +76,7 @@ Giuseppe Bianchi (2000) ha formulato il modello matematico esatto (basato su cat
 ### 3.1 La Formalizzazione MDP a 7 Step (Ricetta di Progettazione RL)
 Per l'orale è fondamentale presentare il problema secondo lo schema canonico a **7 step** per protocolli di rete controllati da RL:
 1. **Control Knob:** Dimensione della Contention Window $CW_i \in \{16, 32, 64, 128\}$ scelta da ciascuna stazione all'inizio di ogni ciclo di contesa ($b \in \{0, \dots, CW_i-1\}$, mantenendo intatto il *carrier sense freezing* fisico).
-2. **Agente:** Rete neurale condivisa (**IDQN con Parameter Sharing**, $4{,}868$ parametri, $19.02\text{ KB}$, $55.12\,\mu\text{s}$/stazione) eseguita localmente su ogni stazione in modo completamente decentralizzato ($0\text{ byte}$ di segnalazione).
+2. **Agente:** Rete neurale condivisa (**IDQN con Parameter Sharing**, $4{,}868$ parametri, $19.02\text{ KB}$, $55.35\,\mu\text{s}$/stazione) eseguita localmente su ogni stazione in modo completamente decentralizzato ($0\text{ byte}$ di segnalazione).
 3. **Spazio degli Stati ($\mathcal{S}$):** Vettore locale 6D (`state_dim = 6`), formato dallo storico recente del canale $H_5 \in \{0,1\}^5$ e dal contatore di collisioni consecutive $c_{\text{coll}}^i$.
 4. **Spazio delle Azioni ($\mathcal{A}$):** 4 azioni discrete $a_t^i \in \{0, 1, 2, 3\} \mapsto CW_i \in \{16, 32, 64, 128\}$.
 5. **Funzione di Reward ($R$):** Reward cooperativo / *congestion-aware* di V4 modulato dall'occupazione recente del canale $f_{\text{busy}} = \frac{1}{5}\sum_{k=1}^5 H_{5,k}$:
@@ -105,8 +105,8 @@ I Multi-Armed Bandit sono una forma di **Action-Value Learning (Q-Learning tabul
 4. **Discounted UCB1 ($c = 1.4, \gamma_{\text{mab}} = 0.985$):** Aggiunge alla stima media un bonus di incertezza $\sqrt{\ln t / N_t}$ e sconta il passato, distribuendo le scelte ($32.6\% / 28.2\% / 22.4\% / 16.8\%$) e raggiungendo $S = 0.5184 \pm 0.0008$ ($16.42\% \pm 0.16\%$ collisioni, fairness $0.9964 \pm 0.0006$).
 
 #### Livello 3: Adattamento *Context-Aware* — Deep Q-Learning (`dqn_agent.py`, V1–V4)
-Gli agenti **DQN** usano una rete neurale (`6 -> 64 -> 64 -> 4`, **$4{,}868$ parametri**, **$19.02\text{ KB}$** in FP32, **$55.12\,\mu\text{s}$**/stazione) con **Parameter Sharing**, **Experience Replay** ($20{,}000$ transizioni) e **Target Network**, con **0 byte** di segnalazione:
-* **V1 (Conservative RL):** Molto prudente sulle collisioni ($6.76\% \pm 0.12\%$ su 30 seed, $S = 0.5106 \pm 0.0007$, fairness $0.9994 \pm 0.0001$), ma con numero di pacchetti trasmessi ridotto (`5,863 TX` a `seed=42`) e mediana di accesso di `374.0` slot.
+Gli agenti **DQN** usano una rete neurale (`6 -> 64 -> 64 -> 4`, **$4{,}868$ parametri**, **$19.02\text{ KB}$** in FP32, **$55.35\,\mu\text{s}$**/stazione) con **Parameter Sharing**, **Experience Replay** ($20{,}000$ transizioni) e **Target Network**, con **0 byte** di segnalazione:
+* **V1 (Conservative RL):** Molto prudente sulle collisioni ($6.76\% \pm 0.12\%$ su 30 seed, $S = 0.5106 \pm 0.0007$, fairness $0.9994 \pm 0.0001$), ma con numero di pacchetti trasmessi ridotto (`5,863 TX` a `seed=42`) e mediana di accesso di `376.0` slot.
 * **V2 (Aggressive RL):** Variante aggressiva sulle finestre ridotte; su 30 seed a $N=10$ ottiene $S = 0.5100 \pm 0.0008$ e $6.96\% \pm 0.13\%$ collisioni (`5,970 TX` e `6.40%` collisioni a `seed=42`, $S = 0.5139$).
 * **V3 (RL + History):** Integra lo storico del canale senza la componente cooperativa di V4, ottenendo $S = 0.5187 \pm 0.0006$ e $16.02\% \pm 0.10\%$ collisioni su 30 seed (`10,213 TX` e `15.98%` collisioni a `seed=42`).
 * **V4 (Cooperative MARL & Real CSMA — La Soluzione Ottimale):** Combina storico del canale e reward cooperativo/*congestion-aware*, raggiungendo a $N=10$ (30 seed) **$S = 0.5230 \pm 0.0007$**, **$13.50\% \pm 0.12\%$** collisioni e **Fairness $0.9995 \pm 0.0001$** (`9,194 TX`, `13.08%` collisioni, $S = 0.5250$ a `seed=42`).
@@ -115,7 +115,7 @@ Gli agenti **DQN** usano una rete neurale (`6 -> 64 -> 64 -> 4`, **$4{,}868$ par
 * **Oscillazioni nelle curve (`learning_curves_v*.png`):** Ogni episodio ha variabilità dovuta al backoff casuale e all'esplorazione $\varepsilon$-greedy; la media mobile `MA(15)` aiuta a leggere il trend complessivo.
 * **Convergenza comportamentale vs. numerica (`epsilon_and_convergence_analysis.png`):** In IDQN multi-agente gli aggiornamenti simultanei rendono non-stazionario il target di Bellman, quindi la *Bellman MSE Loss* può crescere mentre la *policy stability* cresce fino al `100.0%` finale (`29.69%` all'episodio 50, `37.5%` all'episodio 150).
 * **Analisi critica e limiti da dichiarare:**
-  1. *Non-stazionarietà dell'IDQN in training:* come mostra `rl_metrics.py`, la non-stazionarietà tra agenti simultanei genera varianza tra run di training da zero (`Baseline Config`: $S = 0.5230 \pm 0.0080$, `High LR`: $S = 0.5186 \pm 0.0085$), mentre `Low LR (lr=1e-4)` ($S = 0.5139 \pm 0.0041$, varianza collisioni $\pm 0.54\%$) o l'aggiornamento miope ($\gamma = 0.0$, $S = 0.5179 \pm 0.0024$ su 30 seed) mantengono elevata stabilità;
+  1. *Non-stazionarietà dell'IDQN in training:* come mostra `rl_metrics.py`, la non-stazionarietà tra agenti simultanei genera varianza nei run di training da zero (`Baseline Config (lr=5e-4, gamma=0.95)`: $S = 0.5156 \pm 0.0080$, collisioni $8.10\% \pm 3.65\%$, configurazione con la minore varianza su $n=3$ seed rispetto a `High LR`: $S = 0.5236 \pm 0.0181$ e `Myopic Horizon (gamma=0.85)`: $S = 0.5070 \pm 0.0255$, collisioni $12.56\% \pm 20.79\%$), mentre l'aggiornamento miope ai decision epoch su 30 seed ($\gamma = 0.0$, $S = 0.5179 \pm 0.0024$) elimina la varianza di bootstrapping;
   2. *Limite dell'action space discreto a $CW_{\max}=128$ ($m=3$) contro BEB ($m=6, CW_{\max}=1024$):* addestrato a $N=10$, V4 Zero-Shot guida il throughput normalizzato a $N=10$ ($0.5230$) e $N=20$ ($0.4716$), ma a $N=30$ ($0.4022$, collisioni $39.76\%$) e $N=50$ ($0.2454$, collisioni $65.03\%$) senza riaddestramento resta sotto al BEB completo ($0.4483$ e $0.4199$), pur mantenendo fairness superiore ($\ge 0.9969$).
 
 ---
@@ -147,7 +147,7 @@ Self-Optimizing CSMA-CA/
 │   ├── rl_metrics.py              # Valutazione metriche RL (t*, exploration cost, overhead, sensitività)
 │   └── experiments.py             # Esperimenti su 30 seed (gamma/eps, non-stazionario, CW=64 & S*)
 ├── models/                        # Pesi salvati (.pth) e metadati (.json) addestrati su N=10
-├── results/                       # Grafici PNG ad alta risoluzione e metriche JSON (30 seed)
+├── results/                   # Grafici PNG ad alta risoluzione, metriche JSON (30 seed) e final_run_log.txt
 └── tests/                         # Suite completa dei test unitari (incl. tiny case a mano)
 ```
 
@@ -174,9 +174,9 @@ Tutti e quattro gli intervalli di confidenza al 95% di V4 sono completamente dis
 
 | Stazioni ($N$) | Baseline BEB $m=6$ ($S \pm \text{CI}_{95}$ / Coll. % / Med) | Bandit UCB1 ($S \pm \text{CI}_{95}$ / Coll. % / Med) | DQN V4 Zero-Shot ($S \pm \text{CI}_{95}$ / Coll. % / Med) |
 | :---: | :---: | :---: | :---: |
-| **5** | $0.5295 \pm 0.0007$ / $14.79\%$ / $127.0$ | $0.5234 \pm 0.0008$ / $6.75\%$ / $125.0$ | $0.5149 \pm 0.0007$ / $6.15\%$ / $172.0$ |
-| **10** | $0.5013 \pm 0.0005$ / $21.42\%$ / $190.0$ | $0.5184 \pm 0.0008$ / $16.42\%$ / $223.0$ | **$0.5230 \pm 0.0007$** / **$13.50\%$** / $354.0$ |
-| **20** | $0.4690 \pm 0.0007$ / $27.95\%$ / $283.2$ | $0.4381 \pm 0.0011$ / $33.62\%$ / $484.2$ | **$0.4716 \pm 0.0008$** / **$26.93\%$** / $712.6$ |
+| **5** | $0.5295 \pm 0.0007$ / $14.79\%$ / $128.6$ | $0.5234 \pm 0.0008$ / $6.75\%$ / $119.3$ | $0.5149 \pm 0.0007$ / $6.15\%$ / $185.0$ |
+| **10** | $0.5013 \pm 0.0005$ / $21.42\%$ / $189.6$ | $0.5184 \pm 0.0008$ / $16.42\%$ / $222.7$ | **$0.5230 \pm 0.0007$** / **$13.50\%$** / $353.4$ |
+| **20** | $0.4690 \pm 0.0007$ / $27.95\%$ / $283.1$ | $0.4381 \pm 0.0011$ / $33.62\%$ / $484.2$ | **$0.4716 \pm 0.0008$** / **$26.93\%$** / $712.6$ |
 | **30** | **$0.4483 \pm 0.0005$** / **$31.80\%$** / $364.8$ | $0.3611 \pm 0.0010$ / $46.87\%$ / $843.9$ | $0.4022 \pm 0.0009$ / $39.76\%$ / $1147.0$ |
 | **50** | **$0.4199 \pm 0.0006$** / **$36.87\%$** / $515.7$ | $0.2553 \pm 0.0007$ / $63.59\%$ / $1948.5$ | $0.2454 \pm 0.0010$ / $65.03\%$ / $3501.2$ |
 

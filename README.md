@@ -3,7 +3,7 @@
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
 [![Gymnasium](https://img.shields.io/badge/Gymnasium-v0.29+-green.svg)](https://gymnasium.farama.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.txt)
 
 ---
 
@@ -18,7 +18,7 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
    * **V1 (Conservative RL):** Strongly suppresses collisions ($6.76\% \pm 0.12\%$ at $N=10$, 30 seeds) with low collision rate and high fairness ($0.9994 \pm 0.0001$), at the cost of lower delivered packet count ($\approx 5{,}863$ TX at `seed=42`).
    * **V2 (Aggressive RL):** Explores aggressive contention behavior; in the 30-seed steady-state evaluation at $N=10$ achieves $S = 0.5100 \pm 0.0008$ and $6.96\% \pm 0.13\%$ collisions (and `5,970 TX` / `6.40%` collisions at `seed=42`).
    * **V3 (History-Augmented RL):** Expanded 6D state space with channel history, reaching $S = 0.5187 \pm 0.0006$ and $16.02\% \pm 0.10\%$ collisions across 30 seeds (`10,213 TX` / `15.98%` collisions at `seed=42`).
-   * **V4 (Cooperative MARL & Real CSMA Physics):** **The Balanced Pareto Operating Point.** Combines realistic carrier sense countdown freezing with cooperative/congestion-aware reward shaping, achieving **$0\text{ bytes}$** of inter-node signaling overhead, **$19.02\text{ KB}$** memory footprint, and **$55.12\,\mu\text{s}$** per-station inference latency. Across 30 seeds at $N=10$, V4 achieves **$S = 0.5230 \pm 0.0007$** and **$13.50\% \pm 0.12\%$** collisions (`9,194 TX` and `13.08%` collisions at `seed=42`).
+   * **V4 (Cooperative MARL & Real CSMA Physics):** **The Balanced Pareto Operating Point.** Combines realistic carrier sense countdown freezing with cooperative/congestion-aware reward shaping, achieving **$0\text{ bytes}$** of inter-node signaling overhead, **$19.02\text{ KB}$** memory footprint, and **$55.35\,\mu\text{s}$** per-station inference latency. Across 30 seeds at $N=10$, V4 achieves **$S = 0.5230 \pm 0.0007$** and **$13.50\% \pm 0.12\%$** collisions (`9,194 TX` and `13.08%` collisions at `seed=42`).
 4. **Analytical Validation (Bianchi, 2000) & Hand-Worked 2-Node Trace:** Exact 2D Markov chain fixed-point solver ($m=6$), theoretical optimal channel capacity $S^* = 0.5391$, and step-by-step analytical MDP/Bellman verification (`tests/test_tiny_case_hand.py`).
 5. **Scalability & Zero-Shot Generalization Stress-Testing:** Multi-density benchmark evaluating policies across $N \in [5, 10, 20, 30, 50]$ stations over $n = 30$ seeds under Zero-Shot transfer from $N=10$ and optional per-density retraining.
 6. **30-Seed Validation (`scripts/experiments.py`):** Benchmarks against a static tuned baseline (`CW=64`) and Bianchi's oracle $S^*$, non-stationary traffic shifts ($N: 5 \to 25 \to 10$), $\gamma$ and $\varepsilon$ ablations, and behavioral vs. numerical convergence diagnostics.
@@ -112,6 +112,7 @@ In the single-seed evaluation (`results/benchmark_results.json`), `Baseline (BEB
 ```text
 Self-Optimizing CSMA-CA/
 ├── README.md                        # Primary documentation & quickstart
+├── LICENSE.txt                      # MIT License
 ├── pyproject.toml                   # Modern package configuration & metadata
 ├── requirements.txt                 # Pinned dependencies
 ├── .gitignore                       # Git exclusion rules
@@ -160,6 +161,7 @@ Self-Optimizing CSMA-CA/
 │   ├── scalability_analysis.png     # 3-panel 30-seed scalability curve across N stations
 │   ├── non_stationary_adaptation.png # 30-seed non-stationary density shift (N: 5 -> 25 -> 10)
 │   ├── epsilon_and_convergence_analysis.png # 30-seed exploration cost & behavioral vs. TD convergence
+│   ├── final_run_log.txt            # Complete 13-step execution log (30 seeds & unit tests)
 │   └── *.json                       # Exported benchmark & 30-seed metrics
 │
 ├── docs/                            # Detailed academic documentation
