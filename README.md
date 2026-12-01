@@ -89,7 +89,7 @@ Because each simulator step advances by a variable physical duration ($\sigma = 
 
 | Protocol / Policy | Stationary $N=10$ $S$ ($\text{CI}_{95}$) | Stationary $N=10$ Collision % ($\text{CI}_{95}$) | Non-Stationary ($5 \to 25 \to 10$) $S$ ($\text{CI}_{95}$) |
 | :--- | :---: | :---: | :---: |
-| **Oracle: Bianchi Optimal Limit ($S^*$)** | `0.5391 ± 0.0000` | `11.64% ± 0.00%` | — |
+| **Oracle: Bianchi Optimal Limit ($S^*$)** | `0.5391` | `11.64%` | — |
 | **Static Tuned Rule (`CW=64`)** | **`0.5232 ± 0.0009`** | **`13.48% ± 0.15%`** | `0.4823 ± 0.0008` |
 | **Standard IEEE 802.11 BEB ($m=6$)** | `0.5012 ± 0.0007` | `21.44% ± 0.12%` | **`0.4925 ± 0.0007`** |
 | **Stateless Bandit (Discounted UCB1)** | `0.5185 ± 0.0010` | `16.38% ± 0.22%` | `0.4639 ± 0.0011` |
