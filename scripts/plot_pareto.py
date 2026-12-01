@@ -13,7 +13,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.evaluate import evaluate_all
-from src.csma_rl.utils.metrics import calculate_bianchi_beb_theoretical
+from src.csma_rl.utils.metrics import calculate_bianchi_beb_theoretical, calculate_bianchi_optimal_limit
 from src.csma_rl.utils.plotting import plot_pareto_front
 
 
@@ -35,6 +35,7 @@ def generate_pareto_plots(
             results = evaluate_all(num_nodes=num_nodes, save_json_path=json_path)
 
     bianchi_beb = calculate_bianchi_beb_theoretical(num_nodes=num_nodes)
+    bianchi_optimal = calculate_bianchi_optimal_limit(num_nodes=num_nodes)
 
     print("\nGenerating dynamic Pareto frontier plot from measured results:")
     for k, v in results.items():
@@ -45,10 +46,12 @@ def generate_pareto_plots(
     plot_pareto_front(
         models_data=results,
         save_path=save_path,
-        title=f"Multi-Objective Pareto Trade-Off (IEEE 802.11 DCF, N={num_nodes} Nodes)",
+        title=f"Time-Normalized Multi-Objective Pareto Trade-Off (IEEE 802.11 DCF, N={num_nodes} Nodes)",
         bianchi_beb=bianchi_beb,
+        bianchi_optimal=bianchi_optimal,
         show=show,
     )
+
     print(f"\nPareto plot saved to: {save_path}\n")
 
 

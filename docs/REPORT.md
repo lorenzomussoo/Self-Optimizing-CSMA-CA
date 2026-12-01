@@ -183,7 +183,7 @@ Without observing the channel history vector $H_5$, bandit strategies exhibit di
 
 #### 3. V1 & V2: Conservative vs. Aggressive Contention Profiles
 
-In V1, collision penalties $(-1.0)$ suppress collisions to $6.76\% \pm 0.12\%$ ($S = 0.5106 \pm 0.0007$, Fairness $= 0.9994 \pm 0.0001$), but deliver only $5{,}863$ packets at `seed=42` with a high median access delay of $376.0$ slots. V2 explores aggressive reward weighting, achieving $S = 0.5100 \pm 0.0008$ and $6.96\% \pm 0.13\%$ collisions across 30 seeds ($5{,}970$ packets and $6.40\%$ collisions at `seed=42`), remaining below V4's throughput and packet delivery.
+In V1, collision penalties $(-1.0)$ suppress collisions to $6.76\% \pm 0.12\%$ ($S = 0.5106 \pm 0.0007$, Fairness $= 0.9994 \pm 0.0001$), operating conservatively via wider backoffs ($25.47\text{ pkt}/1{,}000\,\sigma$, $5{,}863$ packets over $49{,}000$ event steps at seed=42) with a median access delay of $376.0$ slots. V2 explores aggressive reward weighting, achieving $S = 0.5100 \pm 0.0008$ and $6.96\% \pm 0.13\%$ collisions across 30 seeds ($25.70\text{ pkt}/1{,}000\,\sigma$, $5{,}970$ packets and $6.40\%$ collisions at seed=42), remaining below V4's channel efficiency ($26.25\text{ pkt}/1{,}000\,\sigma$).
 
 #### 4. V3 (History Window): Uncoordinated Channel Awareness
 
@@ -210,7 +210,7 @@ $$r_t^i = \begin{cases} +5.0 + 2.0\,f_{\text{busy}}, & \text{if node } i \text{ 
 
 ### 4.3 Why V4 Is the Chosen Solution
 
-Across all evaluated candidates at $N=10$ ($n = 30$ seeds), **V4** is selected as the reference architecture because it achieves the **highest normalized throughput ($S = 0.5230 \pm 0.0007$)**, **lowest mean packet access delay ($382.1 \pm 0.5$ slots)**, and **highest Jain's Fairness ($0.9995 \pm 0.0001$)** while reducing collisions by **$-37.0\%$** relative to BEB ($13.50\%$ vs. $21.42\%$). Unlike V1 and V2 (which achieve lower collision rates only by curtailing delivered packet counts to $5{,}863\text{--}5{,}970$ packets at `seed=42`), and unlike stateless D-UCB1 (which degrades at $N=50$ and under non-stationary shifts), V4 maintains high utilization, fairness, and context-aware adaptability with zero signaling overhead.
+Across all evaluated candidates at $N=10$ ($n = 30$ seeds), **V4** is selected as the reference architecture because it achieves the **highest normalized throughput ($S = 0.5230 \pm 0.0007$)**, **lowest mean packet access delay ($382.1 \pm 0.5$ slots)**, and **highest Jain's Fairness ($0.9995 \pm 0.0001$)** while reducing collisions by **$-37.0\%$** relative to BEB ($13.50\%$ vs. $21.42\%$). Unlike V1 and V2 (which achieve lower collision rates via overly conservative backoff pacing, yielding $25.47\text{--}25.70\text{ pkt}/1{,}000\,\sigma$ vs. V4's $26.25\text{ pkt}/1{,}000\,\sigma$ at `seed=42`), and unlike stateless D-UCB1 (which degrades at $N=50$ and under non-stationary shifts), V4 maintains high utilization, fairness, and context-aware adaptability with zero signaling overhead.
 
 ---
 
@@ -261,9 +261,9 @@ Across all evaluated candidates at $N=10$ ($n = 30$ seeds), **V4** is selected a
 ### 5.4 Pareto Optimality & Fairness Analysis
 
 ![Pareto Frontier Analysis](../results/pareto_front_v4.png)
-*Figure 5: Multi-objective Pareto Frontier comparing Delivered Packets against Collision Rate (%) relative to Bianchi's analytical BEB collision bound ($22.47\%$) at $N=10$ (`seed=42`).*
+*Figure 5: Time-normalized multi-objective Pareto Frontier comparing Physical Delivery Rate ($\text{Packets}/1{,}000\,\sigma = 50\cdot S$) against Collision Rate (%) relative to Bianchi's analytical BEB collision bound ($22.47\%$) and theoretical capacity ceiling $S^*$ ($26.95\text{ pkt}/1{,}000\,\sigma$) at $N=10$ (`seed=42`).*
 
-On the `(Delivered Packets, Collision Rate)` plane, **BEB** sits at the maximum-packet extreme ($12{,}199$ packets, $21.82\%$ collisions), **V2** and **V1** sit at the minimum-collision extreme ($5{,}970$ packets at $6.40\%$ and $5{,}863$ packets at $7.05\%$), while **Bandit (UCB1)** ($10{,}358$ packets, $16.17\%$), **V3** ($10{,}213$ packets, $15.98\%$), and **V4** ($9{,}194$ packets, $13.08\%$, highest $S = 0.5250$) span the balanced trade-off frontier. **V4 is the Pareto-optimal operating point** for channel efficiency and equity ($J = 0.9995$), avoiding both BEB's heavy collision overhead and V1/V2's low packet throughput.
+Because event-driven steps have variable physical duration ($\sigma=1$, $T_s=30\sigma$, $T_c=26\sigma$), raw packet counts over a fixed `49,000`-step budget reflect unequal physical simulation horizons (`~487,900 σ` for BEB vs. `~350,200 σ` for V4). Normalizing by physical time via **Physical Delivery Rate** ($\text{pkt}/1{,}000\,\sigma = 50\cdot S$) removes this step-budget artifact: **V4** achieves the highest delivery rate ($26.25\text{ pkt}/1{,}000\,\sigma$, $13.08\%$ collisions, $S = 0.5250$), strictly dominating **BEB** ($25.00\text{ pkt}/1{,}000\,\sigma$, $21.82\%$ collisions), **Bandit (UCB1)** ($25.94\text{ pkt}/1{,}000\,\sigma$, $16.17\%$), and **V3** ($25.94\text{ pkt}/1{,}000\,\sigma$, $15.98\%$), while **V2** ($25.70\text{ pkt}/1{,}000\,\sigma$, $6.40\%$) defines the ultra-low-collision boundary of the empirical Pareto frontier. **V4 is the balanced Pareto-optimal operating point** for channel efficiency and equity ($J = 0.9995$).
 
 ---
 

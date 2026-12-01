@@ -48,7 +48,7 @@ Per rendere i risultati scientificamente validi, il simulatore (`src/csma_rl/env
 * **Warm-up a regime (`warmup_steps = 1000`):** Su tutte le simulazioni di valutazione (`max_steps >= 5000`), i primi **$1{,}000$ slot** di transiente iniziale vengono automaticamente scartati azzerando contatori di trasmissione, tempo trascorso e ritardi prima di raccogliere i dati a regime (sugli altri $49{,}000$ slot, o $29{,}000$ slot in `--experiments`).
 
 ### Metriche Misurate (Non-redundancy, Completeness, Low variability)
-1. **Throughput totale (Pacchetti):** Numero complessivo di pacchetti consegnati con successo a regime (es. nel benchmark singolo a $N=10$ su `50.000` slot: `9.194` per V4 contro `12.199` per BEB).
+1. **Throughput totale (Pacchetti) e Tasso Fisico ($\text{pkt}/1.000\,\sigma$):** Numero complessivo di pacchetti consegnati sul budget fisso di `49.000` step-evento a regime (`9.194` per V4 contro `12.199` per BEB a `seed=42`). Poiché ogni step-evento ha durata fisica variabile ($\sigma=1$, $T_s=30\sigma$, $T_c=26\sigma$), i `49.000` step di BEB coprono un tempo fisico maggiore (`~487.900 σ`) rispetto a V4 (`~350.200 σ`): normalizzando sul tempo fisico, **V4** consegna **`26,25 pkt/1.000 σ`** contro i **`25,00 pkt/1.000 σ`** di BEB (coerente con $S = 0,5250$ vs $0,5001$).
 2. **Collision Rate (%):** Percentuale di tentativi di trasmissione finiti in collisione:
    $$\text{Collision Rate} = \frac{N_{\text{collisioni}}}{N_{\text{successi}} + N_{\text{collisioni}}} \times 100$$
 3. **Normalized Airtime Throughput ($S$):** La metrica più importante nelle reti wireless. Indica la frazione di tempo fisico totale speso a inviare **dati utili** (misura l'efficienza fisica del canale):
@@ -107,10 +107,10 @@ I Multi-Armed Bandit sono una forma di **Action-Value Learning (Q-Learning tabul
 
 #### Livello 3: Adattamento *Context-Aware* — Deep Q-Learning (`dqn_agent.py`, V1–V4)
 Gli agenti **DQN** usano una rete neurale (`6 -> 64 -> 64 -> 4`, **$4{,}868$ parametri**, **$19.02\text{ KB}$** in FP32, **$55.35\,\mu\text{s}$**/stazione) con **Parameter Sharing**, **Experience Replay** ($20{,}000$ transizioni) e **Target Network**, con **0 byte** di segnalazione:
-* **V1 (Conservative RL):** Molto prudente sulle collisioni ($6.76\% \pm 0.12\%$ su 30 seed, $S = 0.5106 \pm 0.0007$, fairness $0.9994 \pm 0.0001$), ma con numero di pacchetti trasmessi ridotto (`5,863 TX` a `seed=42`) e mediana di accesso di `376.0` slot.
-* **V2 (Aggressive RL):** Variante aggressiva sulle finestre ridotte; su 30 seed a $N=10$ ottiene $S = 0.5100 \pm 0.0008$ e $6.96\% \pm 0.13\%$ collisioni (`5,970 TX` e `6.40%` collisioni a `seed=42`, $S = 0.5139$).
-* **V3 (RL + History):** Integra lo storico del canale senza la componente cooperativa di V4, ottenendo $S = 0.5187 \pm 0.0006$ e $16.02\% \pm 0.10\%$ collisioni su 30 seed (`10,213 TX` e `15.98%` collisioni a `seed=42`).
-* **V4 (Cooperative MARL & CS Freezing — La Soluzione Ottimale):** Combina storico del canale e reward cooperativo/*congestion-aware*, raggiungendo a $N=10$ (30 seed) **$S = 0.5230 \pm 0.0007$**, **$13.50\% \pm 0.12\%$** collisioni e **Fairness $0.9995 \pm 0.0001$** (`9,194 TX`, `13.08%` collisioni, $S = 0.5250$ a `seed=42`).
+* **V1 (Conservative RL):** Molto prudente sulle collisioni ($6.76\% \pm 0.12\%$ su 30 seed, $S = 0.5106 \pm 0.0007$, fairness $0.9994 \pm 0.0001$), con ritmo di trasmissione conservativo (`25,47 pkt/1.000 σ`, `5,863 TX` su `49.000` step-evento a `seed=42`) e mediana di accesso di `376.0` slot.
+* **V2 (Aggressive RL):** Variante aggressiva sulle finestre ridotte; su 30 seed a $N=10$ ottiene $S = 0.5100 \pm 0.0008$ e $6.96\% \pm 0.13\%$ collisioni (`25,70 pkt/1.000 σ`, `5,970 TX` e `6.40%` collisioni a `seed=42`, $S = 0.5139$).
+* **V3 (RL + History):** Integra lo storico del canale senza la componente cooperativa di V4, ottenendo $S = 0.5187 \pm 0.0006$ e $16.02\% \pm 0.10\%$ collisioni su 30 seed (`25,94 pkt/1.000 σ`, `10,213 TX` e `15.98%` collisioni a `seed=42`).
+* **V4 (Cooperative MARL & CS Freezing — La Soluzione Ottimale):** Combina storico del canale e reward cooperativo/*congestion-aware*, raggiungendo a $N=10$ (30 seed) **$S = 0.5230 \pm 0.0007$**, **$13.50\% \pm 0.12\%$** collisioni e **Fairness $0.9995 \pm 0.0001$** (`26,25 pkt/1.000 σ`, `9,194 TX`, `13.08%` collisioni, $S = 0.5250$ a `seed=42`).
 
 ### Come giustificare all'orale le Learning Curves (`V1`–`V4`), le Scelte e i Limiti Critici
 * **Oscillazioni nelle curve (`learning_curves_v*.png`):** Ogni episodio ha variabilità dovuta al backoff casuale e all'esplorazione $\varepsilon$-greedy; la media mobile `MA(15)` aiuta a leggere il trend complessivo.
