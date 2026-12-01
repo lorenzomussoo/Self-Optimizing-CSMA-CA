@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""30-seed statistical comparison of stateless Multi-Armed Bandit strategies in CSMA/CA."""
+"""30-seed causal comparison of stateless Multi-Armed Bandit strategies in CSMA/CA."""
 
 import argparse
 import json
@@ -37,7 +37,7 @@ DEFAULT_30_SEEDS = list(range(42, 72))
 def measure_bandit_with_cw_dist(
     strategy: str, num_nodes: int, eval_steps: int, seed: int
 ) -> Dict[str, Any]:
-    """Evaluates a MAB strategy and extracts its empirical Contention Window distribution."""
+    """Causally evaluates a MAB strategy and extracts its empirical Contention Window distribution."""
     set_global_seed(seed)
     cfg = MABConfig()
     env = make_env(
@@ -46,7 +46,10 @@ def measure_bandit_with_cw_dist(
 
     if strategy == "greedy":
         agent = GreedyBanditAgent(
-            num_nodes=num_nodes, discount=cfg.discount, delay_penalty=cfg.delay_penalty
+            num_nodes=num_nodes,
+            discount=cfg.discount,
+            delay_penalty=cfg.delay_penalty,
+            seed=seed,
         )
     elif strategy == "eps_greedy":
         agent = EpsilonGreedyBanditAgent(
@@ -54,6 +57,7 @@ def measure_bandit_with_cw_dist(
             epsilon=cfg.epsilon,
             discount=cfg.discount,
             delay_penalty=cfg.delay_penalty,
+            seed=seed,
         )
     elif strategy == "optimistic":
         agent = OptimisticBanditAgent(
@@ -61,6 +65,7 @@ def measure_bandit_with_cw_dist(
             optimistic_init=cfg.optimistic_init,
             discount=cfg.discount,
             delay_penalty=cfg.delay_penalty,
+            seed=seed,
         )
     else:
         agent = UCBBanditAgent(
@@ -68,14 +73,17 @@ def measure_bandit_with_cw_dist(
             exploration_c=cfg.exploration_c,
             discount=cfg.discount,
             delay_penalty=cfg.delay_penalty,
+            seed=seed,
         )
 
     obs, _ = env.reset(seed=seed)
+    env.apply_actions(agent.select_initial_actions())
     terminated = False
     while not terminated:
-        actions = agent.get_actions(obs)
-        obs, rewards, terminated, truncated, info = env.step(actions)
-        agent.update(info)
+        obs, rewards, terminated, truncated, info = env.step_event()
+        next_actions = agent.update_from_transitions(info["completed_transitions"])
+        if len(info["transmitting_nodes"]) > 0:
+            env.apply_actions(next_actions, node_indices=info["transmitting_nodes"])
 
     metrics: Dict[str, Any] = summarize_metrics(
         env.successful_transmissions,
@@ -83,6 +91,9 @@ def measure_bandit_with_cw_dist(
         eval_steps,
         elapsed_time=env.elapsed_slots,
         useful_airtime=env.useful_airtime,
+        total_tx_attempts=env.total_tx_attempts,
+        total_collision_attempts=env.total_collision_attempts,
+        global_successful_transmissions=env.global_successful_transmissions,
     )
     raw_delays = np.asarray(getattr(env, "packet_delays", []), dtype=np.float64)
     skew = summarize_skewed(raw_delays)
@@ -184,13 +195,11 @@ def run_bandit_comparison(
             "delay_std": d_ci.std,
             "delay_ci95_margin": d_ci.margin,
             "delay_median": pooled_skew.median,
-            "delay_p95": pooled_skew.p95,
-            "fairness_mean": f_ci.mean,
-            "fairness_ci95_margin": f_ci.margin,
-            "delay_median": pooled_skew.median,
             "delay_p05": pooled_skew.p05,
             "delay_p95": pooled_skew.p95,
             "delay_cov": pooled_skew.cov,
+            "fairness_mean": f_ci.mean,
+            "fairness_ci95_margin": f_ci.margin,
         }
         if "cw_dist_pct" in runs[0]:
             cw_matrix = np.array([r["cw_dist_pct"] for r in runs])

@@ -45,6 +45,7 @@ def plot_scalability_results(
         "Baseline (BEB Standard)": {"color": "#555555", "marker": "s", "ls": "-"},
         "Bandit (Adaptive UCB1)": {"color": "#ff7f0e", "marker": "P", "ls": "-"},
         "V4 Zero-Shot (Trained N=10)": {"color": "#1f77b4", "marker": "o", "ls": "-"},
+        "V4 Multi-Density (Trained N=5..40)": {"color": "#9467bd", "marker": "D", "ls": "-."},
         "V4 Retrained (Per-N)": {"color": "#d4af37", "marker": "*", "ls": "-"},
     }
 
@@ -213,6 +214,7 @@ def run_scalability_benchmark(
     node_counts: List[int] = [5, 10, 20, 30, 50],
     eval_steps: int = 50000,
     base_weights_path: str = "models/dqn_csma_v4.pth",
+    multidensity_weights_path: str = "models/dqn_csma_v4_multidensity.pth",
     retrain_each_n: bool = False,
     episodes: int = 300,
     seeds: Optional[List[int]] = None,
@@ -257,6 +259,11 @@ def run_scalability_benchmark(
                 "v4", base_weights_path, "auto", n, eval_steps, seeds
             )
 
+        if os.path.exists(multidensity_weights_path):
+            all_results[n]["V4 Multi-Density (Trained N=5..40)"] = _eval_multiseed_config(
+                "v4", multidensity_weights_path, "auto", n, eval_steps, seeds
+            )
+
         if retrain_each_n:
             if n == 10 and os.path.exists(base_weights_path):
                 all_results[n]["V4 Retrained (Per-N)"] = all_results[n][
@@ -280,7 +287,7 @@ def run_scalability_benchmark(
 
     print("\n" + "-" * 106)
     print(
-        f"| {'N':>3} | {'Protocol / Model':<28} | {'Norm. S (95% CI)':>17} | {'Collision % (CI)':>17} | {'Med Delay':>10} | {'Fairness':>8} |"
+        f"| {'N':>3} | {'Protocol / Model':<30} | {'Norm. S (95% CI)':>17} | {'Collision % (CI)':>17} | {'Med Delay':>10} | {'Fairness':>8} |"
     )
     print("-" * 106)
     for n in node_counts:
@@ -307,7 +314,7 @@ def run_scalability_benchmark(
                 if "jain_fairness" in m
                 else f"{'1.0000':>8}"
             )
-            print(f"| {n:>3d} | {label:<28} | {s_str:>17} | {c_str:>17} | {d_str} | {f_str} |")
+            print(f"| {n:>3d} | {label:<30} | {s_str:>17} | {c_str:>17} | {d_str} | {f_str} |")
         print("-" * 106)
 
     Path(save_json_path).parent.mkdir(parents=True, exist_ok=True)

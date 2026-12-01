@@ -39,8 +39,10 @@ class SimulationConfig:
     max_steps_train: int = 1000
     episodes: int = 300
     history_length: int = 5
+    action_dim: int = 4
     contention_window_base: int = 16
     action_cw_multipliers: Tuple[int, ...] = (1, 2, 4, 8)
+    multi_density_grid: Tuple[int, ...] = (5, 10, 15, 25, 40)
     enforce_real_csma: bool = True
 
 

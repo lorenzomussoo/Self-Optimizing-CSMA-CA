@@ -310,7 +310,7 @@ def interactive_menu(
         elif choice == "R":
             run_rl_specific_metrics()
         elif choice in ("Q", "QUIT", "EXIT"):
-            print("Goodbye!")
+            print("Exiting...")
             break
         else:
             print(f"Invalid option '{choice}'. Please select a valid key.\n")

@@ -11,7 +11,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.csma_rl.agents.baseline import StandardCSMAAgent
 from src.csma_rl.agents.mab_agent import UCBBanditAgent
-from src.csma_rl.agents.dqn_agent import DQNAgent
+from src.csma_rl.agents.dqn_agent import DQNAgent, TabularQAgent
 
 
 class TestAgents(unittest.TestCase):
@@ -93,6 +93,42 @@ class TestAgents(unittest.TestCase):
         actions = agent.get_actions(obs)
         self.assertEqual(actions.shape, (12,))
         self.assertTrue(np.all(actions >= 0) and np.all(actions < 4))
+
+    def test_baseline_cap128_vs_cap1024(self):
+        """Verifies BEB action capping at m=3 (CW_max=128) vs m=6 (CW_max=1024) (GEN-01)."""
+        obs = np.array([[0, 0, 0, 0, 0, 5]], dtype=np.float32)
+        beb_128 = StandardCSMAAgent(num_nodes=1, max_action=3)
+        beb_1024 = StandardCSMAAgent(num_nodes=1, max_action=6)
+        self.assertEqual(int(beb_128.get_actions(obs)[0]), 3)
+        self.assertEqual(int(beb_1024.get_actions(obs)[0]), 5)
+
+    def test_mab_causal_transitions_and_resize_preserves_survivors(self):
+        """Verifies update_from_transitions and resize() preserve survivor statistics (GEN-02)."""
+        bandit = UCBBanditAgent(num_nodes=3, action_dim=4, seed=42)
+        transitions = [
+            {"node_id": 0, "action": 2, "outcome": 1, "duration_slots": 30.0},
+            {"node_id": 1, "action": 1, "outcome": -1, "duration_slots": 26.0},
+        ]
+        bandit.update_from_transitions(transitions)
+        saved_counts_0 = bandit.counts[0].copy()
+        saved_values_0 = bandit.values[0].copy()
+
+        bandit.resize(5)
+        self.assertEqual(bandit.num_nodes, 5)
+        np.testing.assert_allclose(bandit.counts[0], saved_counts_0)
+        np.testing.assert_allclose(bandit.values[0], saved_values_0)
+        np.testing.assert_allclose(bandit.counts[3], np.zeros(4))
+
+    def test_tabular_q_and_dqn_missing_checkpoint_fail_fast(self):
+        """Verifies TabularQAgent state encoding and DQNAgent fail-fast on missing file (ENG-01)."""
+        tq = TabularQAgent(action_dim=4, epsilon_start=0.0, seed=7)
+        obs = np.array([[1, 0, 1, 0, 1, 2], [0, 0, 0, 0, 0, 0]], dtype=np.float32)
+        actions = tq.get_actions(obs)
+        self.assertEqual(actions.shape, (2,))
+
+        dqn = DQNAgent(num_nodes=2, state_dim=6, action_dim=4)
+        with self.assertRaises(FileNotFoundError):
+            dqn.load("models/non_existent_checkpoint_xyz.pth")
 
 
 if __name__ == "__main__":

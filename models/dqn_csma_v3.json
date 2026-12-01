@@ -1,10 +1,14 @@
 {
   "version": "v3",
   "num_nodes": 10,
+  "train_densities": null,
   "episodes": 300,
   "steps_per_episode": 1000,
   "state_dim": 6,
+  "action_dim": 4,
+  "gamma": 0.95,
   "seed": 42,
+  "causal_transition_epoch": true,
   "hyperparameters": {
     "learning_rate": 0.0005,
     "gamma": 0.95,

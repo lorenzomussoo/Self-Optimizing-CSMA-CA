@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comprehensive evaluation script for CSMA/CA baseline, Bandit, and Deep RL models."""
+"""Comprehensive causal evaluation script for CSMA/CA baseline, Bandit, and Deep RL models."""
 
 import argparse
 import json
@@ -32,6 +32,21 @@ from src.csma_rl.agents import (
 from src.csma_rl.utils.config import MABConfig, MODEL_STYLES, set_global_seed
 
 
+def _resolve_checkpoint_action_dim(weights_path: Optional[str], default_action_dim: int) -> int:
+    """Reads action_dim from sibling checkpoint JSON metadata if available."""
+    if not weights_path:
+        return default_action_dim
+    meta_path = Path(weights_path).with_suffix(".json")
+    if meta_path.is_file():
+        try:
+            with open(meta_path, "r", encoding="utf-8") as f:
+                meta = json.load(f)
+            return int(meta.get("action_dim", default_action_dim))
+        except (OSError, ValueError, TypeError):
+            pass
+    return default_action_dim
+
+
 def evaluate_single_agent(
     version: str,
     weights_path: Optional[str] = None,
@@ -39,17 +54,22 @@ def evaluate_single_agent(
     num_nodes: int = 10,
     eval_steps: int = 50000,
     history_length: int = 5,
+    action_dim: int = 4,
     carrier_sense_freeze: bool = True,
     seed: int = 42,
     return_raw_delays: bool = False,
 ) -> Dict[str, Any]:
-    """Runs a simulated evaluation on unified IEEE 802.11 DCF MAC/PHY physics."""
+    """Runs a causally exact evaluation on unified IEEE 802.11 DCF MAC/PHY physics."""
     set_global_seed(seed)
+    effective_action_dim = _resolve_checkpoint_action_dim(weights_path, action_dim)
+    env_action_dim = 7 if (weights_path is None and agent_type in ("auto", "beb")) else effective_action_dim
+
     env = make_env(
         version=version,
         num_nodes=num_nodes,
         max_steps=eval_steps,
         history_length=history_length,
+        action_dim=env_action_dim,
         carrier_sense_freeze=carrier_sense_freeze,
     )
 
@@ -57,45 +77,69 @@ def evaluate_single_agent(
     if agent_type in ("bandit", "mab_ucb1"):
         agent = UCBBanditAgent(
             num_nodes=num_nodes,
+            action_dim=effective_action_dim,
             exploration_c=mab_cfg.exploration_c,
             discount=mab_cfg.discount,
             delay_penalty=mab_cfg.delay_penalty,
+            seed=seed,
         )
     elif agent_type == "mab_greedy":
         agent = GreedyBanditAgent(
             num_nodes=num_nodes,
+            action_dim=effective_action_dim,
             discount=mab_cfg.discount,
             delay_penalty=mab_cfg.delay_penalty,
+            seed=seed,
         )
     elif agent_type == "mab_eps_greedy":
         agent = EpsilonGreedyBanditAgent(
             num_nodes=num_nodes,
+            action_dim=effective_action_dim,
             epsilon=mab_cfg.epsilon,
             discount=mab_cfg.discount,
             delay_penalty=mab_cfg.delay_penalty,
+            seed=seed,
         )
     elif agent_type == "mab_optimistic":
         agent = OptimisticBanditAgent(
             num_nodes=num_nodes,
+            action_dim=effective_action_dim,
             optimistic_init=mab_cfg.optimistic_init,
             discount=mab_cfg.discount,
             delay_penalty=mab_cfg.delay_penalty,
+            seed=seed,
         )
+    elif agent_type == "beb_128":
+        agent = StandardCSMAAgent(num_nodes=num_nodes, max_action=3)
     elif weights_path is None:
-        agent = StandardCSMAAgent(num_nodes=num_nodes)
+        agent = StandardCSMAAgent(num_nodes=num_nodes, max_action=6)
     else:
         state_dim = (history_length + 1) if version in ("v3", "v4") else 2
-        agent = DQNAgent(num_nodes=num_nodes, state_dim=state_dim)
+        agent = DQNAgent(
+            num_nodes=num_nodes,
+            state_dim=state_dim,
+            action_dim=effective_action_dim,
+        )
         agent.load(weights_path, eval_mode=True)
 
     obs, _ = env.reset(seed=seed)
+    if isinstance(agent, MultiArmedBanditAgent):
+        init_actions = agent.select_initial_actions()
+    else:
+        init_actions = agent.get_actions(obs)
+    env.apply_actions(init_actions)
     terminated = False
 
     while not terminated:
-        actions = agent.get_actions(obs)
-        obs, rewards, terminated, truncated, info = env.step(actions)
+        next_obs, rewards, terminated, truncated, info = env.step_event()
         if isinstance(agent, MultiArmedBanditAgent):
-            agent.update(info)
+            next_actions = agent.update_from_transitions(info["completed_transitions"])
+            if len(info["transmitting_nodes"]) > 0:
+                env.apply_actions(next_actions, node_indices=info["transmitting_nodes"])
+        else:
+            if len(info["transmitting_nodes"]) > 0:
+                next_actions = agent.get_actions(next_obs)
+                env.apply_actions(next_actions, node_indices=info["transmitting_nodes"])
 
     metrics: Dict[str, Any] = summarize_metrics(
         env.successful_transmissions,
@@ -103,6 +147,9 @@ def evaluate_single_agent(
         eval_steps,
         elapsed_time=env.elapsed_slots,
         useful_airtime=env.useful_airtime,
+        total_tx_attempts=env.total_tx_attempts,
+        total_collision_attempts=env.total_collision_attempts,
+        global_successful_transmissions=env.global_successful_transmissions,
     )
 
     delay_summary = summarize_skewed(getattr(env, "packet_delays", []))
@@ -111,7 +158,9 @@ def evaluate_single_agent(
     metrics["delay_p99_slots"] = delay_summary.p99
     metrics["delay_cov"] = delay_summary.cov
     if return_raw_delays:
-        metrics["raw_packet_delays"] = np.asarray(getattr(env, "packet_delays", []), dtype=np.float64)
+        metrics["raw_packet_delays"] = np.asarray(
+            getattr(env, "packet_delays", []), dtype=np.float64
+        )
 
     return metrics
 
@@ -168,7 +217,9 @@ def evaluate_all(
     save_json_path: str = "results/benchmark_results.json",
 ) -> Dict[str, Dict[str, Any]]:
     """Runs fair comparative evaluation across all models on identical 802.11 MAC physics."""
-    print(f"\nRunning unified IEEE 802.11 DCF benchmark on {num_nodes} nodes over {eval_steps} virtual slots...")
+    print(
+        f"\nRunning unified IEEE 802.11 DCF benchmark on {num_nodes} nodes over {eval_steps} virtual slots..."
+    )
     results: Dict[str, Dict[str, Any]] = {}
 
     print("Evaluating Baseline (BEB Standard)...")
@@ -210,14 +261,25 @@ def evaluate_all(
 
     Path(save_json_path).parent.mkdir(parents=True, exist_ok=True)
     with open(save_json_path, "w", encoding="utf-8") as f:
-        json.dump({"num_nodes": num_nodes, "eval_steps": eval_steps, "seed": seed, "models": results}, f, indent=2)
+        json.dump(
+            {
+                "num_nodes": num_nodes,
+                "eval_steps": eval_steps,
+                "seed": seed,
+                "models": results,
+            },
+            f,
+            indent=2,
+        )
     print(f"Benchmark metrics saved to '{save_json_path}'")
 
     return results
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Evaluate trained CSMA/CA models against BEB and Bianchi bounds.")
+    parser = argparse.ArgumentParser(
+        description="Evaluate trained CSMA/CA models against BEB and Bianchi bounds."
+    )
     parser.add_argument("--nodes", type=int, default=10, help="Number of wireless stations (default: 10)")
     parser.add_argument("--steps", type=int, default=50000, help="Evaluation virtual slots (default: 50000)")
     parser.add_argument("--seed", type=int, default=42, help="Random seed (default: 42)")

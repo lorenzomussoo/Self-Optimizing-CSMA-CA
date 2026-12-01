@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simulation runner for standard IEEE 802.11 Binary Exponential Backoff (BEB) baseline."""
+"""Causal simulation runner for standard IEEE 802.11 Binary Exponential Backoff (BEB) baseline."""
 
 import argparse
 import sys
@@ -38,16 +38,22 @@ def run_baseline(
         version=env_version,
         num_nodes=num_nodes,
         max_steps=max_steps,
+        action_dim=7,
         carrier_sense_freeze=carrier_sense_freeze,
     )
-    agent = StandardCSMAAgent(num_nodes=num_nodes)
+    agent = StandardCSMAAgent(num_nodes=num_nodes, max_action=6)
 
     obs, _ = env.reset(seed=seed)
+    env.apply_actions(agent.get_actions(obs))
     terminated = False
 
     while not terminated:
-        actions = agent.get_actions(obs)
-        obs, rewards, terminated, truncated, _ = env.step(actions)
+        obs, rewards, terminated, truncated, info = env.step_event()
+        if len(info["transmitting_nodes"]) > 0:
+            env.apply_actions(
+                agent.get_actions(obs),
+                node_indices=info["transmitting_nodes"],
+            )
 
     metrics = summarize_metrics(
         env.successful_transmissions,
@@ -55,6 +61,9 @@ def run_baseline(
         max_steps,
         elapsed_time=env.elapsed_slots,
         useful_airtime=env.useful_airtime,
+        total_tx_attempts=env.total_tx_attempts,
+        total_collision_attempts=env.total_collision_attempts,
+        global_successful_transmissions=env.global_successful_transmissions,
     )
 
     bianchi_beb = calculate_bianchi_beb_theoretical(num_nodes=num_nodes)
@@ -63,7 +72,8 @@ def run_baseline(
     print("--- EMPIRICAL BASELINE RESULTS (IEEE 802.11 BEB) ---")
     print(f"Total Throughput (Delivered Packets) : {int(metrics['throughput'])}")
     print(f"Total Collisions                     : {int(metrics['collisions'])}")
-    print(f"Collision Rate                       : {metrics['collision_rate_pct']:.2f}%")
+    print(f"Event Collision Rate (1 - P_s)       : {metrics['collision_rate_pct']:.2f}%")
+    print(f"Attempt Collision Prob (p)           : {metrics['attempt_collision_rate_pct']:.2f}%")
     print(f"Normalized Airtime Throughput (S)    : {metrics['normalized_throughput']:.4f}")
     print(f"Average Access Delay (Slots/Packet)  : {metrics['avg_delay_slots']:.2f}")
     print(f"Jain's Fairness Index (1.0 = optimal): {metrics['jain_fairness']:.4f}")

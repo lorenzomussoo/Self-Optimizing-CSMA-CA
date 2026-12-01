@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""RL protocol experiments across 30 seeds with 95% confidence intervals."""
+"""Causal RL protocol experiments across 30 seeds with 95% confidence intervals."""
 
 import argparse
 import json
 import os
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -16,7 +16,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-from src.csma_rl.agents import DQNAgent, StandardCSMAAgent, UCBBanditAgent
+from src.csma_rl.agents import (
+    DQNAgent,
+    MultiArmedBanditAgent,
+    StandardCSMAAgent,
+    TabularQAgent,
+    UCBBanditAgent,
+)
 from src.csma_rl.envs import CSMAEnv, make_env
 from src.csma_rl.utils.config import MABConfig, set_global_seed
 from src.csma_rl.utils.metrics import (
@@ -62,16 +68,18 @@ def _train_v4_custom(
     epsilon_start: float = 1.0,
     epsilon_min: float = 0.05,
     epsilon_decay: float = 0.990,
+    action_dim: int = 4,
+    train_densities: Optional[List[int]] = None,
     seed: int = 42,
     track_convergence: bool = False,
 ) -> Tuple[DQNAgent, Dict[str, Any]]:
-    """Trains a V4 IDQN agent and optionally tracks TD loss vs. policy self-consistency."""
+    """Trains a V4 IDQN agent causally and optionally tracks TD loss vs. policy stability."""
     set_global_seed(seed)
-    env = make_env(version="v4", num_nodes=num_nodes, max_steps=steps_per_episode)
+    rng = np.random.default_rng(seed)
     agent = DQNAgent(
         num_nodes=num_nodes,
         state_dim=6,
-        action_dim=4,
+        action_dim=action_dim,
         lr=lr,
         gamma=gamma,
         epsilon_start=epsilon_start,
@@ -89,17 +97,33 @@ def _train_v4_custom(
     greedy_snapshots: List[np.ndarray] = []
 
     for ep in range(episodes):
+        ep_nodes = int(rng.choice(train_densities)) if train_densities else int(num_nodes)
+        env = make_env(
+            version="v4",
+            num_nodes=ep_nodes,
+            max_steps=steps_per_episode,
+            action_dim=action_dim,
+            warmup_steps=0,
+        )
         obs, _ = env.reset(seed=seed + ep)
+        env.apply_actions(agent.get_actions(obs))
         ep_losses: List[float] = []
+
         for step_idx in range(steps_per_episode):
-            actions = agent.get_actions(obs)
-            next_obs, rewards, terminated, _, info = env.step(actions)
-            tx_outcomes = info["tx_outcomes"]
-            for i in range(num_nodes):
-                if tx_outcomes[i] != 0:
-                    agent.memory.push(
-                        obs[i], int(actions[i]), float(rewards[i]), next_obs[i], terminated
-                    )
+            next_obs, rewards, terminated, _, info = env.step_event()
+            for tr in info["completed_transitions"]:
+                agent.memory.push(
+                    tr["obs"],
+                    int(tr["action"]),
+                    float(tr["reward"]),
+                    tr["next_obs"],
+                    bool(tr["done"]),
+                )
+            if len(info["transmitting_nodes"]) > 0:
+                env.apply_actions(
+                    agent.get_actions(next_obs),
+                    node_indices=info["transmitting_nodes"],
+                )
             if (step_idx + 1) % 4 == 0:
                 loss = agent.train_step(batch_size=64)
                 if loss is not None:
@@ -127,25 +151,99 @@ def _train_v4_custom(
     return agent, history
 
 
+def _train_tabular_q(
+    num_nodes: int = 10,
+    episodes: int = 300,
+    steps_per_episode: int = 1000,
+    alpha: float = 0.1,
+    gamma: float = 0.95,
+    epsilon_start: float = 1.0,
+    epsilon_min: float = 0.05,
+    epsilon_decay: float = 0.990,
+    action_dim: int = 4,
+    seed: int = 42,
+) -> TabularQAgent:
+    """Trains a shared-table Tabular Q-Learning control baseline causally (RL-04)."""
+    set_global_seed(seed)
+    tq = TabularQAgent(
+        history_length=5,
+        max_streak=6,
+        action_dim=action_dim,
+        alpha=alpha,
+        gamma=gamma,
+        epsilon_start=epsilon_start,
+        epsilon_min=epsilon_min,
+        epsilon_decay=epsilon_decay,
+        seed=seed,
+    )
+    for ep in range(episodes):
+        env = make_env(
+            version="v4",
+            num_nodes=num_nodes,
+            max_steps=steps_per_episode,
+            action_dim=action_dim,
+            warmup_steps=0,
+        )
+        obs, _ = env.reset(seed=seed + ep)
+        env.apply_actions(tq.get_actions(obs))
+        terminated = False
+        while not terminated:
+            next_obs, _, terminated, _, info = env.step_event()
+            for tr in info["completed_transitions"]:
+                tq.update_transition(
+                    tr["obs"],
+                    int(tr["action"]),
+                    float(tr["reward"]),
+                    tr["next_obs"],
+                    bool(tr["done"]),
+                )
+            if len(info["transmitting_nodes"]) > 0:
+                env.apply_actions(
+                    tq.get_actions(next_obs),
+                    node_indices=info["transmitting_nodes"],
+                )
+            obs = next_obs
+        tq.update_epsilon()
+    return tq
+
+
 def _eval_policy_multiseed(
     policy_factory,
     num_nodes: int = 10,
     eval_steps: int = 30000,
     seeds: List[int] = DEFAULT_30_SEEDS,
+    action_dim: int = 7,
 ) -> Dict[str, float]:
-    """Evaluates a policy across multiple seeds and computes 95% confidence intervals."""
+    """Causally evaluates a policy across multiple seeds and computes 95% confidence intervals."""
     runs = []
     for s in seeds:
         set_global_seed(s)
-        env = make_env(version="v4", num_nodes=num_nodes, max_steps=eval_steps)
+        env = make_env(
+            version="v4",
+            num_nodes=num_nodes,
+            max_steps=eval_steps,
+            action_dim=action_dim,
+        )
         agent = policy_factory(num_nodes)
         obs, _ = env.reset(seed=s)
+        if isinstance(agent, MultiArmedBanditAgent):
+            init_actions = agent.select_initial_actions()
+        else:
+            init_actions = agent.get_actions(obs)
+        env.apply_actions(init_actions)
         terminated = False
         while not terminated:
-            actions = agent.get_actions(obs)
-            obs, _, terminated, _, info = env.step(actions)
-            if isinstance(agent, UCBBanditAgent):
-                agent.update(info)
+            obs, _, terminated, _, info = env.step_event()
+            if isinstance(agent, MultiArmedBanditAgent):
+                next_actions = agent.update_from_transitions(info["completed_transitions"])
+                if len(info["transmitting_nodes"]) > 0:
+                    env.apply_actions(next_actions, node_indices=info["transmitting_nodes"])
+            else:
+                if len(info["transmitting_nodes"]) > 0:
+                    env.apply_actions(
+                        agent.get_actions(obs),
+                        node_indices=info["transmitting_nodes"],
+                    )
 
         m = summarize_metrics(
             env.successful_transmissions,
@@ -153,6 +251,9 @@ def _eval_policy_multiseed(
             eval_steps,
             elapsed_time=env.elapsed_slots,
             useful_airtime=env.useful_airtime,
+            total_tx_attempts=env.total_tx_attempts,
+            total_collision_attempts=env.total_collision_attempts,
+            global_successful_transmissions=env.global_successful_transmissions,
         )
         d_sum = summarize_skewed(env.packet_delays)
         m["delay_median_slots"] = d_sum.median
@@ -207,6 +308,7 @@ def run_gamma_myopic_ablation(
                 num_nodes=num_nodes,
                 eval_steps=eval_steps,
                 seeds=eval_seeds[:10],
+                action_dim=4,
             )
             per_train_metrics.append(eval_res)
 
@@ -240,7 +342,7 @@ def run_epsilon_and_convergence_study(
     v4_weights_path: str = "models/dqn_csma_v4.pth",
     save_plot_path: str = "results/epsilon_and_convergence_analysis.png",
 ) -> Dict[str, Any]:
-    """Evaluates fixed vs. decreasing epsilon and tracks behavioral vs. TD convergence."""
+    """Evaluates fixed vs. decreasing epsilon and tracks behavioral vs. numerical convergence."""
     print(
         "\n[Exp 2] Running Exploration Cost & Behavioral vs. Numerical Convergence Study..."
     )
@@ -275,7 +377,11 @@ def run_epsilon_and_convergence_study(
             return ag
 
         res = _eval_policy_multiseed(
-            make_eps_agent, num_nodes=num_nodes, eval_steps=30000, seeds=eval_seeds
+            make_eps_agent,
+            num_nodes=num_nodes,
+            eval_steps=30000,
+            seeds=eval_seeds,
+            action_dim=4,
         )
         exp_tax_summary[label] = res
         print(
@@ -413,9 +519,10 @@ def run_non_stationary_adaptation_test(
     phase_steps: int = 15000,
     seeds: List[int] = DEFAULT_30_SEEDS,
     v4_weights_path: str = "models/dqn_csma_v4.pth",
+    multidensity_weights_path: str = "models/dqn_csma_v4_multidensity.pth",
     save_plot_path: str = "results/non_stationary_adaptation.png",
 ) -> Dict[str, Dict[str, float]]:
-    """Evaluates adaptation across station density shifts N: 5 -> 25 -> 10 over 30 seeds."""
+    """Evaluates causal adaptation across station density shifts N: 5 -> 25 -> 10 over 30 seeds."""
     print(
         "\n[Exp 3] Running Non-Stationary Regime Shift Stress-Test (N: 5 -> 25 -> 10, 30 seeds)..."
     )
@@ -436,12 +543,23 @@ def run_non_stationary_adaptation_test(
         shared_v4.epsilon = 0.0
         shared_v4.policy_net.eval()
 
+    has_multidensity = os.path.exists(multidensity_weights_path)
+    shared_md: Optional[DQNAgent] = None
+    if has_multidensity:
+        shared_md = DQNAgent(
+            num_nodes=10, state_dim=6, action_dim=4, device=torch.device("cpu")
+        )
+        shared_md.load(multidensity_weights_path, eval_mode=True)
+
     protocols = [
         "Static Tuned Rule (CW=64)",
         "Standard BEB (m=6)",
         "Stateless Bandit (D-UCB1)",
         "DQN V4 (Context-Aware)",
     ]
+    if has_multidensity:
+        protocols.append("DQN V4 (Multi-Density)")
+
     trajectories: Dict[str, np.ndarray] = {
         p: np.zeros((len(seeds), n_windows)) for p in protocols
     }
@@ -450,29 +568,40 @@ def run_non_stationary_adaptation_test(
     for s_idx, seed in enumerate(seeds):
         for proto in protocols:
             set_global_seed(seed)
+            init_n = phases[0][0]
             env = CSMAEnv(
                 version="v4",
-                num_nodes=phases[0][0],
+                num_nodes=init_n,
                 max_steps=total_steps,
+                action_dim=7,
                 warmup_steps=0,
             )
             obs, _ = env.reset(seed=seed)
 
             if proto == "Static Tuned Rule (CW=64)":
-                agent = StaticCWAgent(num_nodes=phases[0][0], fixed_action=2)
+                agent: Any = StaticCWAgent(num_nodes=init_n, fixed_action=2)
+                env.apply_actions(agent.get_actions(obs))
             elif proto == "Standard BEB (m=6)":
-                agent = StandardCSMAAgent(num_nodes=phases[0][0])
+                agent = StandardCSMAAgent(num_nodes=init_n, max_action=6)
+                env.apply_actions(agent.get_actions(obs))
             elif proto == "Stateless Bandit (D-UCB1)":
                 mab_cfg = MABConfig()
                 agent = UCBBanditAgent(
-                    num_nodes=phases[0][0],
+                    num_nodes=init_n,
                     exploration_c=mab_cfg.exploration_c,
                     discount=mab_cfg.discount,
                     delay_penalty=mab_cfg.delay_penalty,
+                    seed=seed,
                 )
+                env.apply_actions(agent.select_initial_actions())
+            elif proto == "DQN V4 (Multi-Density)" and shared_md is not None:
+                shared_md.num_nodes = init_n
+                agent = shared_md
+                env.apply_actions(agent.get_actions(obs))
             else:
-                shared_v4.num_nodes = phases[0][0]
+                shared_v4.num_nodes = init_n
                 agent = shared_v4
+                env.apply_actions(agent.get_actions(obs))
 
             global_step = 0
             w_idx = 0
@@ -483,29 +612,56 @@ def run_non_stationary_adaptation_test(
 
             for p_idx, (target_n, p_len) in enumerate(phases):
                 if p_idx > 0:
-                    obs = env.set_num_nodes(target_n)
+                    prev_n = env.num_nodes
                     if proto == "Static Tuned Rule (CW=64)":
-                        agent = StaticCWAgent(num_nodes=target_n, fixed_action=2)
+                        agent.num_nodes = target_n
+                        if target_n > prev_n:
+                            added = target_n - prev_n
+                            obs = env.set_num_nodes(
+                                target_n,
+                                initial_actions_for_new=np.full(added, 2, dtype=int),
+                            )
+                        else:
+                            obs = env.set_num_nodes(target_n)
                     elif proto == "Standard BEB (m=6)":
-                        agent = StandardCSMAAgent(num_nodes=target_n)
-                    elif proto == "Stateless Bandit (D-UCB1)":
-                        mab_cfg = MABConfig()
-                        agent = UCBBanditAgent(
-                            num_nodes=target_n,
-                            exploration_c=mab_cfg.exploration_c,
-                            discount=mab_cfg.discount,
-                            delay_penalty=mab_cfg.delay_penalty,
-                        )
+                        agent.num_nodes = target_n
+                        obs = env.set_num_nodes(target_n)
+                    elif isinstance(agent, UCBBanditAgent):
+                        resized_arms = agent.resize(target_n)
+                        if target_n > prev_n:
+                            added = target_n - prev_n
+                            obs = env.set_num_nodes(
+                                target_n, initial_actions_for_new=resized_arms[-added:]
+                            )
+                        else:
+                            obs = env.set_num_nodes(target_n)
                     else:
-                        shared_v4.num_nodes = target_n
+                        agent.num_nodes = target_n
+                        obs = env.set_num_nodes(target_n)
+                        if target_n > prev_n:
+                            new_indices = np.arange(prev_n, target_n, dtype=int)
+                            env.apply_actions(
+                                agent.get_actions(obs), node_indices=new_indices
+                            )
 
                 for _ in range(p_len):
                     prev_useful = env.useful_airtime
                     prev_elapsed = env.elapsed_slots
-                    actions = agent.get_actions(obs)
-                    obs, _, _, _, info = env.step(actions)
+                    obs, _, _, _, info = env.step_event()
                     if isinstance(agent, UCBBanditAgent):
-                        agent.update(info)
+                        next_actions = agent.update_from_transitions(
+                            info["completed_transitions"]
+                        )
+                        if len(info["transmitting_nodes"]) > 0:
+                            env.apply_actions(
+                                next_actions, node_indices=info["transmitting_nodes"]
+                            )
+                    else:
+                        if len(info["transmitting_nodes"]) > 0:
+                            env.apply_actions(
+                                agent.get_actions(obs),
+                                node_indices=info["transmitting_nodes"],
+                            )
 
                     du = env.useful_airtime - prev_useful
                     de = env.elapsed_slots - prev_elapsed
@@ -542,9 +698,11 @@ def run_non_stationary_adaptation_test(
         "Standard BEB (m=6)": ("#555555", "-."),
         "Stateless Bandit (D-UCB1)": ("#ff7f0e", ":"),
         "DQN V4 (Context-Aware)": ("#1f77b4", "-"),
+        "DQN V4 (Multi-Density)": ("#9467bd", "-"),
     }
     z = 1.96 / np.sqrt(len(seeds))
-    for proto, (col, ls) in styles.items():
+    for proto in protocols:
+        col, ls = styles.get(proto, ("#2ca02c", "-"))
         mean_curve = trajectories[proto].mean(axis=0)
         ci_curve = trajectories[proto].std(axis=0, ddof=1) * z
         ax.plot(
@@ -608,13 +766,64 @@ def run_non_stationary_adaptation_test(
     return summary_out
 
 
+def run_structural_ablations(
+    num_nodes: int = 10,
+    eval_steps: int = 30000,
+    seeds: List[int] = DEFAULT_30_SEEDS,
+) -> Dict[str, Dict[str, float]]:
+    """Compares iso-action-space BEB-128 vs. BEB-1024 and Tabular Q-Learning vs. DQN (RL-04, GEN-01)."""
+    print(
+        "\n[Exp 5] Running Structural Ablations (BEB-128 vs. BEB-1024 & Tabular Q vs. DQN)..."
+    )
+    ablations: Dict[str, Dict[str, float]] = {}
+
+    ablations["BEB Capped (m=3, CW<=128)"] = _eval_policy_multiseed(
+        lambda n: StandardCSMAAgent(num_nodes=n, max_action=3),
+        num_nodes=num_nodes,
+        eval_steps=eval_steps,
+        seeds=seeds,
+        action_dim=4,
+    )
+    ablations["BEB Standard (m=6, CW<=1024)"] = _eval_policy_multiseed(
+        lambda n: StandardCSMAAgent(num_nodes=n, max_action=6),
+        num_nodes=num_nodes,
+        eval_steps=eval_steps,
+        seeds=seeds,
+        action_dim=7,
+    )
+
+    tq_agent = _train_tabular_q(
+        num_nodes=num_nodes,
+        episodes=300,
+        steps_per_episode=1000,
+        action_dim=4,
+        seed=seeds[0],
+    )
+    tq_agent.epsilon = 0.0
+    ablations["Tabular Q-Learning (224x4)"] = _eval_policy_multiseed(
+        lambda n, ag=tq_agent: ag,
+        num_nodes=num_nodes,
+        eval_steps=eval_steps,
+        seeds=seeds,
+        action_dim=4,
+    )
+
+    for k, v in ablations.items():
+        print(
+            f"  {k:<32} -> S = {v['normalized_throughput']:.4f} ± {v['normalized_throughput_ci95']:.4f} | "
+            f"Coll = {v['collision_rate_pct']:.2f}% ± {v['collision_rate_pct_ci95']:.2f}% | "
+            f"Med Delay = {v['delay_median_slots']:.1f}"
+        )
+    return ablations
+
+
 def run_experiments(
     num_nodes: int = 10,
     eval_steps: int = 30000,
     seeds: List[int] = DEFAULT_30_SEEDS,
     save_json_path: str = "results/benchmarks_30seeds.json",
 ) -> Dict[str, Any]:
-    """Runs all 30-seed experiments and writes consolidated results to JSON."""
+    """Runs all 30-seed causal experiments and writes consolidated results to JSON."""
     print("\n" + "=" * 84)
     print(
         f"RUNNING RL PROTOCOL EXPERIMENTS (n={len(seeds)} SEEDS, 95% CI)"
@@ -636,12 +845,14 @@ def run_experiments(
         num_nodes=num_nodes,
         eval_steps=eval_steps,
         seeds=seeds,
+        action_dim=4,
     )
     master_30["Baseline (BEB Standard, m=6)"] = _eval_policy_multiseed(
-        lambda n: StandardCSMAAgent(num_nodes=n),
+        lambda n: StandardCSMAAgent(num_nodes=n, max_action=6),
         num_nodes=num_nodes,
         eval_steps=eval_steps,
         seeds=seeds,
+        action_dim=7,
     )
     mab_cfg = MABConfig()
     master_30["Bandit (Discounted UCB1)"] = _eval_policy_multiseed(
@@ -654,6 +865,7 @@ def run_experiments(
         num_nodes=num_nodes,
         eval_steps=eval_steps,
         seeds=seeds,
+        action_dim=4,
     )
     if os.path.exists("models/dqn_csma_v4.pth"):
         v4_agent = DQNAgent(
@@ -665,6 +877,7 @@ def run_experiments(
             num_nodes=num_nodes,
             eval_steps=eval_steps,
             seeds=seeds,
+            action_dim=4,
         )
 
     b_opt = calculate_bianchi_optimal_limit(num_nodes=num_nodes)
@@ -681,6 +894,10 @@ def run_experiments(
             f"Coll = {v['collision_rate_pct']:.2f}% ± {v['collision_rate_pct_ci95']:.2f}%"
         )
 
+    structural_res = run_structural_ablations(
+        num_nodes=num_nodes, eval_steps=eval_steps, seeds=seeds
+    )
+
     payload = {
         "n_seeds": len(seeds),
         "num_nodes": num_nodes,
@@ -688,6 +905,7 @@ def run_experiments(
         "epsilon_and_convergence": eps_res,
         "non_stationary_adaptation": nonstat_res,
         "master_30_seed_benchmark": master_30,
+        "structural_ablations": structural_res,
     }
     Path(save_json_path).parent.mkdir(parents=True, exist_ok=True)
     with open(save_json_path, "w", encoding="utf-8") as f:

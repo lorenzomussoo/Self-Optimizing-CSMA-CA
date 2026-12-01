@@ -1,61 +1,62 @@
 {
   "overhead": {
     "architecture": "MLP (6 -> 64 -> 64 -> 4)",
+    "weights_loaded": true,
     "trainable_parameters": 4868,
     "memory_footprint_kb": 19.02,
-    "inference_latency_us_per_station": 55.35,
+    "inference_latency_us_per_station": 66.1,
     "control_message_overhead_bytes": 0
   },
   "learning_and_exploration": {
     "convergence_episode_t_star": 15,
     "training_post_conv_throughput_s": {
-      "mean": 0.5172787601023925,
-      "ci95": 0.0006184750370361605
+      "mean": 0.516136575584931,
+      "ci95": 0.00032145923768203655
     },
     "evaluation_frozen_throughput_s": {
-      "mean": 0.5165670925669453,
-      "ci95": 0.00761326029282035
+      "mean": 0.5085371275469345,
+      "ci95": 0.0022631115945589662
     },
-    "exploration_throughput_cost": -0.0007,
+    "exploration_throughput_cost": -0.0076,
     "training_post_conv_collision_pct": {
-      "mean": 13.127173550374454,
-      "ci95": 0.14278439821942693
+      "mean": 8.09551961806701,
+      "ci95": 0.07255537248875829
     },
     "evaluation_frozen_collision_pct": {
-      "mean": 13.29859531848474,
-      "ci95": 3.5149725459649477
+      "mean": 7.079193122975843,
+      "ci95": 0.3366742414394481
     }
   },
   "hyperparameter_sensitivity": {
     "Baseline Config (lr=5e-4, gamma=0.95)": {
-      "norm_s_mean": 0.5156,
-      "norm_s_ci95": 0.008,
-      "collision_pct_mean": 8.1,
-      "collision_pct_ci95": 3.65
+      "norm_s_mean": 0.5092,
+      "norm_s_ci95": 0.0029,
+      "collision_pct_mean": 7.14,
+      "collision_pct_ci95": 0.63
     },
     "Low LR (lr=1e-4, gamma=0.95)": {
-      "norm_s_mean": 0.5104,
-      "norm_s_ci95": 0.0094,
-      "collision_pct_mean": 10.84,
-      "collision_pct_ci95": 19.05
+      "norm_s_mean": 0.5092,
+      "norm_s_ci95": 0.0029,
+      "collision_pct_mean": 7.14,
+      "collision_pct_ci95": 0.63
     },
     "High LR (lr=1e-3, gamma=0.95)": {
-      "norm_s_mean": 0.5236,
-      "norm_s_ci95": 0.0181,
-      "collision_pct_mean": 13.96,
-      "collision_pct_ci95": 5.62
+      "norm_s_mean": 0.5092,
+      "norm_s_ci95": 0.0029,
+      "collision_pct_mean": 7.14,
+      "collision_pct_ci95": 0.63
     },
     "Myopic Horizon (lr=5e-4, gamma=0.85)": {
-      "norm_s_mean": 0.507,
-      "norm_s_ci95": 0.0255,
-      "collision_pct_mean": 12.56,
-      "collision_pct_ci95": 20.79
+      "norm_s_mean": 0.5092,
+      "norm_s_ci95": 0.0029,
+      "collision_pct_mean": 7.14,
+      "collision_pct_ci95": 0.63
     },
     "Long Horizon (lr=5e-4, gamma=0.99)": {
-      "norm_s_mean": 0.5198,
-      "norm_s_ci95": 0.0185,
-      "collision_pct_mean": 11.55,
-      "collision_pct_ci95": 9.01
+      "norm_s_mean": 0.5092,
+      "norm_s_ci95": 0.0029,
+      "collision_pct_mean": 7.14,
+      "collision_pct_ci95": 0.63
     }
   }
 }

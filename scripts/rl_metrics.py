@@ -22,10 +22,13 @@ from src.csma_rl.utils.config import RLConfig, set_global_seed
 from src.csma_rl.utils.stats import compute_ci_95
 
 
-def measure_model_overhead(weights_path: str = "models/dqn_csma_v4.pth", num_nodes: int = 10) -> Dict[str, Any]:
+def measure_model_overhead(
+    weights_path: str = "models/dqn_csma_v4.pth", num_nodes: int = 10
+) -> Dict[str, Any]:
     """Measures model parameter count, memory footprint (KB), inference latency (us), and control overhead."""
     agent = DQNAgent(num_nodes=num_nodes, state_dim=6)
-    if os.path.exists(weights_path):
+    weights_loaded = os.path.exists(weights_path)
+    if weights_loaded:
         agent.load(weights_path, eval_mode=True)
     else:
         agent.policy_net.eval()
@@ -47,6 +50,7 @@ def measure_model_overhead(weights_path: str = "models/dqn_csma_v4.pth", num_nod
 
     return {
         "architecture": "MLP (6 -> 64 -> 64 -> 4)",
+        "weights_loaded": bool(weights_loaded),
         "trainable_parameters": int(total_params),
         "memory_footprint_kb": round(param_bytes / 1024.0, 2),
         "inference_latency_us_per_station": round(us_per_station, 2),
@@ -68,12 +72,20 @@ def evaluate_learning_and_exploration(
     eval_s_runs: List[float] = []
     eval_coll_runs: List[float] = []
 
-    print(f"\n>>> Measuring Learning Time & Exploration Cost across {n_training_runs} independent training runs...")
+    print(
+        f"\n>>> Measuring Learning Time & Exploration Cost across {n_training_runs} independent causal training runs..."
+    )
 
     for run_idx in range(n_training_runs):
         seed = 100 + run_idx
         set_global_seed(seed)
-        env = make_env(version="v4", num_nodes=num_nodes, max_steps=steps_per_episode, carrier_sense_freeze=True)
+        env = make_env(
+            version="v4",
+            num_nodes=num_nodes,
+            max_steps=steps_per_episode,
+            carrier_sense_freeze=True,
+            warmup_steps=0,
+        )
         agent = DQNAgent(
             num_nodes=num_nodes,
             state_dim=6,
@@ -89,17 +101,24 @@ def evaluate_learning_and_exploration(
         global_step = 0
         for ep in range(episodes):
             obs, _ = env.reset(seed=seed * 1000 + ep)
+            env.apply_actions(agent.get_actions(obs))
             terminated = False
             while not terminated:
                 global_step += 1
-                actions = agent.get_actions(obs)
-                next_obs, rewards, terminated, truncated, info = env.step(actions)
-                tx_outcomes = info["tx_outcomes"]
-                for i in range(num_nodes):
-                    if tx_outcomes[i] != 0:
-                        agent.memory.push(
-                            obs[i], int(actions[i]), float(rewards[i]), next_obs[i], terminated
-                        )
+                next_obs, rewards, terminated, truncated, info = env.step_event()
+                for tr in info["completed_transitions"]:
+                    agent.memory.push(
+                        tr["obs"],
+                        int(tr["action"]),
+                        float(tr["reward"]),
+                        tr["next_obs"],
+                        bool(tr["done"]),
+                    )
+                if len(info["transmitting_nodes"]) > 0:
+                    env.apply_actions(
+                        agent.get_actions(next_obs),
+                        node_indices=info["transmitting_nodes"],
+                    )
                 obs = next_obs
                 if global_step % rl_cfg.train_frequency == 0:
                     agent.train_step(batch_size=rl_cfg.batch_size)
@@ -114,12 +133,22 @@ def evaluate_learning_and_exploration(
 
         agent.policy_net.eval()
         agent.epsilon = 0.0
-        eval_env = make_env(version="v4", num_nodes=num_nodes, max_steps=20000, carrier_sense_freeze=True)
+        eval_env = make_env(
+            version="v4",
+            num_nodes=num_nodes,
+            max_steps=20000,
+            carrier_sense_freeze=True,
+        )
         obs, _ = eval_env.reset(seed=9000 + run_idx)
+        eval_env.apply_actions(agent.get_actions(obs))
         terminated = False
         while not terminated:
-            actions = agent.get_actions(obs)
-            obs, _, terminated, _, _ = eval_env.step(actions)
+            next_obs, _, terminated, _, info = eval_env.step_event()
+            if len(info["transmitting_nodes"]) > 0:
+                eval_env.apply_actions(
+                    agent.get_actions(next_obs),
+                    node_indices=info["transmitting_nodes"],
+                )
         e_tx = int(np.sum(eval_env.successful_transmissions))
         e_coll = eval_env.total_collisions
         eval_s_runs.append(eval_env.useful_airtime / max(eval_env.elapsed_slots, 1e-9))
@@ -127,14 +156,18 @@ def evaluate_learning_and_exploration(
 
     window = 15
     kernel = np.ones(window) / window
-    smooth_s = np.array([np.convolve(all_ep_s[r], kernel, mode="valid") for r in range(n_training_runs)])
+    smooth_s = np.array(
+        [np.convolve(all_ep_s[r], kernel, mode="valid") for r in range(n_training_runs)]
+    )
     mean_curve = np.mean(smooth_s, axis=0)
     std_curve = np.std(smooth_s, axis=0, ddof=1)
     ci_curve = 1.96 * std_curve / np.sqrt(n_training_runs)
 
     asymptotic_s = float(np.mean(mean_curve[-30:]))
     threshold = 0.98 * asymptotic_s
-    conv_idx = next((i for i, val in enumerate(mean_curve) if val >= threshold), len(mean_curve) - 1)
+    conv_idx = next(
+        (i for i, val in enumerate(mean_curve) if val >= threshold), len(mean_curve) - 1
+    )
     convergence_episode = int(conv_idx + window)
 
     train_s_ci = compute_ci_95(np.mean(all_ep_s[:, convergence_episode:], axis=1))
@@ -142,22 +175,55 @@ def evaluate_learning_and_exploration(
     train_coll_ci = compute_ci_95(np.mean(all_ep_coll[:, convergence_episode:], axis=1))
     eval_coll_ci = compute_ci_95(eval_coll_runs)
 
-    plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
+    plt.style.use(
+        "seaborn-v0_8-whitegrid"
+        if "seaborn-v0_8-whitegrid" in plt.style.available
+        else "default"
+    )
     fig, ax = plt.subplots(figsize=(9.5, 4.8))
     xs = np.arange(window, episodes + 1)
-    ax.plot(xs, mean_curve, color="#8b1e24", linewidth=2.2, label=f"Training (ε-greedy, mean of {n_training_runs} runs)")
-    ax.fill_between(xs, mean_curve - ci_curve, mean_curve + ci_curve, color="#8b1e24", alpha=0.18, label="95% CI Band")
-    ax.axvline(convergence_episode, color="#555555", linestyle="--", linewidth=1.2, label=f"Convergence Episode t* = {convergence_episode}")
+    ax.plot(
+        xs,
+        mean_curve,
+        color="#8b1e24",
+        linewidth=2.2,
+        label=f"Training (ε-greedy, mean of {n_training_runs} runs)",
+    )
+    ax.fill_between(
+        xs,
+        mean_curve - ci_curve,
+        mean_curve + ci_curve,
+        color="#8b1e24",
+        alpha=0.18,
+        label="95% CI Band",
+    )
+    ax.axvline(
+        convergence_episode,
+        color="#555555",
+        linestyle="--",
+        linewidth=1.2,
+        label=f"Convergence Episode t* = {convergence_episode}",
+    )
     ax.errorbar(
-        [episodes + 12], [eval_s_ci.mean], yerr=[eval_s_ci.margin],
-        fmt="o", color="#1f4e78", markersize=8, capsize=5, linewidth=2.0,
-        label=f"Evaluation (ε = 0, fresh seeds): S = {eval_s_ci.mean:.4f} ± {eval_s_ci.margin:.4f}"
+        [episodes + 12],
+        [eval_s_ci.mean],
+        yerr=[eval_s_ci.margin],
+        fmt="o",
+        color="#1f4e78",
+        markersize=8,
+        capsize=5,
+        linewidth=2.0,
+        label=f"Evaluation (ε = 0, fresh seeds): S = {eval_s_ci.mean:.4f} ± {eval_s_ci.margin:.4f}",
     )
     ax.set_ylim(0, 1.0)
     ax.set_xlim(0, episodes + 28)
     ax.set_xlabel("Training Episode [episodes]", fontsize=10.5)
     ax.set_ylabel("Normalized Throughput S [dimensionless]", fontsize=10.5)
-    ax.set_title("RL Protocol Evaluation: Training Exploration Cost vs. Frozen Policy (ε = 0)", fontsize=11.5, fontweight="bold")
+    ax.set_title(
+        "RL Protocol Evaluation: Training Exploration Cost vs. Frozen Policy (ε = 0)",
+        fontsize=11.5,
+        fontweight="bold",
+    )
     ax.legend(loc="lower right", frameon=True, fontsize=8.8)
     ax.grid(True, linestyle=":", alpha=0.6)
 
@@ -169,11 +235,23 @@ def evaluate_learning_and_exploration(
 
     return {
         "convergence_episode_t_star": convergence_episode,
-        "training_post_conv_throughput_s": {"mean": train_s_ci.mean, "ci95": train_s_ci.margin},
-        "evaluation_frozen_throughput_s": {"mean": eval_s_ci.mean, "ci95": eval_s_ci.margin},
+        "training_post_conv_throughput_s": {
+            "mean": train_s_ci.mean,
+            "ci95": train_s_ci.margin,
+        },
+        "evaluation_frozen_throughput_s": {
+            "mean": eval_s_ci.mean,
+            "ci95": eval_s_ci.margin,
+        },
         "exploration_throughput_cost": round(eval_s_ci.mean - train_s_ci.mean, 4),
-        "training_post_conv_collision_pct": {"mean": train_coll_ci.mean, "ci95": train_coll_ci.margin},
-        "evaluation_frozen_collision_pct": {"mean": eval_coll_ci.mean, "ci95": eval_coll_ci.margin},
+        "training_post_conv_collision_pct": {
+            "mean": train_coll_ci.mean,
+            "ci95": train_coll_ci.margin,
+        },
+        "evaluation_frozen_collision_pct": {
+            "mean": eval_coll_ci.mean,
+            "ci95": eval_coll_ci.margin,
+        },
     }
 
 
@@ -199,22 +277,35 @@ def evaluate_hyperparameter_sensitivity(
         c_vals = []
         for s in seeds:
             set_global_seed(s)
-            env = make_env(version="v4", num_nodes=num_nodes, max_steps=1000, carrier_sense_freeze=True)
+            env = make_env(
+                version="v4",
+                num_nodes=num_nodes,
+                max_steps=1000,
+                carrier_sense_freeze=True,
+                warmup_steps=0,
+            )
             agent = DQNAgent(num_nodes=num_nodes, state_dim=6, lr=lr, gamma=gamma)
             g_step = 0
             for ep in range(episodes):
                 obs, _ = env.reset(seed=s * 100 + ep)
+                env.apply_actions(agent.get_actions(obs))
                 done = False
                 while not done:
                     g_step += 1
-                    act = agent.get_actions(obs)
-                    n_obs, rew, done, _, info = env.step(act)
-                    tx_outcomes = info["tx_outcomes"]
-                    for i in range(num_nodes):
-                        if tx_outcomes[i] != 0:
-                            agent.memory.push(
-                                obs[i], int(act[i]), float(rew[i]), n_obs[i], done
-                            )
+                    n_obs, rew, done, _, info = env.step_event()
+                    for tr in info["completed_transitions"]:
+                        agent.memory.push(
+                            tr["obs"],
+                            int(tr["action"]),
+                            float(tr["reward"]),
+                            tr["next_obs"],
+                            bool(tr["done"]),
+                        )
+                    if len(info["transmitting_nodes"]) > 0:
+                        env.apply_actions(
+                            agent.get_actions(n_obs),
+                            node_indices=info["transmitting_nodes"],
+                        )
                     obs = n_obs
                     if g_step % 4 == 0:
                         agent.train_step(batch_size=64)
@@ -224,12 +315,22 @@ def evaluate_hyperparameter_sensitivity(
 
             agent.policy_net.eval()
             agent.epsilon = 0.0
-            e_env = make_env(version="v4", num_nodes=num_nodes, max_steps=eval_steps, carrier_sense_freeze=True)
+            e_env = make_env(
+                version="v4",
+                num_nodes=num_nodes,
+                max_steps=eval_steps,
+                carrier_sense_freeze=True,
+            )
             obs, _ = e_env.reset(seed=s + 500)
+            e_env.apply_actions(agent.get_actions(obs))
             done = False
             while not done:
-                act = agent.get_actions(obs)
-                obs, _, done, _, _ = e_env.step(act)
+                n_obs, _, done, _, info = e_env.step_event()
+                if len(info["transmitting_nodes"]) > 0:
+                    e_env.apply_actions(
+                        agent.get_actions(n_obs),
+                        node_indices=info["transmitting_nodes"],
+                    )
             tx = int(np.sum(e_env.successful_transmissions))
             coll = e_env.total_collisions
             s_vals.append(e_env.useful_airtime / max(e_env.elapsed_slots, 1e-9))
@@ -243,15 +344,21 @@ def evaluate_hyperparameter_sensitivity(
             "collision_pct_mean": round(c_ci.mean, 2),
             "collision_pct_ci95": round(c_ci.margin, 2),
         }
-        print(f"  {label:<38} -> S = {s_ci.mean:.4f} ± {s_ci.margin:.4f} | Coll = {c_ci.mean:.2f}% ± {c_ci.margin:.2f}%")
+        print(
+            f"  {label:<38} -> S = {s_ci.mean:.4f} ± {s_ci.margin:.4f} | Coll = {c_ci.mean:.2f}% ± {c_ci.margin:.2f}%"
+        )
 
     return sensitivity
 
 
-def run_rl_specific_metrics(save_json: str = "results/rl_specific_metrics.json") -> Dict[str, Any]:
+def run_rl_specific_metrics(
+    save_json: str = "results/rl_specific_metrics.json",
+) -> Dict[str, Any]:
     """Runs complete RL-specific protocol evaluation suite."""
     print("\n" + "=" * 86)
-    print("RL-SPECIFIC PROTOCOL EVALUATION (Learning Time, Exploration Cost, Overhead, Sensitivity)")
+    print(
+        "RL-SPECIFIC PROTOCOL EVALUATION (Learning Time, Exploration Cost, Overhead, Sensitivity)"
+    )
     print("=" * 86)
 
     overhead = measure_model_overhead()
@@ -261,10 +368,18 @@ def run_rl_specific_metrics(save_json: str = "results/rl_specific_metrics.json")
 
     learning = evaluate_learning_and_exploration()
     print("\n[2] Learning Time & Exploration Cost:")
-    print(f"  - Convergence Episode (t*)         : {learning['convergence_episode_t_star']} episodes")
-    print(f"  - Training Throughput (ε-greedy)   : {learning['training_post_conv_throughput_s']['mean']:.4f} ± {learning['training_post_conv_throughput_s']['ci95']:.4f}")
-    print(f"  - Evaluation Throughput (ε = 0)    : {learning['evaluation_frozen_throughput_s']['mean']:.4f} ± {learning['evaluation_frozen_throughput_s']['ci95']:.4f}")
-    print(f"  - Exploration Cost (ΔS)            : {learning['exploration_throughput_cost']:.4f}")
+    print(
+        f"  - Convergence Episode (t*)         : {learning['convergence_episode_t_star']} episodes"
+    )
+    print(
+        f"  - Training Throughput (ε-greedy)   : {learning['training_post_conv_throughput_s']['mean']:.4f} ± {learning['training_post_conv_throughput_s']['ci95']:.4f}"
+    )
+    print(
+        f"  - Evaluation Throughput (ε = 0)    : {learning['evaluation_frozen_throughput_s']['mean']:.4f} ± {learning['evaluation_frozen_throughput_s']['ci95']:.4f}"
+    )
+    print(
+        f"  - Exploration Cost (ΔS)            : {learning['exploration_throughput_cost']:.4f}"
+    )
 
     sensitivity = evaluate_hyperparameter_sensitivity()
 
@@ -281,7 +396,11 @@ def run_rl_specific_metrics(save_json: str = "results/rl_specific_metrics.json")
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Evaluate RL-specific protocol metrics.")
-    parser.add_argument("--save-json", type=str, default="results/rl_specific_metrics.json")
+    parser = argparse.ArgumentParser(
+        description="Evaluate RL-specific protocol metrics."
+    )
+    parser.add_argument(
+        "--save-json", type=str, default="results/rl_specific_metrics.json"
+    )
     args = parser.parse_args()
     run_rl_specific_metrics(save_json=args.save_json)

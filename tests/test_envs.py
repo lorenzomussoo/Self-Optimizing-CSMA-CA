@@ -73,6 +73,38 @@ class TestCSMAEnvironments(unittest.TestCase):
 
         self.assertEqual(env.backoff_counters[1], 5)
         self.assertEqual(env.backoff_counters[2], 5)
+    
+    def test_causal_step_event_and_invalid_action_validation(self):
+        """Verifies step_event() + apply_actions() lifecycle and action bounds validation (ENG-02)."""
+        env = CSMAEnv(version="v4", num_nodes=3, max_steps=50, warmup_steps=0)
+        obs, _ = env.reset(seed=10)
+        env.apply_actions(np.array([0, 1, 2]))
+
+        with self.assertRaises(ValueError):
+            env.apply_actions(np.array([0, 99, 1]))
+
+        env.backoff_counters = np.array([0, 4, 4], dtype=int)
+        _, _, _, _, info = env.step_event()
+        self.assertEqual(len(info["completed_transitions"]), 1)
+        self.assertEqual(info["completed_transitions"][0]["action"], 0)
+        self.assertEqual(info["completed_transitions"][0]["cw"], 16)
+
+    def test_global_ledger_and_attempt_counters(self):
+        """Verifies attempt collision counters and immutable global ledger across resize (MET-02/03)."""
+        env = CSMAEnv(version="v4", num_nodes=4, max_steps=100, warmup_steps=0)
+        env.reset(seed=21)
+        env.apply_actions(np.zeros(4, dtype=int))
+
+        env.backoff_counters = np.array([0, 0, 0, 5], dtype=int)
+        env.step_event()
+        self.assertEqual(env.total_collisions, 1)
+        self.assertEqual(env.total_collision_attempts, 3)
+
+        env.backoff_counters = np.array([0, 5, 5, 5], dtype=int)
+        env.step_event()
+        self.assertEqual(env.global_successful_transmissions, 1)
+        env.set_num_nodes(2)
+        self.assertEqual(env.global_successful_transmissions, 1)
 
 
 if __name__ == "__main__":

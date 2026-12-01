@@ -1,6 +1,7 @@
-"""Deep Q-Network (DQN) agent with parameter sharing for decentralized CSMA/CA."""
+"""Deep Q-Network (DQN) and Tabular Q-Learning agents with parameter sharing for CSMA/CA."""
 
 from collections import deque
+from pathlib import Path
 import random
 from typing import Optional, Tuple
 import numpy as np
@@ -164,7 +165,9 @@ class DQNAgent:
         torch.save(self.policy_net.state_dict(), file_path)
 
     def load(self, file_path: str, eval_mode: bool = True) -> None:
-        """Loads policy network parameters and optionally switches to evaluation mode."""
+        """Loads policy network parameters (fail-fast if missing) and sets eval mode."""
+        if not Path(file_path).is_file():
+            raise FileNotFoundError(f"Checkpoint not found: '{file_path}'")
         state_dict = torch.load(file_path, map_location=self.device, weights_only=True)
         self.policy_net.load_state_dict(state_dict)
         self.target_net.load_state_dict(state_dict)
@@ -172,3 +175,81 @@ class DQNAgent:
             self.policy_net.eval()
             self.target_net.eval()
             self.epsilon = 0.0
+
+
+class TabularQAgent:
+    """Shared-table Q-learning control baseline (224 states x action_dim, RL-04)."""
+
+    def __init__(
+        self,
+        history_length: int = 5,
+        max_streak: int = 6,
+        action_dim: int = 4,
+        alpha: float = 0.1,
+        gamma: float = 0.95,
+        epsilon_start: float = 1.0,
+        epsilon_min: float = 0.05,
+        epsilon_decay: float = 0.99,
+        q_init: float = 0.0,
+        seed: Optional[int] = None,
+    ):
+        self.history_length = int(history_length)
+        self.max_streak = int(max_streak)
+        self.action_dim = int(action_dim)
+        self.alpha = float(alpha)
+        self.gamma = float(gamma)
+        self.epsilon = float(epsilon_start)
+        self.epsilon_min = float(epsilon_min)
+        self.epsilon_decay = float(epsilon_decay)
+        self.rng = np.random.default_rng(seed)
+
+        self.num_states = (2 ** self.history_length) * (self.max_streak + 1)
+        self.q_table = np.full((self.num_states, self.action_dim), float(q_init), dtype=np.float64)
+        self.visit_counts = np.zeros((self.num_states, self.action_dim), dtype=np.int64)
+
+    def encode_state(self, obs_row: np.ndarray) -> int:
+        """Encodes [H_5, collision_streak] into a discrete index in [0, 223]."""
+        hist_bits = obs_row[: self.history_length].astype(int)
+        hist_idx = 0
+        for bit in hist_bits:
+            hist_idx = (hist_idx << 1) | int(bit > 0)
+        streak = min(int(obs_row[-1]), self.max_streak)
+        return hist_idx * (self.max_streak + 1) + streak
+
+    def get_actions(self, observations: np.ndarray) -> np.ndarray:
+        """Selects epsilon-greedy actions with random tie-breaking."""
+        num_agents = observations.shape[0]
+        actions = np.zeros(num_agents, dtype=int)
+        for i in range(num_agents):
+            if self.rng.random() < self.epsilon:
+                actions[i] = int(self.rng.integers(0, self.action_dim))
+            else:
+                s_idx = self.encode_state(observations[i])
+                row = self.q_table[s_idx]
+                max_q = np.max(row)
+                best = np.flatnonzero(np.isclose(row, max_q, atol=1e-9))
+                actions[i] = int(self.rng.choice(best))
+        return actions
+
+    def update_transition(
+        self,
+        obs: np.ndarray,
+        action: int,
+        reward: float,
+        next_obs: np.ndarray,
+        done: bool,
+    ) -> float:
+        """Applies standard tabular Q-learning Bellman update."""
+        s_idx = self.encode_state(obs)
+        ns_idx = self.encode_state(next_obs)
+        a = int(action)
+        target = float(reward) + (
+            0.0 if done else self.gamma * float(np.max(self.q_table[ns_idx]))
+        )
+        td_error = target - self.q_table[s_idx, a]
+        self.q_table[s_idx, a] += self.alpha * td_error
+        self.visit_counts[s_idx, a] += 1
+        return float(td_error ** 2)
+
+    def update_epsilon(self) -> None:
+        self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_decay)
