@@ -48,22 +48,22 @@ Per rendere i risultati scientificamente validi, il simulatore (`src/csma_rl/env
 * **Warm-up a regime (`warmup_steps = 1000`):** Su tutte le simulazioni di valutazione (`max_steps >= 5000`), i primi **$1{,}000$ slot** di transiente iniziale vengono automaticamente scartati azzerando contatori di trasmissione, tempo trascorso e ritardi prima di raccogliere i dati a regime (sugli altri $49{,}000$ slot, o $29{,}000$ slot in `--experiments`).
 
 ### Metriche Misurate (Non-redundancy, Completeness, Low variability)
-1. **Throughput totale (Pacchetti) e Tasso Fisico ($\text{pkt}/1.000\,\sigma$):** Numero complessivo di pacchetti consegnati sul budget fisso di `49.000` step-evento a regime (`9.194` per V4 contro `12.199` per BEB a `seed=42`). Poiché ogni step-evento ha durata fisica variabile ($\sigma=1$, $T_s=30\sigma$, $T_c=26\sigma$), i `49.000` step di BEB coprono un tempo fisico maggiore (`~487.900 σ`) rispetto a V4 (`~350.200 σ`): normalizzando sul tempo fisico, **V4** consegna **`26,25 pkt/1.000 σ`** contro i **`25,00 pkt/1.000 σ`** di BEB (coerente con $S = 0,5250$ vs $0,5001$).
+1. **Throughput totale (Pacchetti) e Tasso Fisico ($\text{pkt}/1.000\,\sigma$):** Numero complessivo di pacchetti consegnati sul budget fisso di `49.000` step-evento a regime. Poiché ogni step-evento ha durata fisica variabile ($\sigma=1$, $T_s=30\sigma$, $T_c=26\sigma$), i `49.000` step di BEB coprono un tempo fisico maggiore (`~479.400 σ`) rispetto a V4 (`~231.200 σ`): normalizzando sul tempo fisico ($\text{pkt}/1.000\,\sigma = 50 \cdot S$), su 30 seed **V4** consegna **`25,50 pkt/1.000 σ`** (`25,56` a `seed=42`) contro i **`25,08 pkt/1.000 σ`** di BEB (`25,01` a `seed=42`), coerente con $S = 0,5099$ vs $0,5017$.
 2. **Collision Rate (%):** Percentuale di tentativi di trasmissione finiti in collisione:
    $$\text{Collision Rate} = \frac{N_{\text{collisioni}}}{N_{\text{successi}} + N_{\text{collisioni}}} \times 100$$
 3. **Normalized Airtime Throughput ($S$):** La metrica più importante nelle reti wireless. Indica la frazione di tempo fisico totale speso a inviare **dati utili** (misura l'efficienza fisica del canale):
    $$S = \frac{N_{\text{successi}} \times T_{\text{payload}}}{T_{\text{totale trascorso}}}$$
-4. **Packet MAC Access Delay ($D_k$ — Mean, Median P50, P05/P95, CoV, CDF):** Tempo trascorso dal singolo pacchetto dal momento in cui arriva in testa alla coda fino alla ricezione dell'ACK. Poiché la distribuzione dei ritardi MAC è fortemente asimmetrica (*right-skewed*, con Coefficient of Variation $\text{CoV} = \sigma / \mu = 2.74$ per BEB contro $0.69$ per V4), riportiamo media ($\text{Mean} \pm \text{CI}_{95}$), **Mediana (P50)**, **5°/95° percentile (P05/P95)** e **CDF empirica** completa (`delay_cdf_comparison.png`).
+4. **Packet MAC Access Delay ($D_k$ — Mean, Median P50, P05/P95, CoV, CDF):** Tempo trascorso dal singolo pacchetto dal momento in cui arriva in testa alla coda fino alla ricezione dell'ACK. Poiché la distribuzione dei ritardi MAC è fortemente asimmetrica (*right-skewed*, con Coefficient of Variation $\text{CoV} = \sigma / \mu = 3.49$ per BEB contro $0.63$ per V4), riportiamo media ($\text{Mean} \pm \text{CI}_{95}$), **Mediana (P50)**, **5°/95° percentile (P05/P95)** e **CDF empirica** completa (`delay_cdf_comparison.png`).
 5. **Jain's Fairness Index ($J$):** Misura quanto equamente i pacchetti sono distribuiti tra gli $N$ nodi ($J = 1.0$ significa equità perfetta; $J = 1/N$ significa che un solo nodo monopolizza il canale):
    $$J(x) = \frac{\left(\sum_{i=1}^N x_i\right)^2}{N \sum_{i=1}^N x_i^2}$$
-6. **Metriche Specifiche RL (`scripts/rl_metrics.py` e `scripts/experiments.py`):** Tempo di convergenza ($t^* = 15$ episodi), costo di esplorazione ($\varepsilon$-decreasing vs. $\varepsilon$ fisso su 30 seed), convergenza comportamentale vs. numerica, ablazione su $\gamma$, adattamento non-stazionario ($N: 5 \to 25 \to 10$), memoria occupata (`19.02 KB`), latenza di inferenza CPU (`55.35 us`/stazione) e overhead di segnalazione (`0 bytes`).
-* **Nota sull'energia:** consumi e network lifetime sono volutamente fuori scope — il simulatore astrae il PHY radio e il focus è sull'efficienza MAC sotto traffico saturo. L'overhead del controllo RL è invece misurato in memoria (19.02 KB), latenza (55.35 µs) e segnalazione (0 byte).
+6. **Metriche Specifiche RL (`scripts/rl_metrics.py` e `scripts/experiments.py`):** Tempo di convergenza ($t^* = 15$ episodi), costo di esplorazione ($\varepsilon$-decreasing vs. $\varepsilon$ fisso su 30 seed), convergenza comportamentale vs. numerica, ablazione su $\gamma$, adattamento non-stazionario ($N: 5 \to 25 \to 10$), memoria occupata (`19.02 KB`), latenza di inferenza CPU (`66.1 us`/stazione) e overhead di segnalazione (`0 bytes`).
+* **Nota sull'energia:** consumi e network lifetime sono volutamente fuori scope — il simulatore astrae il PHY radio e il focus è sull'efficienza MAC sotto traffico saturo. L'overhead del controllo RL è invece misurato in memoria (19.02 KB), latenza (66.1 µs) e segnalazione (0 byte).
 
 ### Validazione Matematica con il Modello di Bianchi (2000) e *Tiny Case by Hand*
 Giuseppe Bianchi (2000) ha formulato il modello matematico esatto (basato su catene di Markov bidimensionali) per calcolare throughput e collisioni di una rete IEEE 802.11 satura. Nel file `src/csma_rl/utils/metrics.py` abbiamo implementato il risolutore numerico delle equazioni di Bianchi con $CW_{\min}=16, CW_{\max}=1024$ ($m=6$):
-* Per $N=10$ nodi, il modello teorico di Bianchi per BEB dà **$S = 0.5084$** e **collision rate di evento $22.47\%$** (vicino al **$21.42\% \pm 0.08\%$** empirico e **$S = 0.5013 \pm 0.0005$** su **30 seed**).
+* Per $N=10$ nodi, il modello teorico di Bianchi per BEB dà **$S = 0.5084$** e **collision rate di evento $22.47\%$** (vicino al **$21.31\% \pm 0.10\%$** empirico e **$S = 0.5017 \pm 0.0006$** su **30 seed**).
 * Calcoliamo anche il **limite teorico massimo assoluto ($S^* = 0.5391$ per $N=10$, $\tau^* = 0.0265 \implies CW^* = \frac{2}{\tau^*} - 1 \approx 74.5$, con event collision rate $11.64\%$ e probabilità condizionata $p^* = 21.46\%$)**, che rappresenta il tetto fisico di riferimento.
-* In **`tests/test_tiny_case_hand.py`** abbiamo inoltre formalizzato una verifica analitica passo-passo su una mini-rete da **$N = 2$ nodi** (*Tiny Case by Hand*): traccia esatta di slot vuoti ($\sigma = 1$), collisioni ($T_c = 26$), congelamento del backoff durante una trasmissione riuscita ($T_s = 30$), calcolo manuale dei reward V4 e verifica algebrica dell'aggiornamento di Bellman.
+* In **`tests/test_tiny_case_hand.py`** (parte dei **32/32 unit test** superati) abbiamo inoltre formalizzato una verifica analitica passo-passo su una mini-rete da **$N = 2$ nodi** (*Tiny Case by Hand*): traccia esatta di slot vuoti ($\sigma = 1$), collisioni ($T_c = 26$), congelamento del backoff durante una trasmissione riuscita ($T_s = 30$), calcolo manuale dei reward V4 e verifica algebrica dell'aggiornamento di Bellman.
 
 ### Astrazioni consapevoli del simulatore (da conoscere per l'orale)
 * **Traffico saturo (*Infinite Backlog*):** Ogni nodo ha sempre un pacchetto pronto in coda.
@@ -77,7 +77,7 @@ Giuseppe Bianchi (2000) ha formulato il modello matematico esatto (basato su cat
 ### 3.1 La Formalizzazione MDP a 7 Step (Ricetta di Progettazione RL)
 Per l'orale è fondamentale presentare il problema secondo lo schema canonico a **7 step** per protocolli di rete controllati da RL:
 1. **Control Knob:** Dimensione della Contention Window $CW_i \in \{16, 32, 64, 128\}$ scelta da ciascuna stazione all'inizio di ogni ciclo di contesa ($b \in \{0, \dots, CW_i-1\}$, mantenendo intatto il *carrier sense freezing* fisico).
-2. **Agente:** Rete neurale condivisa (**IDQN con Parameter Sharing**, $4{,}868$ parametri, $19.02\text{ KB}$, $55.35\,\mu\text{s}$/stazione) eseguita localmente su ogni stazione in modo completamente decentralizzato ($0\text{ byte}$ di segnalazione).
+2. **Agente:** Rete neurale condivisa (**IDQN con Parameter Sharing**, $4{,}868$ parametri, $19.02\text{ KB}$, $66.1\,\mu\text{s}$/stazione) eseguita localmente su ogni stazione in modo completamente decentralizzato ($0\text{ byte}$ di segnalazione).
 3. **Spazio degli Stati ($\mathcal{S}$):** Vettore locale 6D (`state_dim = 6`), formato dallo storico recente del canale $H_5 \in \{0,1\}^5$ e dal contatore di collisioni consecutive $c_{\text{coll}}^i$.
 4. **Spazio delle Azioni ($\mathcal{A}$):** 4 azioni discrete $a_t^i \in \{0, 1, 2, 3\} \mapsto CW_i \in \{16, 32, 64, 128\}$.
 5. **Funzione di Reward ($R$):** Reward cooperativo / *congestion-aware* di V4 modulato dall'occupazione recente del canale $f_{\text{busy}} = \frac{1}{5}\sum_{k=1}^5 H_{5,k}$:
@@ -96,28 +96,28 @@ mentre la baseline standard IEEE 802.11 BEB opera sull'intero intervallo standar
 
 #### Livello 1: Protocolli Statici — IEEE 802.11 BEB (`StandardCSMAAgent`) e Regola Statica Tarata (`StaticCWAgent`, `CW=64`)
 * **BEB Standard:** Parte da $CW=16$, raddoppia a ogni collisione fino a $1024$ ($m = 6$), torna a $16$ dopo un `ACK`. Non apprende nulla.
-* **Regola Statica Tarata (`CW=64`):** Mantiene fissa la finestra $CW=64$ per tutti i nodi. A $N=10$ fisso è molto efficace ($S = 0.5232 \pm 0.0009$ su 30 seed), ma non si adatta dinamicamente se $N$ cambia nel tempo.
+* **Regola Statica Tarata (`CW=64`):** Mantiene fissa la finestra $CW=64$ per tutti i nodi. A $N=10$ fisso raggiunge il throughput grezzo più alto ($S = 0.5236 \pm 0.0012$ su 30 seed, con $13.43\% \pm 0.20\%$ collisioni), ma non si adatta dinamicamente se $N$ cambia nel tempo.
 
 #### Livello 2: Adattamento *Stateless* — Multi-Armed Bandits (`mab_agent.py`)
 I Multi-Armed Bandit sono una forma di **Action-Value Learning (Q-Learning tabulare a singolo stato, $\vert{}\mathcal{S}\vert{}=1, \gamma=0$)** che **non osserva lo stato del canale** (non ha memoria degli slot passati), ma impara online quale finestra $CW$ rende meglio basandosi sull'esito fisico ricevuto dalla scheda di rete (`ACK` $= +1.0$ vs. `ACK Timeout` $= -1.5$, meno una penalità per il ritardo di attesa) con media scontata ($\gamma_{\text{mab}} = 0.985$). Abbiamo confrontato 4 strategie classiche su **30 seed**:
-1. **Pure Greedy ($Q_0 = 0, \epsilon = 0$):** Sceglie sempre la $CW$ con la media storica più alta ($63.8\%$ su $CW=16$, fairness $0.7584 \pm 0.0308$, $S = 0.4620 \pm 0.0091$, collisioni $29.40\% \pm 1.73\%$).
-2. **Constant $\epsilon$-Greedy ($\epsilon = 0.10$):** Nel $90\%$ dei casi sceglie la $CW$ migliore, ma nel $10\%$ prova una finestra a caso ($46.5\% / 28.7\% / 16.2\% / 8.5\%$, fairness $0.9713 \pm 0.0049$, $S = 0.5000 \pm 0.0016$, collisioni $21.39\% \pm 0.38\%$).
-3. **Optimistic Initial Values ($Q_0 = +2.0, \epsilon = 0$):** Inizializza tutte le finestre a $+2.0$, portando il sistema a privilegiare finestre piccole ($64.8\%$ su $CW=16$, $S = 0.4560 \pm 0.0089$, collisioni $30.53\% \pm 1.67\%$, fairness $0.7889 \pm 0.0254$).
-4. **Discounted UCB1 ($c = 1.4, \gamma_{\text{mab}} = 0.985$):** Aggiunge alla stima media un bonus di incertezza $\sqrt{\ln t / N_t}$ e sconta il passato, distribuendo le scelte ($32.6\% / 28.2\% / 22.4\% / 16.8\%$) e raggiungendo $S = 0.5184 \pm 0.0008$ ($16.42\% \pm 0.16\%$ collisioni, fairness $0.9964 \pm 0.0006$).
+1. **Pure Greedy ($Q_0 = 0, \epsilon = 0$):** Sceglie sempre la $CW$ con la media storica più alta ($67.3\%$ su $CW=16$, fairness $0.8131 \pm 0.0320$, $S = 0.4461 \pm 0.0112$, collisioni $32.30\% \pm 2.09\%$).
+2. **Constant $\epsilon$-Greedy ($\epsilon = 0.10$):** Nel $90\%$ dei casi sceglie la $CW$ migliore, ma nel $10\%$ prova una finestra a caso ($61.9\% / 24.8\% / 9.1\% / 4.2\%$, fairness $0.9834 \pm 0.0030$, $S = 0.4733 \pm 0.0025$, collisioni $27.19\% \pm 0.51\%$).
+3. **Optimistic Initial Values ($Q_0 = +2.0, \epsilon = 0$):** Inizializza tutte le finestre a $+2.0$, portando il sistema a privilegiare finestre piccole ($67.7\%$ su $CW=16$, $S = 0.4505 \pm 0.0116$, collisioni $31.49\% \pm 2.17\%$, fairness $0.8070 \pm 0.0326$).
+4. **Discounted UCB1 ($c = 1.4, \gamma_{\text{mab}} = 0.985$):** Aggiunge alla stima media un bonus di incertezza $\sqrt{\ln t / N_t}$ e sconta il passato, distribuendo le scelte ($37.6\% / 28.6\% / 20.7\% / 13.0\%$) e raggiungendo $S = 0.5119 \pm 0.0009$ ($18.30\% \pm 0.19\%$ collisioni, fairness $0.9969 \pm 0.0005$).
 
 #### Livello 3: Adattamento *Context-Aware* — Deep Q-Learning (`dqn_agent.py`, V1–V4)
-Gli agenti **DQN** usano una rete neurale (`6 -> 64 -> 64 -> 4`, **$4{,}868$ parametri**, **$19.02\text{ KB}$** in FP32, **$55.35\,\mu\text{s}$**/stazione) con **Parameter Sharing**, **Experience Replay** ($20{,}000$ transizioni) e **Target Network**, con **0 byte** di segnalazione:
-* **V1 (Conservative RL):** Molto prudente sulle collisioni ($6.76\% \pm 0.12\%$ su 30 seed, $S = 0.5106 \pm 0.0007$, fairness $0.9994 \pm 0.0001$), con ritmo di trasmissione conservativo (`25,47 pkt/1.000 σ`, `5,863 TX` su `49.000` step-evento a `seed=42`) e mediana di accesso di `376.0` slot.
-* **V2 (Aggressive RL):** Variante aggressiva sulle finestre ridotte; su 30 seed a $N=10$ ottiene $S = 0.5100 \pm 0.0008$ e $6.96\% \pm 0.13\%$ collisioni (`25,70 pkt/1.000 σ`, `5,970 TX` e `6.40%` collisioni a `seed=42`, $S = 0.5139$).
-* **V3 (RL + History):** Integra lo storico del canale senza la componente cooperativa di V4, ottenendo $S = 0.5187 \pm 0.0006$ e $16.02\% \pm 0.10\%$ collisioni su 30 seed (`25,94 pkt/1.000 σ`, `10,213 TX` e `15.98%` collisioni a `seed=42`).
-* **V4 (Cooperative MARL & CS Freezing — La Soluzione Ottimale):** Combina storico del canale e reward cooperativo/*congestion-aware*, raggiungendo a $N=10$ (30 seed) **$S = 0.5230 \pm 0.0007$**, **$13.50\% \pm 0.12\%$** collisioni e **Fairness $0.9995 \pm 0.0001$** (`26,25 pkt/1.000 σ`, `9,194 TX`, `13.08%` collisioni, $S = 0.5250$ a `seed=42`).
+Gli agenti **DQN** usano una rete neurale (`6 -> 64 -> 64 -> 4`, **$4{,}868$ parametri**, **$19.02\text{ KB}$** in FP32, **$66.1\,\mu\text{s}$**/stazione) con **Parameter Sharing**, **Experience Replay** ($20{,}000$ transizioni) e **Target Network**, con **0 byte** di segnalazione:
+* **V1 (Conservative RL):** Reward simmetrico ($+1.0 / -1.0 / 0.0$) che produce una policy conservativa sulle collisioni ($7.32\% \pm 0.13\%$ su 30 seed, $S = 0.5140 \pm 0.0007$, fairness $0.9995 \pm 0.0001$), definendo il vertice di massimo throughput della frontiera di Pareto (`25,70 pkt/1.000 σ` su 30 seed; `25,80 pkt/1.000 σ` e `7.04%` collisioni a `seed=42`) con mediana di accesso di `385.0` slot.
+* **V2 (Aggressive RL):** L'incentivo di vittoria non bilanciato ($+10.0$ contro $-1.0$ su collisione) innesca una classica *Tragedy of the Commons* in cui le stazioni scelgono avidamente $CW=16$, portando le collisioni al $33.45\% \pm 0.08\%$ e $S = 0.4407 \pm 0.0005$ su 30 seed (`22,04 pkt/1.000 σ`; `22,14 pkt/1.000 σ` e `33.12%` collisioni a `seed=42`).
+* **V3 (RL + History):** Integra lo storico del canale $H_5$ senza la componente cooperativa di V4, mitigando le collisioni rispetto a V2 ($26.02\% \pm 0.11\%$, $S = 0.4782 \pm 0.0007$, fairness $0.9995 \pm 0.0001$ su 30 seed; `23,91 pkt/1.000 σ`; `24,11 pkt/1.000 σ` e `25.41%` collisioni a `seed=42`).
+* **V4 (Cooperative MARL & CS Freezing — La Soluzione Ottimale):** Combina storico del canale $H_5$, reward cooperativo/*congestion-aware* e *DIFS-bounded carrier-sense freezing*, raggiungendo a $N=10$ (30 seed) **$S = 0.5099 \pm 0.0007$** ($94.6\%$ del limite teorico $S^* = 0.5391$), il **tasso di collisioni più basso in assoluto ($6.86\% \pm 0.11\%$, $-67.8\%$ relativo rispetto a BEB)** e **Fairness $0.9995 \pm 0.0001$** (`25,50 pkt/1.000 σ` su 30 seed; `25,56 pkt/1.000 σ` e `6.81%` collisioni a `seed=42`).
 
 ### Come giustificare all'orale le Learning Curves (`V1`–`V4`), le Scelte e i Limiti Critici
 * **Oscillazioni nelle curve (`learning_curves_v*.png`):** Ogni episodio ha variabilità dovuta al backoff casuale e all'esplorazione $\varepsilon$-greedy; la media mobile `MA(15)` aiuta a leggere il trend complessivo.
-* **Convergenza comportamentale vs. numerica (`epsilon_and_convergence_analysis.png`):** In IDQN multi-agente gli aggiornamenti simultanei rendono non-stazionario il target di Bellman, quindi la *Bellman MSE Loss* può crescere mentre la *policy stability* cresce fino al `100.0%` finale (`29.69%` all'episodio 50, `37.5%` all'episodio 150).
+* **Convergenza comportamentale vs. numerica (`epsilon_and_convergence_analysis.png`):** In IDQN multi-agente gli aggiornamenti simultanei rendono non-stazionario il target di Bellman, quindi la *Bellman MSE Loss* fluttua durante il training mentre la *policy stability* converge rapidamente al **`100.0%` già dall'episodio 50** (rimanendo al `100.0%` agli episodi 150 e 300).
 * **Analisi critica e limiti da dichiarare:**
-  1. *Non-stazionarietà dell'IDQN in training:* come mostra `rl_metrics.py`, la non-stazionarietà tra agenti simultanei genera varianza nei run di training da zero (`Baseline Config (lr=5e-4, gamma=0.95)`: $S = 0.5156 \pm 0.0080$, collisioni $8.10\% \pm 3.65\%$, configurazione con la minore varianza su $n=3$ seed rispetto a `High LR`: $S = 0.5236 \pm 0.0181$ e `Myopic Horizon (gamma=0.85)`: $S = 0.5070 \pm 0.0255$, collisioni $12.56\% \pm 20.79\%$), mentre l'aggiornamento miope ai decision epoch su 30 seed ($\gamma = 0.0$, $S = 0.5179 \pm 0.0024$) elimina la varianza di bootstrapping;
-  2. *Limite dell'action space discreto a $CW_{\max}=128$ ($m=3$) contro BEB ($m=6, CW_{\max}=1024$):* addestrato a $N=10$, V4 Zero-Shot guida il throughput normalizzato a $N=10$ ($0.5230$) e $N=20$ ($0.4716$), ma a $N=30$ ($0.4022$, collisioni $39.76\%$) e $N=50$ ($0.2454$, collisioni $65.03\%$) senza riaddestramento resta sotto al BEB completo ($0.4483$ e $0.4199$), pur mantenendo fairness superiore ($\ge 0.9969$).
+  1. *Non-stazionarietà dell'IDQN in training:* come mostra `rl_metrics.py`, la non-stazionarietà tra agenti simultanei genera varianza nei run di training da zero (`Baseline Config (lr=5e-4, gamma=0.95)` risulta la configurazione più stabile rispetto a learning rate troppo alti o orizzonti miopi in training), mentre ai decision epoch su 30 seed (`experiments.py`) sia $\gamma = 0.0$ che $\gamma = 0.95$ convergono alla stessa policy greedy indotta ($S = 0.5093 \pm 0.0000$, $6.99\% \pm 0.00\%$ collisioni) perché il bonus cooperativo $+2.0$ incorpora il credito sociale a singolo step direttamente in $R_t$;
+  2. *Scalabilità zero-shot e limiti dell'action space ($CW_{\max}=128$):* addestrato esclusivamente a $N=10$, V4 Zero-Shot batte sia BEB che D-UCB1 su tutte le reti dense ($N=20$: $0.5189$ vs $0.4706$; $N=30$: $0.4984$ vs $0.4503$; $N=50$: $0.4381$ vs $0.4221$), comprime la coda P95 del ritardo anche a $N=50$ (`6008.4` vs `10496.8` slot di BEB) e mantiene fairness $\ge 0.9971$, ma evidenzia due limiti strutturali: (i) a basso carico ($N=5$) tende a deferire eccessivamente ($S = 0.4506$ vs $0.5289$ di BEB) per effetto del training a singola densità $N=10$; (ii) a carico estremo ($N=50$) il tetto discreto $CW_{\max}=128$ ($m=3$) resta al di sotto dell'ottimo teorico di Bianchi ($CW^* \approx 389$, o $\approx 360$ con la formula approssimata), lasciando le collisioni al $33.22\%$ (pur restando inferiori al $36.49\%$ di BEB).
 
 ---
 
@@ -125,7 +125,7 @@ Gli agenti **DQN** usano una rete neurale (`6 -> 64 -> 64 -> 4`, **$4{,}868$ par
 
 ```text
 Self-Optimizing CSMA-CA/
-├── main.py                        # Punto d'ingresso unico (Menu interattivo + CLI)
+├── main.py                        # Punto d'ingresso unico (Menu interattivo + CLI, 13 step)
 ├── src/csma_rl/
 │   ├── envs/csma_env.py           # Simulatore Gymnasium IEEE 802.11 DCF (fisica MAC/PHY + dynamic N + delay)
 │   ├── agents/
@@ -144,12 +144,12 @@ Self-Optimizing CSMA-CA/
 │   ├── plot_pareto.py             # Grafico del Fronte di Pareto
 │   ├── plot_head_to_head.py       # Benchmark statistico su 30 seed + grafici BEB vs. V4 e Delay CDF
 │   ├── compare_bandits.py         # Benchmark multi-seed (30 seed) dei 4 Multi-Armed Bandit
-│   ├── scalability.py           # Stress-test di scalabilità da 5 a 50 nodi (30 seed, 50.000 slot)
+│   ├── scalability.py             # Stress-test di scalabilità da 5 a 50 nodi (30 seed, 50.000 slot)
 │   ├── rl_metrics.py              # Valutazione metriche RL (t*, exploration cost, overhead, sensitività)
 │   └── experiments.py             # Esperimenti su 30 seed (gamma/eps, non-stazionario, CW=64 & S*)
 ├── models/                        # Pesi salvati (.pth) e metadati (.json) addestrati su N=10
 ├── results/                   # Grafici PNG ad alta risoluzione, metriche JSON (30 seed) e final_run_log.txt
-└── tests/                         # Suite completa dei test unitari (incl. tiny case a mano)
+└── tests/                         # Suite completa dei 32 unit test (incl. tiny case a mano)
 ```
 
 ## 5. Risultati Principali e Cosa Dimostrano (n = 30 Seed Indipendenti)
@@ -158,35 +158,35 @@ Self-Optimizing CSMA-CA/
 
 Valutando tutti i modelli su 30 seed indipendenti (`42..71`) e applicando il test di non-sovrapposizione degli IC al 95%:
 
-- **Baseline BEB ($m=6$):** $21.42\% \pm 0.08\%$ collisioni (vicino al valore teorico di Bianchi $22.47\%$), Throughput Normalizzato $S = 0.5013 \pm 0.0005$, ritardo medio per-pacchetto $397.1 \pm 0.7$ slot ($\text{P05} = 31.0$, $\text{Mediana} = 190.0$, $\text{P95} = 1202.0$, $\text{CoV} = 2.74$), Fairness $0.9891 \pm 0.0021$.
-- **DQN V4 (Cooperativo):** $13.50\% \pm 0.12\%$ collisioni ($-37.0\%$ relativo), Throughput Normalizzato $S = 0.5230 \pm 0.0007$ ($+4.3\%$), ritardo medio $382.1 \pm 0.5$ slot ($-3.8\%$, $\text{P05} = 35.0$, $\text{Mediana} = 354.0$, $\text{P95} = 889.0$, $\text{CoV} = 0.69$), Fairness $0.9995 \pm 0.0001$.
+- **Baseline BEB ($m=6$):** $21.31\% \pm 0.10\%$ collisioni (vicino al valore teorico di Bianchi $22.47\%$), Throughput Normalizzato $S = 0.5017 \pm 0.0006$, ritardo medio per-pacchetto $397.4 \pm 0.6$ slot ($\text{P05} = 30.0$, $\text{Mediana} = 157.0$, $\text{P95} = 1213.0$, $\text{CoV} = 3.49$), Fairness $0.9890 \pm 0.0016$.
+- **DQN V4 (Cooperativo):** $6.86\% \pm 0.11\%$ collisioni ($-67.8\%$ relativo), Throughput Normalizzato $S = 0.5099 \pm 0.0007$ ($+1.65\%$, pari al $94.6\%$ di $S^*$), ritardo medio $392.2 \pm 0.5$ slot ($-1.3\%$, $\text{P05} = 44.0$, $\text{Mediana} = 376.0$, $\text{P95} = 804.0$, $\text{CoV} = 0.63$), Fairness $0.9995 \pm 0.0001$.
 
 Tutti e quattro gli intervalli di confidenza al 95% di V4 sono completamente disgiunti da quelli di BEB (`DIFFERENT`).
 
 ### Scoperta 2: Il confronto tra i 4 Multi-Armed Bandit vs. DQN V4 (30 Seed)
 
-- **Pure Greedy:** $S = 0.4620 \pm 0.0091$, collisioni $29.40\% \pm 1.73\%$, fairness $0.7584 \pm 0.0308$ ($63.8\%$ su $CW=16$).
-- **Optimistic Initial Values:** $S = 0.4560 \pm 0.0089$, collisioni $30.53\% \pm 1.67\%$, fairness $0.7889 \pm 0.0254$ ($64.8\%$ su $CW=16$).
-- **$\epsilon$-Greedy ($\epsilon=0.10$):** $S = 0.5000 \pm 0.0016$, collisioni $21.39\% \pm 0.38\%$, fairness $0.9713 \pm 0.0049$.
-- **Discounted UCB1:** $S = 0.5184 \pm 0.0008$, collisioni $16.42\% \pm 0.16\%$, fairness $0.9964 \pm 0.0006$ ($32.6\% / 28.2\% / 22.4\% / 16.8\%$).
-- **DQN V4 (Context-Aware Cooperative):** $S = 0.5230 \pm 0.0007$, collisioni $13.50\% \pm 0.12\%$, fairness $0.9995 \pm 0.0001$.
+- **Pure Greedy:** $S = 0.4461 \pm 0.0112$, collisioni $32.30\% \pm 2.09\%$, fairness $0.8131 \pm 0.0320$ ($67.3\%$ su $CW=16$).
+- **Optimistic Initial Values:** $S = 0.4505 \pm 0.0116$, collisioni $31.49\% \pm 2.17\%$, fairness $0.8070 \pm 0.0326$ ($67.7\%$ su $CW=16$).
+- **$\epsilon$-Greedy ($\epsilon=0.10$):** $S = 0.4733 \pm 0.0025$, collisioni $27.19\% \pm 0.51\%$, fairness $0.9834 \pm 0.0030$.
+- **Discounted UCB1:** $S = 0.5119 \pm 0.0009$, collisioni $18.30\% \pm 0.19\%$, fairness $0.9969 \pm 0.0005$ ($37.6\% / 28.6\% / 20.7\% / 13.0\%$).
+- **DQN V4 (Context-Aware Cooperative):** $S = 0.5099 \pm 0.0007$, collisioni $6.86\% \pm 0.11\%$, fairness $0.9995 \pm 0.0001$.
 
 ### Scoperta 3: Scalabilità Zero-Shot fino a 50 nodi e Limite dell'Action Space (30 Seed, 50.000 slot)
 
-| Stazioni ($N$) | Baseline BEB $m=6$ ($S \pm \text{CI}_{95}$ / Coll. % / Med) | Bandit UCB1 ($S \pm \text{CI}_{95}$ / Coll. % / Med) | DQN V4 Zero-Shot ($S \pm \text{CI}_{95}$ / Coll. % / Med) |
+| Stazioni ($N$) | Baseline BEB $m=6$ ($S \pm \text{CI}_{95}$ / Coll. %) | Bandit UCB1 ($S \pm \text{CI}_{95}$) | DQN V4 Zero-Shot ($S \pm \text{CI}_{95}$ / Coll. % / Fairness) |
 | :---: | :---: | :---: | :---: |
-| **5** | $0.5295 \pm 0.0007$ / $14.79\%$ / $128.6$ | $0.5234 \pm 0.0008$ / $6.75\%$ / $119.3$ | $0.5149 \pm 0.0007$ / $6.15\%$ / $185.0$ |
-| **10** | $0.5013 \pm 0.0005$ / $21.42\%$ / $189.6$ | $0.5184 \pm 0.0008$ / $16.42\%$ / $222.7$ | **$0.5230 \pm 0.0007$** / **$13.50\%$** / $353.4$ |
-| **20** | $0.4690 \pm 0.0007$ / $27.95\%$ / $283.1$ | $0.4381 \pm 0.0011$ / $33.62\%$ / $484.2$ | **$0.4716 \pm 0.0008$** / **$26.93\%$** / $712.6$ |
-| **30** | **$0.4483 \pm 0.0005$** / **$31.80\%$** / $364.8$ | $0.3611 \pm 0.0010$ / $46.87\%$ / $843.9$ | $0.4022 \pm 0.0009$ / $39.76\%$ / $1147.0$ |
-| **50** | **$0.4199 \pm 0.0006$** / **$36.87\%$** / $515.7$ | $0.2553 \pm 0.0007$ / $63.59\%$ / $1948.5$ | $0.2454 \pm 0.0010$ / $65.03\%$ / $3501.2$ |
+| **5** | **$0.5289 \pm 0.0005$** / $14.79\%$ | $0.5264 \pm 0.0007$ | $0.4506 \pm 0.0008$ / **$3.17\% \pm 0.09\%$** / **0.9996** |
+| **10** | $0.5017 \pm 0.0006$ / $21.31\%$ | **$0.5119 \pm 0.0009$** | $0.5099 \pm 0.0007$ / **$6.86\% \pm 0.11\%$** / **0.9995** |
+| **20** | $0.4706 \pm 0.0006$ / $27.95\%$ | $0.3966 \pm 0.0012$ | **$0.5189 \pm 0.0006$** / **$14.12\% \pm 0.11\%$** / **0.9989** |
+| **30** | $0.4503 \pm 0.0005$ / $31.80\%$ | $0.2905 \pm 0.0008$ | **$0.4984 \pm 0.0006$** / **$20.77\% \pm 0.10\%$** / **0.9984** |
+| **50** | $0.4221 \pm 0.0005$ / $36.49\%$ | $0.1733 \pm 0.0005$ | **$0.4381 \pm 0.0005$** / **$33.22\% \pm 0.08\%$** / **0.9971** |
 
 ### Scoperta 4: Validazione su 30 Seed — Baseline Statica (`CW=64`), Regime Non-Stazionario ($N: 5 \to 25 \to 10$) e Ablazioni su $\gamma$ ed $\varepsilon$
 
-- **Stazionario $N=10$ (30 seed):** Oracle: Bianchi Optimal $S^*$ ($S = 0.5391$, $11.64\%$ coll.), Static Tuned Rule (`CW=64`) ($S = 0.5232 \pm 0.0009$, $13.48\% \pm 0.15\%$ coll.), DQN V4 (Cooperative MARL) ($S = 0.5227 \pm 0.0009$, $13.56\% \pm 0.16\%$ coll.), Bandit (Discounted UCB1) ($S = 0.5185 \pm 0.0010$, $16.38\% \pm 0.22\%$ coll.), Baseline (BEB Standard, $m=6$) ($S = 0.5012 \pm 0.0007$, $21.44\% \pm 0.12\%$ coll.).
-- **Regime non-stazionario ($N: 5 \to 25 \to 10$, 30 seed):** Standard BEB ($m=6$) ottiene $S = 0.4925 \pm 0.0007$, Static Tuned Rule (`CW=64`) $0.4823 \pm 0.0008$, DQN V4 (Context-Aware) $0.4807 \pm 0.0009$ e Stateless Bandit (D-UCB1) $0.4639 \pm 0.0011$.
-- **Ablazione $\gamma$ (30 seed):** DQN V4 Myopic ($\gamma=0.0$) raggiunge $S = 0.5179 \pm 0.0024$ ($7.93\% \pm 0.43\%$ collisioni) e DQN V4 Far-Sighted ($\gamma=0.95$) raggiunge $S = 0.5174 \pm 0.0053$ ($10.04\% \pm 3.20\%$ collisioni): gli IC al 95% sono sovrapposti (nessuna differenza significativa sul throughput medio $S$), ma $\gamma=0.0$ dimezza la variabilità tra seed eliminando il bootstrapping su target non-stazionari.
-- **Esplorazione $\varepsilon$ (30 seed):** $\varepsilon$-Decreasing ($\varepsilon \to 0$) raggiunge $S = 0.5227 \pm 0.0009$ ($13.56\% \pm 0.16\%$ collisioni), mentre $\varepsilon \in \{0.05, 0.10, 0.20\}$ raggiunge $0.5228 \pm 0.0008$, $0.5234 \pm 0.0008$ e $0.5238 \pm 0.0009$ (differenze entro IC al 95% sovrapposti, a conferma che una piccola esplorazione residua funge da lieve regolarizzatore anti-sincronizzazione senza penalizzare il throughput a regime).
+- **Stazionario $N=10$ (30 seed):** Oracle: Bianchi Optimal $S^*$ ($S = 0.5391$, $11.64\%$ coll.), Static Tuned Rule (`CW=64`) ($S = 0.5236 \pm 0.0012$, $13.43\% \pm 0.20\%$ coll.), Tabular Q-Learning ($224 \times 4$) ($S = 0.5220 \pm 0.0009$, $9.39\% \pm 0.16\%$ coll.), Bandit (Discounted UCB1) ($S = 0.5134 \pm 0.0010$, $18.04\% \pm 0.22\%$ coll.), DQN V4 (Cooperative MARL) ($S = 0.5099 \pm 0.0007$, **$6.87\% \pm 0.12\%$** coll.), Baseline (BEB Standard, $m=6$) ($S = 0.5018 \pm 0.0008$, $21.29\% \pm 0.13\%$ coll.), BEB Capped ($m=3, CW \le 128$) ($S = 0.4888 \pm 0.0007$, $24.05\% \pm 0.10\%$ coll.).
+- **Regime non-stazionario ($N: 5 \to 25 \to 10$, 30 seed):** **DQN V4 (Context-Aware) conquista il 1° posto assoluto con $S = 0.4985 \pm 0.0008$**, superando Standard BEB ($m=6$, $0.4931 \pm 0.0006$), Static Tuned Rule (`CW=64`, $0.4830 \pm 0.0008$) e Stateless Bandit (D-UCB1, $0.4343 \pm 0.0013$).
+- **Ablazione $\gamma$ (30 seed):** DQN V4 Myopic ($\gamma=0.0$) e DQN V4 Far-Sighted ($\gamma=0.95$) convergono alla stessa identica policy greedy indotta ($S = 0.5093 \pm 0.0000$, $6.99\% \pm 0.00\%$ collisioni, mediana $376.2$ slot) poiché il bonus cooperativo $+2.0$ di V4 incorpora già l'incentivo sociale a singolo step direttamente in $R_t$.
+- **Esplorazione $\varepsilon$ (30 seed):** $\varepsilon$-Decreasing ($\varepsilon \to 0$) raggiunge $S = 0.5099 \pm 0.0007$ ($6.87\% \pm 0.12\%$ collisioni), mentre l'esplorazione residua $\varepsilon \in \{0.05, 0.10, 0.20\}$ fa crescere monotonicamente le collisioni ($7.03\%$, $7.29\%$, $7.64\%$) aumentando lievemente il throughput ($0.5115$, $0.5125$, $0.5157$) per effetto di occasionali tentativi aggressivi con $CW=16$; portare $\varepsilon \to 0$ elimina quindi le collisioni esplorative a regime.
 
 
 ## 6. Comandi Rapidi per Eseguire Tutto
@@ -195,7 +195,7 @@ Tutti e quattro gli intervalli di confidenza al 95% di V4 sono completamente dis
 # Menu interattivo completo
 python main.py
 
-# Esegue tutta la pipeline sperimentale dall'inizio alla fine
+# Esegue tutta la pipeline sperimentale dall'inizio alla fine (13 step)
 python main.py --all
 
 # Benchmark statistico su 30 seed per tutti i modelli + grafici BEB vs. V4 e Delay CDF
@@ -213,6 +213,6 @@ python main.py --rl-metrics
 # Esperimenti su 30 seed allineati alla lezione (gamma/eps, non-stazionario, CW=64 & S*)
 python main.py --experiments
 
-# Suite completa dei test unitari (incl. tiny case calcolato a mano su 2 nodi)
+# Suite completa dei 32 test unitari (incl. tiny case calcolato a mano su 2 nodi)
 python main.py --test
 ```
