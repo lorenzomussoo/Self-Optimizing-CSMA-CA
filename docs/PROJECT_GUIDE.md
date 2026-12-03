@@ -48,7 +48,7 @@ Per rendere i risultati scientificamente validi, il simulatore (`src/csma_rl/env
 * **Warm-up a regime (`warmup_steps = 1000`):** Su tutte le simulazioni di valutazione (`max_steps >= 5000`), i primi **$1{,}000$ slot** di transiente iniziale vengono automaticamente scartati azzerando contatori di trasmissione, tempo trascorso e ritardi prima di raccogliere i dati a regime (sugli altri $49{,}000$ slot, o $29{,}000$ slot in `--experiments`).
 
 ### Metriche Misurate (Non-redundancy, Completeness, Low variability)
-1. **Throughput totale (Pacchetti) e Tasso Fisico ($\text{pkt}/1.000\,\sigma$):** Numero complessivo di pacchetti consegnati sul budget fisso di `49.000` step-evento a regime. Poiché ogni step-evento ha durata fisica variabile ($\sigma=1$, $T_s=30\sigma$, $T_c=26\sigma$), i `49.000` step di BEB coprono un tempo fisico maggiore (`~479.400 σ`) rispetto a V4 (`~231.200 σ`): normalizzando sul tempo fisico ($\text{pkt}/1.000\,\sigma = 50 \cdot S$), su 30 seed **V4** consegna **`25,50 pkt/1.000 σ`** (`25,56` a `seed=42`) contro i **`25,08 pkt/1.000 σ`** di BEB (`25,01` a `seed=42`), coerente con $S = 0,5099$ vs $0,5017$.
+1. **Throughput totale (Pacchetti) e Tasso Fisico ($\text{pkt}/1.000\,\sigma$):** Numero complessivo di pacchetti consegnati sul budget fisso di `49.000` step-evento a regime. Poiché ogni step-evento ha durata fisica variabile ($\sigma=1$, $T_s=30\sigma$, $T_c=26\sigma$), i `49.000` step di BEB coprono un tempo fisico maggiore (`~477.000 σ`) rispetto a V4 (`~229.000 σ`) nella media sui 30 seed: normalizzando sul tempo fisico ($\text{pkt}/1.000\,\sigma = 50 \cdot S$), su 30 seed **V4** consegna **`25,50 pkt/1.000 σ`** (`25,56` a `seed=42`) contro i **`25,08 pkt/1.000 σ`** di BEB (`25,01` a `seed=42`), coerente con $S = 0,5099$ vs $0,5017$.
 2. **Collision Rate (%):** Percentuale di tentativi di trasmissione finiti in collisione:
    $$\text{Collision Rate} = \frac{N_{\text{collisioni}}}{N_{\text{successi}} + N_{\text{collisioni}}} \times 100$$
 3. **Normalized Airtime Throughput ($S$):** La metrica più importante nelle reti wireless. Indica la frazione di tempo fisico totale speso a inviare **dati utili** (misura l'efficienza fisica del canale):
@@ -62,7 +62,7 @@ Per rendere i risultati scientificamente validi, il simulatore (`src/csma_rl/env
 ### Validazione Matematica con il Modello di Bianchi (2000) e *Tiny Case by Hand*
 Giuseppe Bianchi (2000) ha formulato il modello matematico esatto (basato su catene di Markov bidimensionali) per calcolare throughput e collisioni di una rete IEEE 802.11 satura. Nel file `src/csma_rl/utils/metrics.py` abbiamo implementato il risolutore numerico delle equazioni di Bianchi con $CW_{\min}=16, CW_{\max}=1024$ ($m=6$):
 * Per $N=10$ nodi, il modello teorico di Bianchi per BEB dà **$S = 0.5084$** e **collision rate di evento $22.47\%$** (vicino al **$21.31\% \pm 0.10\%$** empirico e **$S = 0.5017 \pm 0.0006$** su **30 seed**).
-* Calcoliamo anche il **limite teorico massimo assoluto ($S^* = 0.5391$ per $N=10$, $\tau^* = 0.0265 \implies CW^* = \frac{2}{\tau^*} - 1 \approx 74.5$, con event collision rate $11.64\%$ e probabilità condizionata $p^* = 21.46\%$)**, che rappresenta il tetto fisico di riferimento.
+* Calcoliamo anche il **limite teorico massimo assoluto ($S^* = 0.5391$ per $N=10$, $\tau^* = 0.0265 \implies CW^* = \frac{2}{\tau^*} - 1 \approx 74.5$, con event collision rate $11.64\%$ e probabilità condizionata $p^* = 21.45\%$)**, che rappresenta il tetto fisico di riferimento.
 * In **`tests/test_tiny_case_hand.py`** (parte dei **32/32 unit test** superati) abbiamo inoltre formalizzato una verifica analitica passo-passo su una mini-rete da **$N = 2$ nodi** (*Tiny Case by Hand*): traccia esatta di slot vuoti ($\sigma = 1$), collisioni ($T_c = 26$), congelamento del backoff durante una trasmissione riuscita ($T_s = 30$), calcolo manuale dei reward V4 e verifica algebrica dell'aggiornamento di Bellman.
 
 ### Astrazioni consapevoli del simulatore (da conoscere per l'orale)
@@ -136,7 +136,7 @@ Self-Optimizing CSMA-CA/
 │       ├── config.py              # Parametri fisici 802.11 (sigma, Ts, Tc, T_payload) e iperparametri
 │       ├── metrics.py           # Risolutore analitico di Bianchi (2000), S* e Jain's Fairness
 │       ├── stats.py             # Intervalli di confidenza 95%, test non-overlap, quantili/CDF
-│       └── plotting.py            # Generazione grafici di Pareto e curve di apprendimento
+│       └── plotting.py          # Generazione grafici di Pareto e curve di apprendimento
 ├── scripts/
 │   ├── run_baseline.py            # Esecuzione singola della Baseline BEB
 │   ├── train.py                   # Addestramento modelli DQN (V1-V4)
@@ -144,11 +144,11 @@ Self-Optimizing CSMA-CA/
 │   ├── plot_pareto.py             # Grafico del Fronte di Pareto
 │   ├── plot_head_to_head.py       # Benchmark statistico su 30 seed + grafici BEB vs. V4 e Delay CDF
 │   ├── compare_bandits.py         # Benchmark multi-seed (30 seed) dei 4 Multi-Armed Bandit
-│   ├── scalability.py             # Stress-test di scalabilità da 5 a 50 nodi (30 seed, 50.000 slot)
+│   ├── scalability.py               # Stress-test di scalabilità da 5 a 50 nodi (30 seed, 50.000 slot)
 │   ├── rl_metrics.py              # Valutazione metriche RL (t*, exploration cost, overhead, sensitività)
 │   └── experiments.py             # Esperimenti su 30 seed (gamma/eps, non-stazionario, CW=64 & S*)
 ├── models/                        # Pesi salvati (.pth) e metadati (.json) addestrati su N=10
-├── results/                   # Grafici PNG ad alta risoluzione, metriche JSON (30 seed) e final_run_log.txt
+├── results/                       # Grafici PNG ad alta risoluzione, metriche JSON (30 seed) e final_run_log.txt
 └── tests/                         # Suite completa dei 32 unit test (incl. tiny case a mano)
 ```
 

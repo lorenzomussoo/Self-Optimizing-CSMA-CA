@@ -38,7 +38,7 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
 | **V3 (RL + History)** | $0.4782 \pm 0.0007$ | $26.02\% \pm 0.11\%$ | $418.2 \pm 0.6$ | $347.0$ / $1069.0$ | **$0.9995 \pm 0.0001$** |
 | **V4 (Cooperative MARL & CS Freezing)** | $0.5099 \pm 0.0007$ | **$6.86\% \pm 0.11\%$** | $392.2 \pm 0.5$ | $376.0$ / $804.0$ | **$0.9995 \pm 0.0001$** |
 | *Bianchi Analytical BEB (Theory, $m=6$)* | *0.5084* | *22.47%* | *---* | *---* | *1.0000* |
-| *Bianchi Theoretical Optimal $S^*$* | *0.5391* | *11.64% ($p^*=21.46\%$)* | *---* | *---* | *1.0000* |
+| *Bianchi Theoretical Optimal $S^*$* | *0.5391* | *11.64% ($p^*=21.45\%$)* | *---* | *---* | *1.0000* |
 
 > **95% CI Non-Overlap Test (BEB vs. DQN V4, $n=30$ Seeds):** Normalized Throughput $S$ ($0.5099 \pm 0.0007$ vs. $0.5017 \pm 0.0006$, $+1.65\%$), Collision Rate ($6.86\% \pm 0.11\%$ vs. $21.31\% \pm 0.10\%$, $-67.8\%$ relative), Mean Packet Delay ($392.2 \pm 0.5$ vs. $397.4 \pm 0.6$ slots, $-1.3\%$; P95 $= 804.0$ vs. $1213.0$), and Jain's Fairness ($0.9995 \pm 0.0001$ vs. $0.9890 \pm 0.0016$, $+0.0105$) all show **statistically disjoint 95% confidence intervals** (`DIFFERENT`).
 
@@ -52,7 +52,7 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
 
 ### 2. Time-Normalized Multi-Objective Pareto Trade-Off ($N = 10$, $n = 30$ Seeds $\pm 95\%$ CI)
 
-Because each simulator step advances by a variable physical duration ($\sigma = 1$, $T_s = 30\sigma$, $T_c = 26\sigma$), raw packet totals over a fixed `49,000`-step steady-state budget reflect different total physical airtimes (`~479,400 σ` for BEB vs. `~231,200 σ` for V4). Normalizing by physical airtime via the **physical delivery rate** ($\text{pkt}/1{,}000\,\sigma = 50\cdot S$) removes this step-budget artifact: across the 30-seed benchmark, **V4** defines the ultra-low-collision boundary of the empirical Pareto frontier (`25.50 pkt/1,000 σ`, `6.86%` collisions; `25.56` / `6.81%` at `seed=42`), while **V1** defines the peak-throughput boundary (`25.70 pkt/1,000 σ`, `7.32%` collisions; `25.80` / `7.04%` at `seed=42`). Together they strictly dominate `Baseline (BEB Standard)` (`25.08 pkt/1,000 σ`, `21.31%`), `Bandit (Adaptive UCB1)` (`25.59 pkt/1,000 σ`, `18.30%`), `V3 (RL + History)` (`23.91 pkt/1,000 σ`, `26.02%`), and `V2 (Aggressive RL)` (`22.04 pkt/1,000 σ`, `33.45%`).
+Because each simulator step advances by a variable physical duration ($\sigma = 1$, $T_s = 30\sigma$, $T_c = 26\sigma$), raw packet totals over a fixed `49,000`-step steady-state budget reflect different total physical airtimes (`~477,000 σ` for BEB vs. `~229,000 σ` for V4 across the 30-seed benchmark). Normalizing by physical airtime via the **physical delivery rate** ($\text{pkt}/1{,}000\,\sigma = 50\cdot S$) removes this step-budget artifact: across the 30-seed benchmark, **V4** defines the ultra-low-collision boundary of the empirical Pareto frontier (`25.50 pkt/1,000 σ`, `6.86%` collisions; `25.56` / `6.81%` at `seed=42`), while **V1** defines the peak-throughput boundary (`25.70 pkt/1,000 σ`, `7.32%` collisions; `25.80` / `7.04%` at `seed=42`). Together they strictly dominate `Baseline (BEB Standard)` (`25.08 pkt/1,000 σ`, `21.31%`), `Bandit (Adaptive UCB1)` (`25.59 pkt/1,000 σ`, `18.30%`), `V3 (RL + History)` (`23.91 pkt/1,000 σ`, `26.02%`), and `V2 (Aggressive RL)` (`22.04 pkt/1,000 σ`, `33.45%`).
 
 <p align="center">
   <img src="results/pareto_front_v4.png" alt="Multi-Objective Pareto Frontier" width="850"/>
@@ -61,7 +61,7 @@ Because each simulator step advances by a variable physical duration ($\sigma = 
 ### 3. Stateless Multi-Armed Bandit Ablation ($N = 10$, Mean $\pm$ 95% CI over $n = 30$ Seeds)
 
 | Protocol / Bandit Strategy | Norm. Throughput $S$ ($\text{CI}_{95}$) | Collision Rate ($\text{CI}_{95}$) | Delay Med / P95 [slots] | Jain's Fairness ($\text{CI}_{95}$) | Learned CW Mix ($16 / 32 / 64 / 128$) |
-| :--- | :---: | :---: | :---: | :---: | :--- |
+| :--- | :---: | :---: | :---: | :---: | :---: |
 | **Baseline (BEB Standard, $m=6$)** | $0.5017 \pm 0.0006$ | $21.31\% \pm 0.10\%$ | **$157.0$** / $1213.0$ | $0.9890 \pm 0.0016$ | Deterministic doubling ($16..1024$) |
 | **MAB: Pure Greedy ($Q_0=0, \epsilon=0$)** | $0.4461 \pm 0.0112$ | $32.30\% \pm 2.09\%$ | $297.0$ / $1375.0$ | $0.8131 \pm 0.0320$ | $67.3\% / 24.8\% / 6.9\% / 1.0\%$ |
 | **MAB: $\epsilon$-Greedy ($\epsilon=0.10$)** | $0.4733 \pm 0.0025$ | $27.19\% \pm 0.51\%$ | $254.0$ / $1429.0$ | $0.9834 \pm 0.0030$ | $61.9\% / 24.8\% / 9.1\% / 4.2\%$ |
