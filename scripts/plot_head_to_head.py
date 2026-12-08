@@ -160,13 +160,13 @@ def run_multiseed_and_head_to_head(
         f"| {'Bianchi Analytical BEB (Theory)':<33} "
         f"| {bianchi_beb['normalized_throughput']:>17.4f} "
         f"| {bianchi_beb['event_collision_rate_pct']:>16.2f}% "
-        f"| {'---':>17} | {'---':>16} | {'1.0000':>16} |"
+        f"| {'---':>17} | {'---':>16} | {'—':>16} |"
     )
     print(
         f"| {'Bianchi Theoretical Optimal S*':<33} "
         f"| {bianchi_opt['max_normalized_throughput']:>17.4f} "
         f"| {bianchi_opt['optimal_collision_rate_pct']:>16.2f}% "
-        f"| {'---':>17} | {'---':>16} | {'1.0000':>16} |"
+        f"| {'---':>17} | {'---':>16} | {'—':>16} |"
     )
     print(sep)
 

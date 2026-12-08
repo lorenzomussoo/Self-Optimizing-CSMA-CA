@@ -41,8 +41,8 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
 | **V2 (Aggressive RL)** | $0.4407 \pm 0.0005$ | $33.45\% \pm 0.08\%$ | $453.9 \pm 0.6$ | $247.0$ / $1308.0$ | $0.9976 \pm 0.0004$ |
 | **V3 (RL + History)** | $0.4782 \pm 0.0007$ | $26.02\% \pm 0.11\%$ | $418.2 \pm 0.6$ | $347.0$ / $1069.0$ | **$0.9995 \pm 0.0001$** |
 | **V4 (Cooperative MARL & CS Freezing)** | $0.5099 \pm 0.0007$ | **$6.86\% \pm 0.11\%$** | $392.2 \pm 0.5$ | $376.0$ / $804.0$ | **$0.9995 \pm 0.0001$** |
-| *Bianchi Analytical BEB (Theory, $m=6$)* | *0.5084* | *22.47%* | *---* | *---* | *1.0000* |
-| *Bianchi Theoretical Optimal $S^*$* | *0.5391* | *11.64% ($p^*=21.45\%$)* | *---* | *---* | *1.0000* |
+| *Bianchi Analytical BEB (Theory, $m=6$)* | *0.5084* | *22.47%* | *---* | *---* | *—* |
+| *Bianchi Theoretical Optimal $S^*$* | *0.5391* | *11.64% ($p^*=21.45\%$)* | *---* | *---* | *—* |
 
 > **95% CI Non-Overlap Test (BEB vs. DQN V4, $n=30$ Seeds):** Normalized Throughput $S$ ($0.5099 \pm 0.0007$ vs. $0.5017 \pm 0.0006$, $+1.65\%$), Collision Rate ($6.86\% \pm 0.11\%$ vs. $21.31\% \pm 0.10\%$, $-67.8\%$ relative), Mean Packet Delay ($392.2 \pm 0.5$ vs. $397.4 \pm 0.6$ slots, $-1.3\%$; P95 $= 804.0$ vs. $1213.0$), and Jain's Fairness ($0.9995 \pm 0.0001$ vs. $0.9890 \pm 0.0016$, $+0.0105$) all show **statistically disjoint 95% confidence intervals** (`DIFFERENT`).
 
@@ -126,7 +126,7 @@ Self-Optimizing CSMA-CA/
 ├── README.md                        # Primary documentation & quickstart
 ├── LICENSE.txt                      # MIT License
 ├── pyproject.toml                   # Modern package configuration & metadata
-├── requirements.txt                 # Pinned dependencies
+├── requirements.txt                 # Dependencies (lower bounds, not pinned)
 ├── .gitignore                       # Git exclusion rules
 ├── main.py                          # Master unified interactive & CLI runner (13-step pipeline)
 │

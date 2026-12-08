@@ -198,14 +198,14 @@ def print_table(results: Dict[str, Dict[str, Any]], num_nodes: int = 10) -> None
         f"| {'---':>10} "
         f"| {bianchi_beb['event_collision_rate_pct']:>10.2f}% "
         f"| {bianchi_beb['normalized_throughput']:>8.4f} "
-        f"| {'---':>15} | {'1.0000':>8} |"
+        f"| {'---':>15} | {'—':>8} |"
     )
     print(
         f"| {'Bianchi Theoretical Optimal S*':<32} "
         f"| {'---':>10} "
         f"| {bianchi_opt['optimal_collision_rate_pct']:>10.2f}% "
         f"| {bianchi_opt['max_normalized_throughput']:>8.4f} "
-        f"| {'---':>15} | {'1.0000':>8} |"
+        f"| {'---':>15} | {'—':>8} |"
     )
     print(sep + "\n")
 
