@@ -5,6 +5,10 @@
 [![Gymnasium](https://img.shields.io/badge/Gymnasium-v0.29+-green.svg)](https://gymnasium.farama.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.txt)
 
+**Authors:** Lorenzo Musso (2049518), Giulia Pietrangeli (2057291), Francesco Fratello (1985723) — Department of Computer Science, Sapienza University of Rome.
+
+**Team contributions & AI tool disclosure:** Lorenzo Musso designed the Gymnasium MAC/PHY simulator (`csma_env.py`), Bianchi analytical solver, and end-to-end execution pipeline; Giulia Pietrangeli developed the Multi-Armed Bandit and parameter-shared DQN agents (V1–V4), reward shaping, and scalability/non-stationary benchmarks; Francesco Fratello designed the 30-seed statistical protocol, skew-aware latency/Pareto diagnostics, and automated unit tests (including the hand-worked $N=2$ MDP verification). Generative AI tools were used strictly as productivity aids for boilerplate unit tests, plotting scripts, and LaTeX formatting; all protocol modeling, experimental runs, and analytical verifications were authored and independently verified by the team.
+
 ---
 
 ## 📌 Overview
@@ -77,10 +81,10 @@ Because each simulator step advances by a variable physical duration ($\sigma = 
 
 | Contending Stations ($N$) | Empirical BEB $m=6$ $S$ ($\text{CI}_{95}$) | Discounted UCB1 $S$ ($\text{CI}_{95}$) | **DQN V4 Zero-Shot $S$ ($\text{CI}_{95}$)** | V4 Collision Rate ($\text{CI}_{95}$) | V4 vs. BEB Fairness |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **5** | **$0.5289 \pm 0.0005$** | $0.5264 \pm 0.0007$ | $0.4506 \pm 0.0008$ | **$3.17\% \pm 0.09\%$** | **0.9996** vs. 0.9971 |
+| **5** | **$0.5289 \pm 0.0005$** | $0.5264 \pm 0.0007$ | $0.4506 \pm 0.0008$ | **$3.17\% \pm 0.09\%$** | **0.9996** vs. 0.9973 |
 | **10** | $0.5017 \pm 0.0006$ | **$0.5119 \pm 0.0009$** | $0.5099 \pm 0.0007$ | **$6.86\% \pm 0.11\%$** | **0.9995** vs. 0.9890 |
-| **20** | $0.4706 \pm 0.0006$ | $0.3966 \pm 0.0012$ | **$0.5189 \pm 0.0006$** | **$14.12\% \pm 0.11\%$** | **0.9989** vs. 0.9769 |
-| **30** | $0.4503 \pm 0.0005$ | $0.2905 \pm 0.0008$ | **$0.4984 \pm 0.0006$** | **$20.77\% \pm 0.10\%$** | **0.9984** vs. 0.9676 |
+| **20** | $0.4706 \pm 0.0006$ | $0.3966 \pm 0.0012$ | **$0.5189 \pm 0.0006$** | **$14.12\% \pm 0.11\%$** | **0.9989** vs. 0.9753 |
+| **30** | $0.4503 \pm 0.0005$ | $0.2905 \pm 0.0008$ | **$0.4984 \pm 0.0006$** | **$20.77\% \pm 0.10\%$** | **0.9984** vs. 0.9669 |
 | **50** | $0.4221 \pm 0.0005$ | $0.1733 \pm 0.0005$ | **$0.4381 \pm 0.0005$** | **$33.22\% \pm 0.08\%$** | **0.9971** vs. 0.9510 |
 
 > **Regime Analysis:** V4 Zero-Shot (trained solely at $N=10$) strictly dominates both BEB and D-UCB1 across all medium-to-ultra-dense topologies ($N=20$: $+10.3\%$, $N=30$: $+10.7\%$, $N=50$: $+3.8\%$), while cutting collisions across every tested density and preserving near-perfect fairness ($\ge 0.9971$). Two principled boundaries remain: low-load conservatism at $N=5$ ($S = 0.4506$) due to single-density training at $N=10$, and discrete action-cap saturation ($CW_{\max}=128$ vs. Bianchi's $CW^* \approx 389$) at $N=50$.
@@ -89,7 +93,7 @@ Because each simulator step advances by a variable physical duration ($\sigma = 
   <img src="results/scalability_analysis.png" alt="Scalability Stress-Test" width="950"/>
 </p>
 
-### 5. 30-Seed Benchmarks (`benchmarks_30seeds.json`, $n = 30$ Seeds)
+### 5. 30-Seed Benchmarks (`benchmarks_30seeds.json`, $n = 30$ Seeds, 30,000-Slot Horizon)
 
 | Protocol / Policy | Stationary $N=10$ $S$ ($\text{CI}_{95}$) | Stationary $N=10$ Collision % ($\text{CI}_{95}$) | Non-Stationary ($5 \to 25 \to 10$) $S$ ($\text{CI}_{95}$) |
 | :--- | :---: | :---: | :---: |
@@ -100,6 +104,8 @@ Because each simulator step advances by a variable physical duration ($\sigma = 
 | **BEB Capped ($m=3$, $CW \le 128$)** | `0.4888 ± 0.0007` | `24.05% ± 0.10%` | — |
 | **Stateless Bandit (Discounted UCB1)** | `0.5134 ± 0.0010` | `18.04% ± 0.22%` | `0.4343 ± 0.0013` |
 | **DQN V4 (Context-Aware Cooperative MARL)** | `0.5099 ± 0.0007` | **`6.87% ± 0.12%`** | **`0.4985 ± 0.0008`** |
+
+> **Horizon note:** this table uses a 30,000-slot horizon, while §1 uses the 50,000-slot benchmark. The two horizons differ by at most 0.0001 in $S$ and 0.01% in collisions (e.g. BEB $0.5018$ here vs. $0.5017$ in §1; V4 $6.87\%$ here vs. $6.86\%$ in §1).
 
 > **When RL Is Warranted:** At fixed, known $N=10$, a static tuned rule (`CW=64`, $S = 0.5236 \pm 0.0012$) or exact `Tabular Q-Learning` ($S = 0.5220 \pm 0.0009$) maximizes raw throughput, whereas V4 halves collisions ($6.87\% \pm 0.12\%$). Under non-stationary traffic surges ($N: 5 \to 25 \to 10$), **context-aware V4 takes 1st place overall ($S = 0.4985 \pm 0.0008$)**, outperforming BEB ($0.4931 \pm 0.0006$), static `CW=64` ($0.4830 \pm 0.0008$), and stateless D-UCB1 ($0.4343 \pm 0.0013$).
 
@@ -172,10 +178,9 @@ Self-Optimizing CSMA-CA/
 │   └── *.json                       # Exported benchmark & 30-seed metrics
 │
 ├── docs/                            # Detailed academic documentation
-│   ├── REPORT.md                    # Master academic report (methodology, 30-seed CI, critique)
+│   ├── Self_Optimizing_CSMA_CA.pdf  # Compiled LaTeX report
 │   ├── PROJECT_GUIDE.md             # Comprehensive Italian study & oral defense guide
-│   ├── Self_Optimizing_CSMA_CA.pdf  # Compiled IEEE-style LaTeX report
-│   └── Self_Optimizing_CSMA_CA_Presentation.pptx  # Slide deck
+│   └── Self-Optimizing CSMA-CA Presentation.pdf  # Slide deck
 │
 └── tests/                           # Automated unit testing suite (32/32 passing)
     ├── __init__.py
