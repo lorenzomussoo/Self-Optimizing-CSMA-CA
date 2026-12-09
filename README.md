@@ -22,7 +22,7 @@ This project provides an **autonomous Multi-Agent Reinforcement Learning (MARL)*
    * **V1 (Conservative RL):** Symmetric reward shaping ($+1.0 / -1.0 / 0.0$) that achieves peak throughput at fixed $N=10$ ($S = 0.5140 \pm 0.0007$, $7.32\% \pm 0.13\%$ collisions, fairness $0.9995 \pm 0.0001$, `25.70 pkt/1,000 σ` across 30 seeds).
    * **V2 (Aggressive RL):** Unaligned $+10.0$ win incentive triggers a *Tragedy of the Commons* where nodes greedily pick $CW=16$, resulting in $33.45\% \pm 0.08\%$ collisions and $S = 0.4407 \pm 0.0005$ across 30 seeds (`22.04 pkt/1,000 σ`).
    * **V3 (History-Augmented RL):** Expanded 6D state space with channel history $H_5$ without cooperative rewards, mitigating collisions relative to V2 ($26.02\% \pm 0.11\%$, $S = 0.4782 \pm 0.0007$, `23.91 pkt/1,000 σ` across 30 seeds).
-   * **V4 (Cooperative MARL & CS Freezing):** **The Balanced Pareto Operating Point.** Combines realistic DIFS-bounded carrier sense countdown freezing with cooperative/congestion-aware reward shaping, achieving **$0\text{ bytes}$** of inter-node signaling overhead, **$19.02\text{ KB}$** memory footprint, and **$66.1\,\mu\text{s}$** per-station CPU inference latency. Across 30 seeds at $N=10$, V4 achieves **$S = 0.5099 \pm 0.0007$** ($94.6\%$ of Bianchi's theoretical ceiling $S^* = 0.5391$) and cuts collisions by **$-67.8\%$** relative to BEB (**$6.86\% \pm 0.11\%$**, `25.50 pkt/1,000 σ`), while outperforming BEB across all dense networks ($N=20..50$) and winning non-stationary regime shifts ($N: 5 \to 25 \to 10$).
+   * **V4 (Cooperative MARL & CS Freezing):** **The Balanced Pareto Operating Point.** Combines realistic DIFS-bounded carrier sense countdown freezing with cooperative/congestion-aware reward shaping, achieving **$0\text{ bytes}$** of inter-node signaling overhead, **$19.02\text{ KB}$** memory footprint, and **$66.1\,\mu\text{s}$** per-station CPU inference latency. Across 30 seeds at $N=10$, V4 achieves **$S = 0.5099 \pm 0.0007$** ($94.6\%$ of Bianchi's theoretical ceiling $S^* = 0.5391$) and cuts collisions by **$-67.8\%$** relative to BEB (**$6.86\% \pm 0.11\%$**, `25.50 pkt/1,000 σ`), while outperforming BEB across all dense networks ($N=20..50$) and winning non-stationary regime shifts ($N: 5 \to 25 \to 10$)---by converging to a constant $CW=128$ window.
 4. **Analytical Validation (Bianchi, 2000) & Hand-Worked 2-Node Trace:** Exact 2D Markov chain fixed-point solver ($m=6$), theoretical optimal channel capacity $S^* = 0.5391$, and step-by-step analytical MDP/Bellman verification (`tests/test_tiny_case_hand.py`, `32/32` unit tests passing).
 5. **Scalability & Zero-Shot Generalization Stress-Testing:** Multi-density benchmark evaluating policies across $N \in [5, 10, 20, 30, 50]$ stations over $n = 30$ seeds under Zero-Shot transfer from $N=10$ and optional per-density retraining.
 6. **30-Seed Validation (`scripts/experiments.py`):** Benchmarks against a static tuned baseline (`CW=64`), structural ablations (`BEB Capped` $m=3$ and `Tabular Q-Learning` $224 \times 4$), and Bianchi's oracle $S^*$, non-stationary traffic shifts ($N: 5 \to 25 \to 10$), $\gamma$ and $\varepsilon$ ablations, and behavioral vs. numerical convergence diagnostics.
@@ -71,7 +71,7 @@ Because each simulator step advances by a variable physical duration ($\sigma = 
 | **MAB: $\epsilon$-Greedy ($\epsilon=0.10$)** | $0.4733 \pm 0.0025$ | $27.19\% \pm 0.51\%$ | $254.0$ / $1429.0$ | $0.9834 \pm 0.0030$ | $61.9\% / 24.8\% / 9.1\% / 4.2\%$ |
 | **MAB: Optimistic Init ($Q_0=2.0$)** | $0.4505 \pm 0.0116$ | $31.49\% \pm 2.17\%$ | $283.0$ / $1363.0$ | $0.8070 \pm 0.0326$ | $67.7\% / 23.2\% / 7.6\% / 1.5\%$ |
 | **MAB: Discounted UCB1 ($c=1.4$)** | **$0.5119 \pm 0.0009$** | $18.30\% \pm 0.19\%$ | $229.0$ / $1306.0$ | $0.9969 \pm 0.0005$ | $37.6\% / 28.6\% / 20.7\% / 13.0\%$ |
-| **DQN V4 (Context-Aware Cooperative)** | $0.5099 \pm 0.0007$ | **$6.86\% \pm 0.11\%$** | $376.0$ / **$804.0$** | **$0.9995 \pm 0.0001$** | Context-conditioned on $H_5$ |
+| **DQN V4 (Cooperative MARL)** | $0.5099 \pm 0.0007$ | **$6.86\% \pm 0.11\%$** | $376.0$ / **$804.0$** | **$0.9995 \pm 0.0001$** | Constant $CW=128$ ($0/0/0/100$) |
 
 <p align="center">
   <img src="results/bandit_comparison.png" alt="Stateless Multi-Armed Bandit Comparison vs. BEB and DQN V4 (30 Seeds)" width="950"/>
@@ -87,7 +87,7 @@ Because each simulator step advances by a variable physical duration ($\sigma = 
 | **30** | $0.4503 \pm 0.0005$ | $0.2905 \pm 0.0008$ | **$0.4984 \pm 0.0006$** | **$20.77\% \pm 0.10\%$** | **0.9984** vs. 0.9669 |
 | **50** | $0.4221 \pm 0.0005$ | $0.1733 \pm 0.0005$ | **$0.4381 \pm 0.0005$** | **$33.22\% \pm 0.08\%$** | **0.9971** vs. 0.9510 |
 
-> **Regime Analysis:** V4 Zero-Shot (trained solely at $N=10$) strictly dominates both BEB and D-UCB1 across all medium-to-ultra-dense topologies ($N=20$: $+10.3\%$, $N=30$: $+10.7\%$, $N=50$: $+3.8\%$), while cutting collisions across every tested density and preserving near-perfect fairness ($\ge 0.9971$). Two principled boundaries remain: low-load conservatism at $N=5$ ($S = 0.4506$) due to single-density training at $N=10$, and discrete action-cap saturation ($CW_{\max}=128$ vs. Bianchi's $CW^* \approx 389$) at $N=50$.
+> **Regime Analysis:** V4 Zero-Shot (trained solely at $N=10$) outperforms both BEB and D-UCB1 in throughput, collisions, and fairness across all medium-to-ultra-dense topologies ($N=20$: $+10.3\%$, $N=30$: $+10.7\%$, $N=50$: $+3.8\%$), while cutting collisions across every tested density and preserving near-perfect fairness ($\ge 0.9971$). The mechanism is the constant $CW=128$ window it converged to, which is well suited to dense networks---not context-aware adaptation. Two principled boundaries remain: low-load conservatism at $N=5$ ($S = 0.4506$) because the constant $CW=128$ over-defers at low load, and discrete action-cap saturation ($CW_{\max}=128$ vs. Bianchi's $CW^* \approx 389$) at $N=50$.
 
 <p align="center">
   <img src="results/scalability_analysis.png" alt="Scalability Stress-Test" width="950"/>
@@ -103,11 +103,11 @@ Because each simulator step advances by a variable physical duration ($\sigma = 
 | **Standard IEEE 802.11 BEB ($m=6$)** | `0.5018 ± 0.0008` | `21.29% ± 0.13%` | `0.4931 ± 0.0006` |
 | **BEB Capped ($m=3$, $CW \le 128$)** | `0.4888 ± 0.0007` | `24.05% ± 0.10%` | — |
 | **Stateless Bandit (Discounted UCB1)** | `0.5134 ± 0.0010` | `18.04% ± 0.22%` | `0.4343 ± 0.0013` |
-| **DQN V4 (Context-Aware Cooperative MARL)** | `0.5099 ± 0.0007` | **`6.87% ± 0.12%`** | **`0.4985 ± 0.0008`** |
+| **DQN V4 (Cooperative MARL)** | `0.5099 ± 0.0007` | **`6.87% ± 0.12%`** | **`0.4985 ± 0.0008`** |
 
-> **Horizon note:** this table uses a 30,000-slot horizon, while §1 uses the 50,000-slot benchmark. The two horizons differ by at most 0.0001 in $S$ and 0.01% in collisions (e.g. BEB $0.5018$ here vs. $0.5017$ in §1; V4 $6.87\%$ here vs. $6.86\%$ in §1).
+> **Horizon note:** this table uses a 30,000-slot horizon, while §1 uses the 50,000-slot benchmark. The three rows shared with §1 agree within 0.0016 in $S$ and 0.26 percentage points in collisions (D-UCB1 row; BEB and V4 agree within 0.0001 / 0.02 percentage points).
 
-> **When RL Is Warranted:** At fixed, known $N=10$, a static tuned rule (`CW=64`, $S = 0.5236 \pm 0.0012$) or exact `Tabular Q-Learning` ($S = 0.5220 \pm 0.0009$) maximizes raw throughput, whereas V4 halves collisions ($6.87\% \pm 0.12\%$). Under non-stationary traffic surges ($N: 5 \to 25 \to 10$), **context-aware V4 takes 1st place overall ($S = 0.4985 \pm 0.0008$)**, outperforming BEB ($0.4931 \pm 0.0006$), static `CW=64` ($0.4830 \pm 0.0008$), and stateless D-UCB1 ($0.4343 \pm 0.0013$).
+> **When RL Is Warranted:** At fixed, known $N=10$, a static tuned rule (`CW=64`, $S = 0.5236 \pm 0.0012$) or exact `Tabular Q-Learning` ($S = 0.5220 \pm 0.0009$) maximizes raw throughput, whereas V4 halves collisions ($6.87\% \pm 0.12\%$). Under non-stationary traffic surges ($N: 5 \to 25 \to 10$), **V4 takes 1st place overall ($S = 0.4985 \pm 0.0008$)**, outperforming BEB ($0.4931 \pm 0.0006$), static `CW=64` ($0.4830 \pm 0.0008$), and stateless D-UCB1 ($0.4343 \pm 0.0013$)---not by adapting (its action is the constant $CW=128$ in every state), but because that constant is robust across densities while $CW=64$ is tuned for $N=10$ alone.
 
 <p align="center">
   <img src="results/non_stationary_adaptation.png" alt="Non-Stationary Traffic Adaptation (30 Seeds)" width="950"/>
@@ -163,7 +163,8 @@ Self-Optimizing CSMA-CA/
 │   ├── dqn_csma.pth                 # V1 checkpoint (+ .json metadata)
 │   ├── dqn_csma_v2.pth              # V2 checkpoint (+ .json metadata)
 │   ├── dqn_csma_v3.pth              # V3 checkpoint (+ .json metadata)
-│   └── dqn_csma_v4.pth              # V4 checkpoint (+ .json metadata)
+│   ├── dqn_csma_v4.pth              # V4 checkpoint (+ .json metadata)
+│   └── dqn_csma_v4_multidensity.pth # V4 multi-density checkpoint (+ .json metadata)
 │
 ├── results/                         # Generated publication plots and JSON metrics
 │   ├── learning_curves_v*.png       # Training dynamics across V1-V4
